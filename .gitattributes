@@ -1,0 +1,6 @@
+*.sh text eol=lf
+*.md text eol=lf
+*.lua text eol=lf
+*.tex text eol=lf
+*.pdf binary
+*.ttf binary

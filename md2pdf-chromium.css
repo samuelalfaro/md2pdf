@@ -1,0 +1,248 @@
+/* Editorial baseline for the Chromium backend.
+   Font files are staged by md2pdf_v3.sh in ./fonts/ beside this stylesheet. */
+
+@font-face {
+  font-family: "MD Fira Body";
+  src: url("fonts/FiraSans-Book.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD Fira Body";
+  src: url("fonts/FiraSans-Medium.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD Fira Body";
+  src: url("fonts/FiraSans-BookItalic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD Fira Body";
+  src: url("fonts/FiraSans-SemiBoldItalic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 600;
+  font-display: block;
+}
+
+/* H1/H3/H5: Abyssinica SIL. One physical face, as in v5. */
+@font-face {
+  font-family: "MD Abyssinica";
+  src: url("fonts/AbyssinicaSIL-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+/* H2: Fira ExtraLight -> Book. */
+@font-face {
+  font-family: "MD H2";
+  src: url("fonts/FiraSans-ExtraLight.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 300;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD H2";
+  src: url("fonts/FiraSans-Book.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD H2";
+  src: url("fonts/FiraSans-ExtraLightItalic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 300;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD H2";
+  src: url("fonts/FiraSans-Italic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 500;
+  font-display: block;
+}
+
+/* H4: Fira Regular -> SemiBold. */
+@font-face {
+  font-family: "MD H4";
+  src: url("fonts/FiraSans-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD H4";
+  src: url("fonts/FiraSans-SemiBold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD H4";
+  src: url("fonts/FiraSans-BookItalic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD H4";
+  src: url("fonts/FiraSans-BoldItalic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 600;
+  font-display: block;
+}
+
+/* H6: Fira ExtraBold -> Heavy. */
+@font-face {
+  font-family: "MD H6";
+  src: url("fonts/FiraSans-ExtraBold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 800;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD H6";
+  src: url("fonts/FiraSans-Heavy.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD H6";
+  src: url("fonts/FiraSans-BoldItalic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 800;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD H6";
+  src: url("fonts/FiraSans-ExtraBoldItalic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 900;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "MD Ubuntu Mono";
+  src: url("fonts/UbuntuMono-R.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD Ubuntu Mono";
+  src: url("fonts/UbuntuMono-B.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD Ubuntu Mono";
+  src: url("fonts/UbuntuMono-RI.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD Ubuntu Mono";
+  src: url("fonts/UbuntuMono-BI.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 700;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "MD OpenMoji";
+  src: url("fonts/OpenMoji-black-glyf.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD Unifont Fallback";
+  src: url("fonts/UnifontExMono.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+@page {
+  size: A4;
+  margin: 24mm 22mm 22mm 25mm;
+}
+
+:root {
+  --ink: #242424;
+  --muted: #666;
+  --rule: #b8b8b8;
+  --code-bg: #f2f2f2;
+  --body-font: "MD Fira Body", "MD Abyssinica", "MD OpenMoji", "MD Unifont Fallback", sans-serif;
+  --heading-odd-font: "MD Abyssinica", "MD Fira Body", "MD OpenMoji", "MD Unifont Fallback", sans-serif;
+  --heading-h2-font: "MD H2", "MD Fira Body", "MD Unifont Fallback", sans-serif;
+  --heading-h4-font: "MD H4", "MD Fira Body", "MD Unifont Fallback", sans-serif;
+  --heading-h6-font: "MD H6", "MD Fira Body", "MD Unifont Fallback", sans-serif;
+  --mono-font: "MD Ubuntu Mono", "MD Unifont Fallback", monospace;
+}
+
+html {
+  color: var(--ink);
+  font-family: var(--body-font);
+  font-size: 10.5pt;
+  line-height: 1.42;
+  font-synthesis: style;
+}
+#title-block-header {
+  display: none;
+}
+body { margin: 0; }
+body > h1:first-of-type {
+  break-before: auto;
+}
+p { margin: 0 0 0.72em; orphans: 3; widows: 3; }
+h1, h2, h3, h4, h5, h6 { color: #333; line-height: 1.15; break-after: avoid-page; }
+h1, h3, h5 { font-family: var(--heading-odd-font); font-weight: 400; }
+h2 { font-family: var(--heading-h2-font); font-size: 18pt; font-weight: 300; }
+h4 { font-family: var(--heading-h4-font); font-size: 14pt; font-weight: 400; }
+h6 { font-family: var(--heading-h6-font); font-size: 11.5pt; font-weight: 800; }
+h1 { font-size: 22pt; margin: 17pt 0 7pt; break-before: page; letter-spacing: -0.01em; }
+h2 { margin: 13pt 0 4pt; letter-spacing: -0.035em;}
+h3 { font-size: 15pt; margin: 9pt 0 4pt; letter-spacing: -0.01em; }
+h4 { margin: 6pt 0 3pt; letter-spacing: 0.01em; }
+h5 { font-size: 12pt; margin: 6pt 0 2pt; letter-spacing: 0; }
+h6 { margin: 6pt 0 0; letter-spacing: 0.022em; }
+h1 { word-spacing: -0.15em; }
+h2 { word-spacing: 0.06em; }
+h3 { word-spacing: -0.02em; }
+h4 { word-spacing: 0.02em; }
+h5 { word-spacing: 0; }
+h6 { word-spacing: 0.08em; }
+
+strong { font-weight: 500; }
+h2 strong { font-weight: 500; }
+h4 strong { font-weight: 600; }
+h6 strong { font-weight: 900; }
+em { font-style: italic; }
+del, s { text-decoration: line-through; }
+blockquote { margin: 0.8em 0 0.8em 1.5em; padding-left: 1em; border-left: 1.5pt solid var(--rule); color: #444; }
+hr { width: 90%; border: 0; border-top: 0.5pt solid var(--rule); margin: 1.4em auto; }
+ul, ol { padding-left: 1.5em; margin: 0.5em 0 0.8em; }
+li { margin: 0.18em 0; }
+pre, code, kbd, samp { font-family: var(--mono-font); }
+code { background: var(--code-bg); padding: 0.05em 0.22em; border-radius: 2px; }
+pre { background: var(--code-bg); padding: 0.75em 0.9em; font-size: 9pt; line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+pre code { background: transparent; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 0.8em 0; font-size: 9.5pt; break-inside: auto; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th, td { border-bottom: 0.5pt solid #ccc; padding: 0.35em 0.5em; text-align: left; vertical-align: top; }
+th { font-weight: 500; background: #f4f4f4; }
+a { color: inherit; text-decoration: underline; }
+img, svg { max-width: 100%; }
+
