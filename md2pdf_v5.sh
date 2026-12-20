@@ -752,8 +752,7 @@ generate_header() {
 \MDIfHThreeFilesTF{%
   \newfontfamily\MDHThreeFont[
     Path={\MDUserFontsPath},
-    Script=Latin,
-    CharacterVariant=1,% Activa cv01 (Latin-style punctuation)
+    RawFeature={+cv01=1},% Activa cv01 (Latin-style punctuation), igual que H1 y H5
     UprightFont={$MD_H3_FONT_REGULAR_FILE},
     BoldFont={$MD_H3_FONT_BOLD_FILE},
     ItalicFont={$MD_H3_FONT_ITALIC_FILE},
