@@ -2,7 +2,7 @@
 # md2pdf-v5.sh — Temporales centralizados.
 #
 # Uso:
-#   ./md2pdf-v5.sh fichero.md
+#   ./md2pdf_v5.sh fichero.md [salida.pdf]
 #
 # Variables:
 #   DEBUG=1                    conserva temporales; por defecto 1.
@@ -303,7 +303,7 @@ export MD_BULLET_1 MD_BULLET_2 MD_BULLET_3 MD_BULLET_4 MD_BULLET_5 MD_BULLET_6
 # -----------------------------------------------------------------------------
 fail() { echo "❌ $*" >&2; exit 1; }
 need_cmd() { command -v "$1" >/dev/null 2>&1 || fail "No encuentro el comando requerido: $1"; }
-usage() { echo "Uso: $(basename "$0") fichero.md"; }
+usage() { echo "Uso: $(basename "$0") fichero.md [salida.pdf]"; }
 
 cleanup() {
   if [ "${DEBUG}" -eq 0 ]; then
@@ -474,6 +474,15 @@ EMOJI_LIST="$TMPDIR/${BASE}.emoji-list"
 PDFA_XMPDATA="$TMPDIR/${BASE}.xmpdata"
 LOG_FILE="$TMPDIR/pipeline.log"
 OUT_PDF="$OUT_DIR/${BASE}.pdf"
+
+# Segundo parámetro opcional: nombre (o ruta) del PDF resultante.
+# Sin extensión .pdf se la añade; las rutas relativas lo son al directorio actual.
+if [ -n "${2:-}" ]; then
+  OUT_PDF="$2"
+  case "$OUT_PDF" in *.pdf|*.PDF) ;; *) OUT_PDF="${OUT_PDF}.pdf" ;; esac
+  mkdir -p "$(dirname "$OUT_PDF")"
+  OUT_PDF="$(cd "$(dirname "$OUT_PDF")" && pwd)/$(basename "$OUT_PDF")"
+fi
 
 cp "$INPUT_ABS" "$MD"
 : > "$LOG_FILE"
@@ -3100,8 +3109,44 @@ end
 EOF_LUA
 }
 
+# Título para los metadatos del PDF cuando el .md no trae título en el YAML:
+# primer encabezado de nivel 1 (fuera de bloques de código) y, si no hay, el
+# nombre del fichero. Se limpia el marcado y se quitan los caracteres fuera del
+# plano básico (emojis), que no son seguros en las cadenas de metadatos.
+derive_title_meta() {
+  perl -CSD -Mutf8 -e '
+    use strict; use warnings; use utf8;
+    my ($file, $fallback) = @ARGV;
+    open my $fh, "<:encoding(UTF-8)", $file or die "Cannot open $file: $!";
+    my ($fence, $title) = (undef, "");
+    while (my $l = <$fh>) {
+      chomp $l; $l =~ s/\r$//;
+      if ($l =~ /^\s*(`{3,}|~{3,})/) {
+        my $f = substr($1, 0, 1);
+        if (!defined $fence) { $fence = $f } elsif ($fence eq $f) { $fence = undef }
+        next;
+      }
+      next if defined $fence;
+      if ($l =~ /^#\s+(.+?)\s*#*\s*$/) { $title = $1; last }
+    }
+    $title =~ s/\[([^\]]*)\]\([^)]*\)/$1/g;
+    $title =~ s/[`*_]//g;
+    $title =~ s/[^\x{0000}-\x{FFFF}\x{200D}\x{FE0F}]//g;
+    $title =~ s/[\x{200D}\x{FE0F}]//g;
+    $title =~ s/\s+/ /g; $title =~ s/^\s+|\s+$//g;
+    print length($title) ? $title : $fallback;
+  ' "$MD" "$BASE"
+}
+
 run_pandoc() {
+  local title_args=()
+  # Sin título en el YAML, pandoc no escribiría pdftitle: se deriva uno.
+  # title-meta rellena el metadato sin imprimir bloque de título en el documento.
+  if [ -z "$(yaml_scalar title)" ]; then
+    title_args=(-M "title-meta=$(derive_title_meta)")
+  fi
   pandoc -s "$MD" \
+    ${title_args[@]+"${title_args[@]}"} \
     -f markdown+definition_lists+fenced_code_blocks+backtick_code_blocks+smart \
     -t latex \
     --pdf-engine=lualatex \

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # md2pdf_v3.sh — backend HTML5 / Chromium.
 # Bash conserva la orquestación; Node actúa únicamente como puente hacia Chromium.
-# Uso: md2pdf_v3.sh fichero.md
+# Uso: md2pdf_v3.sh fichero.md [salida.pdf]
 
 set -euo pipefail
 export LANG="${LANG:-C.UTF-8}"
@@ -36,7 +36,7 @@ CHROMIUM="${CHROMIUM:-chromium}"
 
 fail() { echo "❌ $*" >&2; exit 1; }
 need_cmd() { command -v "$1" >/dev/null 2>&1 || fail "No encuentro el comando requerido: $1"; }
-usage() { echo "Uso: $(basename "$0") fichero.md"; }
+usage() { echo "Uso: $(basename "$0") fichero.md [salida.pdf]"; }
 
 INPUT="${1:-}"
 [[ -n "$INPUT" ]] || { usage; exit 1; }
@@ -62,6 +62,15 @@ LOG_FILE="$TMPDIR/pipeline.log"
 HTML="$TMPDIR/${BASE}.html"
 GENERATED_PDF="$TMPDIR/${BASE}.pdf"
 OUT_PDF="$OUT_DIR/${BASE}.pdf"
+
+# Segundo parámetro opcional: nombre (o ruta) del PDF resultante.
+# Sin extensión .pdf se la añade; las rutas relativas lo son al directorio actual.
+if [ -n "${2:-}" ]; then
+  OUT_PDF="$2"
+  case "$OUT_PDF" in *.pdf|*.PDF) ;; *) OUT_PDF="${OUT_PDF}.pdf" ;; esac
+  mkdir -p "$(dirname "$OUT_PDF")"
+  OUT_PDF="$(cd "$(dirname "$OUT_PDF")" && pwd)/$(basename "$OUT_PDF")"
+fi
 CHROMIUM_CSS="$TMPDIR/md2pdf-chromium.css"
 CHROMIUM_JS="$TMPDIR/md2pdf-chromium.js"
 : > "$LOG_FILE"
