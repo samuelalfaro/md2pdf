@@ -14,14 +14,12 @@ case "$(uname -s)" in
     MD_PLATFORM=windows
     : "${MD_TMP_ROOT:=/c/TMP}"
     : "${MD_USER_FONTS_PATH:=$(cygpath -m "${LOCALAPPDATA:-$HOME/AppData/Local}")/Microsoft/Windows/Fonts/}"
-    : "${MD_CHROMIUM_JS_SOURCE:=C:/Trabajo/md2pdf-chromium.js}"
     : "${MD_CHROMIUM_CSS_SOURCE:=C:/Trabajo/md2pdf-chromium.css}"
     ;;
   *)
     MD_PLATFORM=linux
     : "${MD_TMP_ROOT:=${TMPDIR:-/tmp}}"
     : "${MD_USER_FONTS_PATH:=${XDG_DATA_HOME:-$HOME/.local/share}/md2pdf/fonts/}"
-    : "${MD_CHROMIUM_JS_SOURCE:=${XDG_DATA_HOME:-$HOME/.local/share}/md2pdf/md2pdf-chromium.js}"
     : "${MD_CHROMIUM_CSS_SOURCE:=${XDG_DATA_HOME:-$HOME/.local/share}/md2pdf/md2pdf-chromium.css}"
     ;;
 esac
@@ -31,7 +29,6 @@ DEBUG="${DEBUG:-1}"
 VERBOSE="${VERBOSE:-0}"
 SPINNER="${SPINNER:-1}"
 PANDOC="${PANDOC:-pandoc}"
-NODE="${NODE:-node}"
 CHROMIUM="${CHROMIUM:-chromium}"
 
 fail() { echo "❌ $*" >&2; exit 1; }
@@ -89,10 +86,8 @@ INPUT="${1:-}"
 
 need_cmd "$PANDOC"
 need_cmd perl
-need_cmd "$NODE"
 need_cmd "$CHROMIUM"
 [[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS: $MD_CHROMIUM_CSS_SOURCE"
-[[ -f "$MD_CHROMIUM_JS_SOURCE" ]] || fail "No encuentro el JS: $MD_CHROMIUM_JS_SOURCE"
 
 INPUT_ABS="$(cd "$(dirname "$INPUT")" && pwd)/$(basename "$INPUT")"
 OUT_DIR="$(dirname "$INPUT_ABS")"
@@ -118,7 +113,6 @@ if [ -n "${2:-}" ]; then
   OUT_PDF="$(cd "$(dirname "$OUT_PDF")" && pwd)/$(basename "$OUT_PDF")"
 fi
 CHROMIUM_CSS="$TMPDIR/md2pdf-chromium.css"
-CHROMIUM_JS="$TMPDIR/md2pdf-chromium.js"
 : > "$LOG_FILE"
 
 cleanup() {
@@ -169,7 +163,6 @@ EOF_FONTCONF
   FONTCONFIG_ISOLATED="$TMPDIR/fonts.conf"
 fi
 cp "$MD_CHROMIUM_CSS_SOURCE" "$CHROMIUM_CSS"
-cp "$MD_CHROMIUM_JS_SOURCE" "$CHROMIUM_JS"
 
 STEP_TOTAL_SECONDS=0
 PIPELINE_START_SECONDS=$SECONDS
@@ -230,10 +223,24 @@ markdown_to_HTML5() {
 }
 
 HTML5_to_PDF() {
-  if [[ -n "$FONTCONFIG_ISOLATED" ]]; then
-    FONTCONFIG_FILE="$FONTCONFIG_ISOLATED" "$NODE" "$CHROMIUM_JS" "$HTML" "$GENERATED_PDF" "$CHROMIUM"
+  # Ruta absoluta con barras normales (cygpath -m en Windows) y URL file://
+  local html_path url
+  if [[ "$MD_PLATFORM" == "windows" ]]; then
+    html_path="$(cygpath -m "$HTML")"; url="file:///${html_path// /%20}"
   else
-    "$NODE" "$CHROMIUM_JS" "$HTML" "$GENERATED_PDF" "$CHROMIUM"
+    html_path="$(cd "$(dirname "$HTML")" && pwd)/$(basename "$HTML")"; url="file://${html_path// /%20}"
+  fi
+  local pdf_path="$GENERATED_PDF"
+  [[ "$MD_PLATFORM" == "windows" ]] && pdf_path="$(cygpath -m "$GENERATED_PDF")"
+  local args=(
+    --headless --no-sandbox --disable-gpu --disable-dev-shm-usage
+    --disable-background-networking --disable-extensions --no-first-run
+    --no-pdf-header-footer "--print-to-pdf=$pdf_path" "$url"
+  )
+  if [[ -n "$FONTCONFIG_ISOLATED" ]]; then
+    FONTCONFIG_FILE="$FONTCONFIG_ISOLATED" "$CHROMIUM" "${args[@]}"
+  else
+    "$CHROMIUM" "${args[@]}"
   fi
 }
 
@@ -244,7 +251,6 @@ HTML5_to_PDF() {
   echo "Input=$INPUT_ABS"
   echo "Output=$OUT_PDF"
   echo "CSS=$CHROMIUM_CSS"
-  echo "JS=$CHROMIUM_JS"
   echo "Font directory=$TMPDIR/fonts"
   printf 'Fonts:\n'; printf '  %s\n' "${FONT_FILES[@]}"
 } >> "$LOG_FILE"
