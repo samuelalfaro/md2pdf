@@ -205,7 +205,7 @@ html {
   font-family: var(--body-font);
   font-size: 11pt;            /* v5: 11pt, interlineado 13.6pt */
   line-height: 13.6pt;
-  font-synthesis: style;      /* nunca negrita sintética */
+  font-synthesis: none;       /* nunca negrita ni cursiva sintéticas */
   text-align: justify;
 }
 #title-block-header { display: none; }
