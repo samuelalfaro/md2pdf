@@ -1,0 +1,9 @@
+# URL | SHA256 | ficheros a extraer (nombre base, separados por espacios)
+# Si la URL es un .zip se busca cada fichero por nombre dentro del zip; si es un .ttf se guarda tal cual.
+# SHA256 = TODO  -> el build falla e imprime el hash calculado (o sigue con --build-arg FONTS_UNPINNED=1).
+# URLs SIN VERIFICAR desde el sandbox: confirmarlas en el primer build.
+https://github.com/bBoxType/FiraSans/archive/refs/heads/master.zip | TODO | FiraSans-BoldItalic.ttf FiraSans-Book.ttf FiraSans-BookItalic.ttf FiraSans-ExtraBold.ttf FiraSans-ExtraBoldItalic.ttf FiraSans-ExtraLight.ttf FiraSans-ExtraLightItalic.ttf FiraSans-Heavy.ttf FiraSans-Italic.ttf FiraSans-Medium.ttf FiraSans-Regular.ttf FiraSans-SemiBold.ttf FiraSans-SemiBoldItalic.ttf
+https://github.com/silnrsi/font-abyssinica/releases/download/v2.300/AbyssinicaSIL-2.300.zip | TODO | AbyssinicaSIL-Regular.ttf
+https://assets.ubuntu.com/v1/0cef8205-ubuntu-font-family-0.83.zip | TODO | UbuntuMono-B.ttf UbuntuMono-BI.ttf UbuntuMono-R.ttf UbuntuMono-RI.ttf
+https://github.com/stgiga/UnifontEX/raw/main/UnifontExMono.ttf | TODO | UnifontExMono.ttf
+https://github.com/hfg-gmuend/openmoji/raw/master/font/OpenMoji-black-glyf/OpenMoji-black-glyf.ttf | TODO | OpenMoji-black-glyf.ttf
