@@ -38,11 +38,57 @@ fail() { echo "❌ $*" >&2; exit 1; }
 need_cmd() { command -v "$1" >/dev/null 2>&1 || fail "No encuentro el comando requerido: $1"; }
 usage() { echo "Uso: $(basename "$0") fichero.md [salida.pdf]"; }
 
+# Título del documento, igual que v5: title del YAML; si no hay, primer encabezado
+# de nivel 1 (fuera de bloques de código) y, si no, el nombre del fichero.
+yaml_scalar() {
+  local key="$1"
+  perl -CSD -Mutf8 -0777 -e '
+    use strict; use warnings; use utf8;
+    my ($key, $file) = @ARGV;
+    open my $fh, "<:encoding(UTF-8)", $file or die "Cannot open $file: $!";
+    local $/; my $text = <$fh>; close $fh;
+    exit 0 unless $text =~ /\A---\s*\R(.*?)\R(?:---|\.\.\.)\s*\R/s;
+    my $front = $1;
+    if ($front =~ /^\Q$key\E\s*:\s*(.*?)\s*$/m) {
+      my $v = $1;
+      $v =~ s/^\s*(?:"|\x27)//;
+      $v =~ s/(?:"|\x27)\s*$//;
+      print $v;
+    }
+  ' "$key" "$INPUT_ABS"
+}
+
+derive_title() {
+  perl -CSD -Mutf8 -e '
+    use strict; use warnings; use utf8;
+    my ($file, $fallback) = @ARGV;
+    open my $fh, "<:encoding(UTF-8)", $file or die "Cannot open $file: $!";
+    my ($fence, $title) = (undef, "");
+    while (my $l = <$fh>) {
+      chomp $l; $l =~ s/\r$//;
+      if ($l =~ /^\s*(`{3,}|~{3,})/) {
+        my $f = substr($1, 0, 1);
+        if (!defined $fence) { $fence = $f } elsif ($fence eq $f) { $fence = undef }
+        next;
+      }
+      next if defined $fence;
+      if ($l =~ /^#\s+(.+?)\s*#*\s*$/) { $title = $1; last }
+    }
+    $title =~ s/\[([^\]]*)\]\([^)]*\)/$1/g;
+    $title =~ s/[`*_]//g;
+    $title =~ s/[^\x{0000}-\x{FFFF}\x{200D}\x{FE0F}]//g;
+    $title =~ s/[\x{200D}\x{FE0F}]//g;
+    $title =~ s/\s+/ /g; $title =~ s/^\s+|\s+$//g;
+    print length($title) ? $title : $fallback;
+  ' "$INPUT_ABS" "$BASE"
+}
+
 INPUT="${1:-}"
 [[ -n "$INPUT" ]] || { usage; exit 1; }
 [[ -f "$INPUT" ]] || fail "No existe el fichero: $INPUT"
 
 need_cmd "$PANDOC"
+need_cmd perl
 need_cmd "$NODE"
 need_cmd "$CHROMIUM"
 [[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS: $MD_CHROMIUM_CSS_SOURCE"
@@ -104,6 +150,24 @@ if ((${#MISSING[@]})); then
   printf '   %s\n' "${MISSING[@]}" >&2
   exit 1
 fi
+# Chromium en Linux resuelve las fuentes con fontconfig. Se le da una configuración
+# que solo ve las fuentes copiadas arriba: lo que no cubran sale como glifo vacío
+# en vez de resolverse en silencio con una fuente del sistema (p. ej. emojis de
+# Noto). MD_ISOLATE_FONTS=0 lo desactiva. En Windows no aplica (DirectWrite).
+MD_ISOLATE_FONTS="${MD_ISOLATE_FONTS:-1}"
+FONTCONFIG_ISOLATED=""
+if [[ "$MD_PLATFORM" == "linux" && "$MD_ISOLATE_FONTS" == "1" ]]; then
+  mkdir -p "$TMPDIR/fontcache"
+  cat > "$TMPDIR/fonts.conf" <<EOF_FONTCONF
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <dir>$TMPDIR/fonts</dir>
+  <cachedir>$TMPDIR/fontcache</cachedir>
+</fontconfig>
+EOF_FONTCONF
+  FONTCONFIG_ISOLATED="$TMPDIR/fonts.conf"
+fi
 cp "$MD_CHROMIUM_CSS_SOURCE" "$CHROMIUM_CSS"
 cp "$MD_CHROMIUM_JS_SOURCE" "$CHROMIUM_JS"
 
@@ -151,16 +215,26 @@ run_step() {
 }
 
 markdown_to_HTML5() {
+  local title_args=()
+  # Con title en el YAML, pandoc lo usa para <title> (metadato Title del PDF).
+  # Sin él se deriva uno; pagetitle no imprime bloque de título.
+  if [[ -z "$(yaml_scalar title)" ]]; then
+    title_args=(--metadata "pagetitle=$(derive_title)")
+  fi
   "$PANDOC" \
   --from='markdown+definition_lists+fenced_code_blocks+backtick_code_blocks+smart' \
   --to=html5 --standalone \
   --css="$CHROMIUM_CSS" \
-  --metadata "title=$BASE" \
+  ${title_args[@]+"${title_args[@]}"} \
   --output="$HTML" "$INPUT_ABS"
 }
 
 HTML5_to_PDF() {
-  "$NODE" "$CHROMIUM_JS" "$HTML" "$GENERATED_PDF" "$CHROMIUM"
+  if [[ -n "$FONTCONFIG_ISOLATED" ]]; then
+    FONTCONFIG_FILE="$FONTCONFIG_ISOLATED" "$NODE" "$CHROMIUM_JS" "$HTML" "$GENERATED_PDF" "$CHROMIUM"
+  else
+    "$NODE" "$CHROMIUM_JS" "$HTML" "$GENERATED_PDF" "$CHROMIUM"
+  fi
 }
 
 # Diagnóstico de configuración al log, sin convertirlo en una etapa del pipeline.

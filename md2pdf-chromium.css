@@ -38,6 +38,14 @@
   font-weight: 400;
   font-display: block;
 }
+/* v5 asigna el mismo fichero a Italic: se declara para que Chromium no sintetice cursiva. */
+@font-face {
+  font-family: "MD Abyssinica";
+  src: url("fonts/AbyssinicaSIL-Regular.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+}
 
 /* H2: Fira ExtraLight -> Book. */
 @font-face {
@@ -175,70 +183,81 @@
 
 @page {
   size: A4;
-  margin: 24mm 22mm 22mm 25mm;
+  margin: 25mm; /* v5: geometry margin=2.5cm */
 }
 
 :root {
-  --ink: #242424;
-  --muted: #666;
-  --rule: #b8b8b8;
-  --code-bg: #f2f2f2;
-  --body-font: "MD Fira Body", "MD Abyssinica", "MD OpenMoji", "MD Unifont Fallback", sans-serif;
-  --heading-odd-font: "MD Abyssinica", "MD Fira Body", "MD OpenMoji", "MD Unifont Fallback", sans-serif;
-  --heading-h2-font: "MD H2", "MD Fira Body", "MD Unifont Fallback", sans-serif;
-  --heading-h4-font: "MD H4", "MD Fira Body", "MD Unifont Fallback", sans-serif;
-  --heading-h6-font: "MD H6", "MD Fira Body", "MD Unifont Fallback", sans-serif;
-  --mono-font: "MD Ubuntu Mono", "MD Unifont Fallback", monospace;
+  --ink: #000;
+  --rule: #b8b8b8;            /* v5: gris 0.72 */
+  /* Cascadas de v5: cuerpo/pares = Fira, Abyssinica, OpenMoji, Unifont;
+     impares = Abyssinica, Fira, OpenMoji, Unifont; código = Ubuntu Mono, Unifont.
+     Sin familias genéricas: lo que falte no debe resolverse con fuentes del sistema. */
+  --body-font: "MD Fira Body", "MD Abyssinica", "MD OpenMoji", "MD Unifont Fallback";
+  --heading-odd-font: "MD Abyssinica", "MD Fira Body", "MD OpenMoji", "MD Unifont Fallback";
+  --heading-h2-font: "MD H2", "MD Fira Body", "MD Abyssinica", "MD OpenMoji", "MD Unifont Fallback";
+  --heading-h4-font: "MD H4", "MD Fira Body", "MD Abyssinica", "MD OpenMoji", "MD Unifont Fallback";
+  --heading-h6-font: "MD H6", "MD Fira Body", "MD Abyssinica", "MD OpenMoji", "MD Unifont Fallback";
+  --mono-font: "MD Ubuntu Mono", "MD Unifont Fallback", "MD OpenMoji";
 }
 
 html {
   color: var(--ink);
   font-family: var(--body-font);
-  font-size: 10.5pt;
-  line-height: 1.42;
-  font-synthesis: style;
+  font-size: 11pt;            /* v5: 11pt, interlineado 13.6pt */
+  line-height: 13.6pt;
+  font-synthesis: style;      /* nunca negrita sintética */
+  text-align: justify;
 }
-#title-block-header {
-  display: none;
-}
+#title-block-header { display: none; }
 body { margin: 0; }
-body > h1:first-of-type {
-  break-before: auto;
-}
-p { margin: 0 0 0.72em; orphans: 3; widows: 3; }
-h1, h2, h3, h4, h5, h6 { color: #333; line-height: 1.15; break-after: avoid-page; }
-h1, h3, h5 { font-family: var(--heading-odd-font); font-weight: 400; }
-h2 { font-family: var(--heading-h2-font); font-size: 18pt; font-weight: 300; }
-h4 { font-family: var(--heading-h4-font); font-size: 14pt; font-weight: 400; }
-h6 { font-family: var(--heading-h6-font); font-size: 11.5pt; font-weight: 800; }
-h1 { font-size: 22pt; margin: 17pt 0 7pt; break-before: page; letter-spacing: -0.01em; }
-h2 { margin: 13pt 0 4pt; letter-spacing: -0.035em;}
-h3 { font-size: 15pt; margin: 9pt 0 4pt; letter-spacing: -0.01em; }
-h4 { margin: 6pt 0 3pt; letter-spacing: 0.01em; }
-h5 { font-size: 12pt; margin: 6pt 0 2pt; letter-spacing: 0; }
-h6 { margin: 6pt 0 0; letter-spacing: 0.022em; }
-h1 { word-spacing: -0.15em; }
-h2 { word-spacing: 0.06em; }
-h3 { word-spacing: -0.02em; }
-h4 { word-spacing: 0.02em; }
-h5 { word-spacing: 0; }
-h6 { word-spacing: 0.08em; }
 
-strong { font-weight: 500; }
+/* v5 no deja margen propio a ningún bloque: todo el espaciado vertical sale de la
+   matriz editorial (más abajo). */
+p, h1, h2, h3, h4, h5, h6, ul, ol, dl, pre, table, blockquote, hr { margin: 0; }
+p { orphans: 2; widows: 2; }       /* v5: \clubpenalty=\widowpenalty=10000 */
+h1, h2, h3, h4, h5, h6 { line-height: 1.15; break-after: avoid-page; text-align: left; }
+
+/* Tamaño/interlineado, color y fuente por nivel (v5: MDHeading y MDHeadingColorN). */
+h1, h3, h5 { font-family: var(--heading-odd-font); font-weight: 400; }
+h1 { font-size: 22pt; line-height: 26pt; color: rgb(55,55,55); letter-spacing: -0.01em;  word-spacing: -0.15em; }
+h2 { font-size: 18pt; line-height: 19pt; color: rgb(20,20,20); letter-spacing: -0.035em; word-spacing: 0.06em;
+     font-family: var(--heading-h2-font); font-weight: 300; }
+h3 { font-size: 15pt; line-height: 19pt; color: rgb(50,50,50); letter-spacing: -0.01em;  word-spacing: -0.02em; }
+h4 { font-size: 14pt; line-height: 16pt; color: rgb(40,40,40); letter-spacing: 0.01em;   word-spacing: 0.02em;
+     font-family: var(--heading-h4-font); font-weight: 400; }
+h5 { font-size: 12pt; line-height: 16pt; color: rgb(40,40,40); letter-spacing: 0;        word-spacing: 0; }
+h6 { font-size: 11.5pt; line-height: 14pt; color: rgb(100,100,100); letter-spacing: 0.022em; word-spacing: 0.08em;
+     font-family: var(--heading-h6-font); font-weight: 800; }
+
+/* Énfasis: cuerpo Book -> Medium (negrita), BookItalic -> SemiBoldItalic (negrita cursiva). */
+strong, b { font-weight: 500; }
+strong em, em strong, b i, i b { font-weight: 600; }
 h2 strong { font-weight: 500; }
 h4 strong { font-weight: 600; }
 h6 strong { font-weight: 900; }
-em { font-style: italic; }
+em, i { font-style: italic; }
 del, s { text-decoration: line-through; }
-blockquote { margin: 0.8em 0 0.8em 1.5em; padding-left: 1em; border-left: 1.5pt solid var(--rule); color: #444; }
-hr { width: 90%; border: 0; border-top: 0.5pt solid var(--rule); margin: 1.4em auto; }
-ul, ol { padding-left: 1.5em; margin: 0.5em 0 0.8em; }
-li { margin: 0.18em 0; }
+
+/* Cita: sangría 1.5em, sin filete ni color; fuente cursiva (v5: MDUseQuoteFont). */
+blockquote { margin-left: 1.5em; font-style: italic; }
+blockquote p + p { margin-top: 7pt; }
+hr { width: 90%; border: 0; border-top: 0.22pt solid var(--rule); margin-left: auto; margin-right: auto; }
+
+/* Listas: v5 anula todo el espaciado interior (enumitem). */
+ul, ol { padding-left: 2.5em; }
+li, li > p { margin: 0; }
+li > ul, li > ol { padding-left: 1.5em; }
+
+/* Código: sin fondo, 10pt/10pt (v5: MDCodeFontSize/MDCodeLineHeight), sangría 1.5em. */
 pre, code, kbd, samp { font-family: var(--mono-font); }
-code { background: var(--code-bg); padding: 0.05em 0.22em; border-radius: 2px; }
-pre { background: var(--code-bg); padding: 0.75em 0.9em; font-size: 9pt; line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
-pre code { background: transparent; padding: 0; }
-table { border-collapse: collapse; width: 100%; margin: 0.8em 0; font-size: 9.5pt; break-inside: auto; }
+pre, div.sourceCode pre { font-size: 10pt; line-height: 10pt; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
+pre { margin-left: 1.5em; }
+div.sourceCode { margin-left: 0; }
+pre code { border: 0; padding: 0; border-radius: 0; }
+/* Código en línea: contorno redondeado, sin fondo (v5: 0.4pt gris 0.72, radio 2pt, 2pt de holgura). */
+code { padding: 0 2pt; border: 0.4pt solid var(--rule); border-radius: 2pt; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+table { border-collapse: collapse; width: 100%; font-size: 9.5pt; break-inside: auto; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
 th, td { border-bottom: 0.5pt solid #ccc; padding: 0.35em 0.5em; text-align: left; vertical-align: top; }
@@ -246,3 +265,55 @@ th { font-weight: 500; background: #f4f4f4; }
 a { color: inherit; text-decoration: underline; }
 img, svg { max-width: 100%; }
 
+/* ---- Matriz editorial de v5 (vertical_matrix en md2pdf_v5.sh), 14 roles ----
+   Generada a partir de esa tabla: margen superior según el bloque anterior y el actual.
+   Solo hermanos directos de <body>; la primera pieza del documento no lleva margen. */
+body > :is(h5) + p { margin-top: 3pt; }
+body > :is(h4, h6) + p { margin-top: 4pt; }
+body > :is(h3) + p { margin-top: 5pt; }
+body > :is(h2, ul, ol, dl, pre, div.sourceCode, table) + p { margin-top: 6pt; }
+body > :is(p, blockquote) + p { margin-top: 7pt; }
+body > :is(h1, hr) + p { margin-top: 8pt; }
+body > :is(hr) + h1 { margin-top: 13pt; }
+body > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, dl, pre, div.sourceCode, table, blockquote) + h1 { margin-top: 20pt; }
+body > :is(h1) + h2 { margin-top: 6pt; }
+body > :is(hr) + h2 { margin-top: 10pt; }
+body > :is(p, h2, h3, h4, h5, h6, ul, ol, dl, pre, div.sourceCode, table, blockquote) + h2 { margin-top: 16pt; }
+body > :is(h2) + h3 { margin-top: 4pt; }
+body > :is(hr) + h3 { margin-top: 8pt; }
+body > :is(p, h1, h3, h4, h5, h6, ul, ol, dl, pre, div.sourceCode, table, blockquote) + h3 { margin-top: 13pt; }
+body > :is(h3) + h4 { margin-top: 5pt; }
+body > :is(p, h1, h2, h4, h5, h6, ul, ol, dl, pre, div.sourceCode, table, blockquote, hr) + h4 { margin-top: 11pt; }
+body > :is(h4) + h5 { margin-top: 4pt; }
+body > :is(p, h1, h2, h3, h5, h6, ul, ol, dl, pre, div.sourceCode, table, blockquote, hr) + h5 { margin-top: 9pt; }
+body > :is(h5) + h6 { margin-top: 3pt; }
+body > :is(p, h2, h3, h4, h6, ul, ol, dl, pre, div.sourceCode, table, blockquote, hr) + h6 { margin-top: 7pt; }
+body > :is(h1) + h6 { margin-top: 8pt; }
+body > :is(p) + ul { margin-top: 4pt; }
+body > :is(h3, h4, h5, h6, ol, dl) + ul { margin-top: 5pt; }
+body > :is(h2, pre, div.sourceCode, blockquote) + ul { margin-top: 6pt; }
+body > :is(table, hr) + ul { margin-top: 7pt; }
+body > :is(h1) + ul { margin-top: 8pt; }
+body > :is(p) + ol { margin-top: 4pt; }
+body > :is(h3, h4, h5, h6, ul, dl) + ol { margin-top: 5pt; }
+body > :is(h2, pre, div.sourceCode, blockquote) + ol { margin-top: 6pt; }
+body > :is(table, hr) + ol { margin-top: 7pt; }
+body > :is(h1) + ol { margin-top: 8pt; }
+body > :is(p, h3, h4, h5, h6, ul, ol, pre, div.sourceCode) + dl { margin-top: 5pt; }
+body > :is(h2, blockquote) + dl { margin-top: 6pt; }
+body > :is(table, hr) + dl { margin-top: 7pt; }
+body > :is(h1) + dl { margin-top: 8pt; }
+body > :is(h5, h6) + pre, body > :is(h5, h6) + div.sourceCode { margin-top: 4pt; }
+body > :is(p, h4) + pre, body > :is(p, h4) + div.sourceCode { margin-top: 5pt; }
+body > :is(h3, ul, ol, dl, blockquote) + pre, body > :is(h3, ul, ol, dl, blockquote) + div.sourceCode { margin-top: 6pt; }
+body > :is(h2, pre, div.sourceCode, hr) + pre, body > :is(h2, pre, div.sourceCode, hr) + div.sourceCode { margin-top: 7pt; }
+body > :is(h1, table) + pre, body > :is(h1, table) + div.sourceCode { margin-top: 9pt; }
+body > :is(p) + table { margin-top: 7pt; }
+body > :is(h1, h2, h3, h4, h5, h6, ul, ol, dl, blockquote, hr) + table { margin-top: 9pt; }
+body > :is(pre, div.sourceCode) + table { margin-top: 10pt; }
+body > :is(table) + table { margin-top: 11pt; }
+body > :is(p) + blockquote { margin-top: 5pt; }
+body > :is(h2, h3, h4, h5, h6, ul, ol, dl, pre, div.sourceCode, table, blockquote, hr) + blockquote { margin-top: 7pt; }
+body > :is(h1) + blockquote { margin-top: 8pt; }
+body > :is(h1, h2, h3, h4, h5, h6, ul, ol, dl, pre, div.sourceCode, table, blockquote, hr) + hr { margin-top: 9pt; }
+body > :is(p) + hr { margin-top: 10pt; }
