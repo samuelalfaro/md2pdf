@@ -957,7 +957,9 @@ generate_header() {
   }%
 }
 \usepackage{hyperref}
-% Enlaces discretos en monocromo: borde PDF de tipo subrayado.
+% Enlaces en monocromo, sin color ni borde de anotacion PDF (pdfborder={0 0 0}).
+% El subrayado no lo dibuja hyperref: lo dibuja el filtro Lua underline_links
+% (pre_output_filter) con un trazo propio bajo cada segmento de enlace.
 % No modifica los glifos ni interfiere con las cascadas Unicode / ActualText.
 \hypersetup{colorlinks=false, pdfborder={0 0 0}}
 \pdfstringdefDisableCommands{%
@@ -1185,8 +1187,9 @@ local function decorate(head)
   end
   return head
 end
--- Subrayado real, por segmentos de linea, independiente de las anotaciones PDF.
--- Subrayado de enlaces: origen local y medida nativa de LuaTeX.
+-- Subrayado de enlaces: un segmento por linea, independiente de las anotaciones PDF.
+-- Agrupa los nodos con el mismo atributo MDLinkAttr; el origen del trazo es local a la
+-- hlist (literal pdf en modo origen) y la longitud se mide con node.dimensions.
 local function underline_links(head)
   local H, V = node.id("hlist"), node.id("vlist")
   local G, R = node.id("glyph"), node.id("rule")
