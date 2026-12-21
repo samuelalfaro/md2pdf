@@ -246,7 +246,6 @@ export MD_VERTICAL_MATRIX
 # Emoji color v5.1: 1 = OpenMoji PDF color + ActualText en texto normal; 0 = fuente emoji negra.
 # No se aplica a inline-code ni codeblocks: ahí siempre manda la cascada tipográfica normal.
 MD_COLOR_EMOJI="${MD_COLOR_EMOJI:-1}"
-# OPENMOJI_IMG_DIR: se define arriba, según plataforma.
 export MD_COLOR_EMOJI OPENMOJI_IMG_DIR EMOJI_LIST
 
 # Smart horizontal rules / smart-lines.
@@ -602,6 +601,7 @@ generate_header() {
 \usepackage{fvextra}
 \usepackage{needspace}
 \usepackage{booktabs} % Reglas para tabular y longtable
+\usepackage{calc} % Expresiones de anchura de columnas generadas por Pandoc
 \usepackage{enumitem}
 % Seis niveles de itemize, incluidos los bloques de etiquetado PDF.
 % Solo existe en kernels recientes (TeX Live 2024+); en TL2023 se omite.
@@ -957,6 +957,9 @@ generate_header() {
   }%
 }
 \usepackage{hyperref}
+% Enlaces discretos en monocromo: borde PDF de tipo subrayado.
+% No modifica los glifos ni interfiere con las cascadas Unicode / ActualText.
+\hypersetup{colorlinks=false, pdfborder={0 0 0}}
 \pdfstringdefDisableCommands{%
   \def\MDMissingGlyph#1#2{#1}%
   \def\MDActualText#1#2{#1}%
@@ -1080,6 +1083,11 @@ generate_header() {
 
 % Inline code: borde por fragmento de linea; delimitadores sin espacios artificiales.
 \usepackage{luacode}
+% Enlaces: atributo independiente del contorno de codigo.
+\newattribute\MDLinkAttr
+\newcount\MDLinkSerial
+\DeclareRobustCommand{\MDLinkBegin}{\leavevmode\begingroup\global\advance\MDLinkSerial by 1\MDLinkAttr=\number\MDLinkSerial\relax}
+\DeclareRobustCommand{\MDLinkEnd}{\endgroup}
 \newattribute\MDInlineAttr
 \newcount\MDInlineSerial
 \def\MDInlineBegin{\leavevmode\begingroup\global\advance\MDInlineSerial by 1\MDInlineAttr=\number\MDInlineSerial\relax}
@@ -1087,6 +1095,9 @@ generate_header() {
 \DeclareRobustCommand{\MDInlineWord}[1]{\hbox{\kern$MD_INLINE_CODE_PAD_X\strut\ttfamily #1\kern$MD_INLINE_CODE_PAD_X}}
 \begin{luacode*}
 local attr = luatexbase.attributes.MDInlineAttr
+local linkattr = luatexbase.attributes.MDLinkAttr
+local link_offset = tex.sp("1.2pt")
+local link_thickness = tex.sp("0.28pt")
 local sp = 65781.76
 local padtop = tex.sp("$MD_INLINE_CODE_PAD_TOP")
 local padbottom = tex.sp("$MD_INLINE_CODE_PAD_BOTTOM")
@@ -1174,6 +1185,79 @@ local function decorate(head)
   end
   return head
 end
+-- Subrayado real, por segmentos de linea, independiente de las anotaciones PDF.
+-- Subrayado de enlaces: origen local y medida nativa de LuaTeX.
+local function underline_links(head)
+  local H, V = node.id("hlist"), node.id("vlist")
+  local G, R = node.id("glyph"), node.id("rule")
+  local S, K = node.id("glue"), node.id("kern")
+  local P, D, W = node.id("penalty"), node.id("disc"), node.id("whatsit")
+  local function link_id(n)
+    local id = node.has_attribute(n, linkattr)
+    return (id and id > 0) and id or nil
+  end
+  local function visit(box)
+    local list = box.head or box.list
+    if not list then return end
+    if box.id == H then
+      local first, last, active = nil, nil, nil
+      local function flush()
+        if first and last then
+          local length = node.dimensions(box.glue_set, box.glue_sign,
+                                         box.glue_order, first, last.next)
+          if length > 0 then
+            local lit = node.new("whatsit", "pdf_literal")
+            lit.mode = 0
+            lit.data = string.format("q 0 G %s w 0 %s m %s %s l S Q",
+              bp(link_thickness), bp(-link_offset),
+              bp(length), bp(-link_offset))
+            box.head = node.insert_before(box.head or box.list, first, lit)
+          end
+        end
+        first, last, active = nil, nil, nil
+      end
+      local n = list
+      while n do
+        local nextnode = n.next
+        local visible = n.id == G or n.id == H or n.id == R
+        if visible then
+          local id = link_id(n)
+          if id then
+            if active and active ~= id then flush() end
+            if not first then first, active = n, id end
+            last = n
+          else
+            flush()
+          end
+        elseif active and (n.id == S or n.id == K or n.id == P or
+                           n.id == D or n.id == W) then
+          local probe = nextnode
+          while probe and (probe.id == S or probe.id == K or
+                           probe.id == P or probe.id == D or probe.id == W) do
+            probe = probe.next
+          end
+          if not probe or link_id(probe) ~= active then flush() end
+        else
+          flush()
+        end
+        n = nextnode
+      end
+      flush()
+    end
+    for child in node.traverse(box.head or box.list) do
+      -- Las hlist con atributo de enlace se miden como una unidad.
+      local atomic = child.id == H and link_id(child) ~= nil
+      if (child.id == H or child.id == V) and not atomic then
+        visit(child)
+      end
+    end
+  end
+  for n in node.traverse(head) do
+    if n.id == H or n.id == V then visit(n) end
+  end
+  return head
+end
+luatexbase.add_to_callback("pre_output_filter", underline_links, "md2pdf.link.underlines")
 -- En shipout ya existen tanto las lineas de parrafo como las celdas de tabla.
 luatexbase.add_to_callback("pre_output_filter",decorate,"md2pdf.inline.contours")
 \end{luacode*}
@@ -1251,6 +1335,7 @@ luatexbase.add_to_callback("pre_output_filter",decorate,"md2pdf.inline.contours"
 \newsavebox{\EmojiImageBox}
 \DeclareRobustCommand{\EmojiImage}[3]{%
   \sbox{\EmojiImageBox}{\raisebox{-0.3em}{\includegraphics[height=1.4em]{#1}}}%
+  \hbox{%
   \BeginAccSupp{method=hex,unicode,ActualText=#2}%
     \makebox[0pt][l]{\usebox{\EmojiImageBox}}%
     \makebox[\wd\EmojiImageBox][c]{%
@@ -1262,6 +1347,7 @@ luatexbase.add_to_callback("pre_output_filter",decorate,"md2pdf.inline.contours"
       \endgroup
     }%
   \EndAccSupp{}%
+  }%
 }
 
 % Heading styling (KOMA) ---------------------------------------------------
@@ -2795,6 +2881,11 @@ local function render_grid_block(text, font_context)
   return table.concat(out, "\n")
 end
 
+function Link(el)
+  return {pandoc.RawInline("latex", "\\MDLinkBegin{}"), el,
+          pandoc.RawInline("latex", "\\MDLinkEnd{}")}
+end
+
 function Code(el)
   if fallback_policy == "off" then
     return nil
@@ -3178,6 +3269,9 @@ inject_preamble_into_tex() {
 
   mv "$tmp_tex" "$TEX"
   fix_pdf_metadata_strings
+  # Pandoc agrega hidelinks al final del preambulo y anula el subrayado.
+  # Sustituir solo esa opcion, sin modificar enlaces ni marcadores.
+  sed -i -E '/^[[:space:]]*hidelinks,[[:space:]]*$/c\    colorlinks=false, pdfborder={0 0 0},' "$TEX"
 }
 
 # hyperref (TL2023 + \DocumentMetadata) no expande \textgreater{} & co. dentro de
