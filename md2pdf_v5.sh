@@ -208,8 +208,18 @@ MD_INLINE_CODE_RADIUS="${MD_INLINE_CODE_RADIUS:-2pt}"
 # Subrayado de enlaces: posición bajo la línea base, grosor y corte de descendentes.
 MD_LINK_UNDERLINE_OFFSET="${MD_LINK_UNDERLINE_OFFSET:-1.2pt}"
 MD_LINK_UNDERLINE_THICKNESS="${MD_LINK_UNDERLINE_THICKNESS:-0.28pt}"
-MD_LINK_SKIP_INK="${MD_LINK_SKIP_INK:-1}"            # 1 = deja hueco bajo glifos con descendente; 0 = línea continua
-MD_LINK_SKIP_MARGIN="${MD_LINK_SKIP_MARGIN:-0.5pt}"  # holgura a cada lado del glifo
+# Corte del subrayado bajo los descendentes (experimental):
+#   none    = línea continua
+#   advance = hueco bajo el avance de cada glifo cuya profundidad llega al trazo (aproximado)
+#   halo    = repinta los glifos en blanco con trazo grueso, marcados para no contar como texto,
+#             entre la línea y el texto (geometría real; ver MD_LINK_HALO_MARK)
+MD_LINK_SKIP_MODE="${MD_LINK_SKIP_MODE:-advance}"
+MD_LINK_SKIP_MARGIN="${MD_LINK_SKIP_MARGIN:-0.5pt}"  # holgura a cada lado del glifo (modo advance)
+MD_LINK_HALO_WIDTH="${MD_LINK_HALO_WIDTH:-1pt}"      # grosor del trazo blanco (modo halo); sobresale la mitad por cada lado
+# Cómo se marca la copia del halo para que no cuente como texto (modo halo):
+#   actualtext = /Span con ActualText vacío (pdftotext lo respeta)
+#   artifact   = /Artifact (pdftotext NO lo respeta: duplica el texto con -raw)
+MD_LINK_HALO_MARK="${MD_LINK_HALO_MARK:-actualtext}"
 MD_INLINE_CODE_BORDER_GRAY="${MD_INLINE_CODE_BORDER_GRAY:-0.72}"
 for md_gray_var in MD_H1_GRAY MD_H2_GRAY MD_H3_GRAY MD_H4_GRAY MD_H5_GRAY MD_H6_GRAY; do
   md_gray_value="${!md_gray_var}"
@@ -1105,7 +1115,9 @@ local attr = luatexbase.attributes.MDInlineAttr
 local linkattr = luatexbase.attributes.MDLinkAttr
 local link_offset = tex.sp("$MD_LINK_UNDERLINE_OFFSET")
 local link_thickness = tex.sp("$MD_LINK_UNDERLINE_THICKNESS")
-local link_skip_ink = tonumber("$MD_LINK_SKIP_INK") or 0
+local link_skip_mode = "$MD_LINK_SKIP_MODE"
+local link_halo_width = tex.sp("$MD_LINK_HALO_WIDTH")
+local link_halo_mark = "$MD_LINK_HALO_MARK"
 local link_skip_margin = tex.sp("$MD_LINK_SKIP_MARGIN")
 local sp = 65781.76
 local padtop = tex.sp("$MD_INLINE_CODE_PAD_TOP")
@@ -1205,7 +1217,7 @@ local function link_segments(box, first, last)
   local stop = last.next
   local total = node.dimensions(gs, gsign, gord, first, stop)
   if total <= 0 then return {} end
-  if link_skip_ink == 0 then return { {0, total} } end
+  if link_skip_mode ~= "advance" then return { {0, total} } end
   local threshold = link_offset - link_thickness / 2
   local gaps, n = {}, first
   while n and n ~= stop do
@@ -1228,6 +1240,47 @@ local function link_segments(box, first, last)
   end
   if total - pos >= link_thickness then segs[#segs + 1] = { pos, total } end
   return segs
+end
+
+-- Modo halo: copia sin posición (caja de anchura cero) de los glifos del enlace, pintada en
+-- blanco con trazo (Tr 1), marcada con ActualText vacío o como Artifact (MD_LINK_HALO_MARK). Va entre la línea y el texto, que se pinta después.
+-- Los emojis (hlist, rule) se sustituyen por un kern de su anchura; el resto de nodos se omite.
+local function link_halo(box, first, last)
+  local G, H, R = node.id("glyph"), node.id("hlist"), node.id("rule")
+  local S, K = node.id("glue"), node.id("kern")
+  local list, tail
+  local function push(n)
+    if not list then list, tail = n, n else list, tail = node.insert_after(list, tail, n) end
+  end
+  local lit_on = node.new("whatsit", "pdf_literal")
+  lit_on.mode = 0
+  local begin_mark = (link_halo_mark == "artifact") and "/Artifact BMC" or "/Span <</ActualText <FEFF>>> BDC"
+  lit_on.data = string.format("%s 1 G %s w 1 J 1 j 1 Tr", begin_mark, bp(link_halo_width))
+  push(lit_on)
+  local n, stop = first, last.next
+  while n and n ~= stop do
+    local c
+    if n.id == G or n.id == S or n.id == K then
+      c = node.copy(n)
+    elseif n.id == H or n.id == R then
+      c = node.new("kern"); c.kern = n.width
+    end
+    if c then
+      node.unset_attribute(c, linkattr)
+      node.unset_attribute(c, attr)
+      push(c)
+    end
+    n = n.next
+  end
+  local lit_off = node.new("whatsit", "pdf_literal")
+  lit_off.mode = 0
+  lit_off.data = "0 Tr 0 G 1 w 0 J 0 j EMC"
+  push(lit_off)
+  local h = node.new("hlist")
+  h.head = list
+  h.width, h.height, h.depth = 0, 0, 0
+  h.glue_set, h.glue_sign, h.glue_order = box.glue_set, box.glue_sign, box.glue_order
+  return h
 end
 
 local function underline_links(head)
@@ -1256,6 +1309,9 @@ local function underline_links(head)
             lit.mode = 0
             lit.data = string.format("q 0 G %s w %s Q", bp(link_thickness), table.concat(ops, " "))
             box.head = node.insert_before(box.head or box.list, first, lit)
+            if link_skip_mode == "halo" then
+              box.head = node.insert_before(box.head or box.list, first, link_halo(box, first, last))
+            end
           end
         end
         first, last, active = nil, nil, nil
