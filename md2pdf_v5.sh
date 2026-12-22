@@ -215,9 +215,15 @@ MD_LINK_UNDERLINE_THICKNESS="${MD_LINK_UNDERLINE_THICKNESS:-0.28pt}"
 #             (geometría real, solo corta la línea, no borra nada del fondo; requiere transparencia, válida en PDF/A-2)
 #   halo    = repinta los glifos en blanco con trazo grueso, marcados para no contar como texto,
 #             entre la línea y el texto (geometría real; ver MD_LINK_HALO_MARK)
-MD_LINK_SKIP_MODE="${MD_LINK_SKIP_MODE:-advance}"   # none | advance | halo | mask
+#   form    = mueve los nodos reales del enlace a un formulario PDF y lo coloca dos veces: primero en
+#             trazo (halo, con ActualText vacío) y luego en relleno. Sin copias de nodos ni postproceso.
+#   paint   = cambia el modo de render de los glifos originales a relleno+trazo (2 Tr); el trazo
+#             adelgaza las letras, es una prueba de concepto
+MD_LINK_SKIP_MODE="${MD_LINK_SKIP_MODE:-form}"   # none | advance | halo | mask | form | paint
 MD_LINK_SKIP_MARGIN="${MD_LINK_SKIP_MARGIN:-0.5pt}"  # holgura a cada lado del glifo (modo advance)
-MD_LINK_HALO_WIDTH="${MD_LINK_HALO_WIDTH:-1pt}"      # grosor del trazo blanco (modo halo); sobresale la mitad por cada lado
+MD_LINK_HALO_WIDTH="${MD_LINK_HALO_WIDTH:-0.55pt}"  # grosor del trazo del halo; sobresale la mitad por cada lado
+MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-0.95 0.65 0.90}"  # RGB 0-1 del halo (magenta para depurar; blanco = 1 1 1)
+MD_LINK_FORM_MARGIN="${MD_LINK_FORM_MARGIN:-2pt}"    # margen del BBox del formulario (modo form)
 # Cómo se marca la copia del halo para que no cuente como texto (modo halo):
 #   actualtext = /Span con ActualText vacío (pdftotext lo respeta)
 #   artifact   = /Artifact (pdftotext NO lo respeta: duplica el texto con -raw)
@@ -1121,6 +1127,8 @@ local link_offset = tex.sp("$MD_LINK_UNDERLINE_OFFSET")
 local link_thickness = tex.sp("$MD_LINK_UNDERLINE_THICKNESS")
 local link_skip_mode = "$MD_LINK_SKIP_MODE"
 local link_halo_width = tex.sp("$MD_LINK_HALO_WIDTH")
+local link_halo_color = "$MD_LINK_HALO_COLOR"
+local link_form_margin = tex.sp("$MD_LINK_FORM_MARGIN")
 local link_halo_mark = "$MD_LINK_HALO_MARK"
 local link_skip_margin = tex.sp("$MD_LINK_SKIP_MARGIN")
 local sp = 65781.76
@@ -1259,7 +1267,7 @@ local function link_halo(box, first, last)
   local lit_on = node.new("whatsit", "pdf_literal")
   lit_on.mode = 0
   local begin_mark = (link_halo_mark == "artifact") and "/Artifact BMC" or "/Span <</ActualText <FEFF>>> BDC"
-  lit_on.data = string.format("%s 1 G %s w 1 J 1 j 1 Tr", begin_mark, bp(link_halo_width))
+  lit_on.data = string.format("%s %s RG %s w 1 J 1 j 1 Tr", begin_mark, link_halo_color, bp(link_halo_width))
   push(lit_on)
   local n, stop = first, last.next
   while n and n ~= stop do
@@ -1354,6 +1362,47 @@ local function link_mask_underline(box, first, last, total)
   return holder
 end
 
+-- Modo form: los nodos reales del enlace (no copias) se empaquetan en un formulario PDF que se coloca dos
+-- veces: en una caja de anchura cero, con trazo (halo) y ActualText vacío, y después con su anchura real.
+-- Las marcas de anotación o destino (whatsit que no es pdf_literal) deben quedar fuera: si el tramo las
+-- contiene no se aplica. Devuelve true si transformó el tramo.
+local function link_form_apply(box, first, last)
+  local Wt, lit_sub = node.id("whatsit"), node.subtype("pdf_literal")
+  local n = first
+  while n do
+    if n.id == Wt and n.subtype ~= lit_sub then return false end
+    if n == last then break end
+    n = n.next
+  end
+  local reg = tex.count["MDLinkMaskBoxNum"]
+  local prev, nxt = first.prev, last.next
+  last.next = nil; first.prev = nil
+  if prev then prev.next = nxt else box.head = nxt end
+  if nxt then nxt.prev = prev end
+  local seg = node.new("hlist")
+  seg.head = first
+  seg.width = node.dimensions(box.glue_set, box.glue_sign, box.glue_order, first, nil)
+  seg.height, seg.depth = box.height, box.depth
+  seg.glue_set, seg.glue_sign, seg.glue_order = box.glue_set, box.glue_sign, box.glue_order
+  tex.setbox("global", reg, seg)
+  local idx = tex.saveboxresource(reg, "", "", true, nil, link_form_margin)
+  tex.setbox("global", reg, nil)
+  local function lit(d) local l = node.new("whatsit", "pdf_literal"); l.mode = 0; l.data = d; return l end
+  local begin_mark = (link_halo_mark == "artifact") and "/Artifact BMC" or "/Span <</ActualText <FEFF>>> BDC"
+  local on = lit(string.format("%s %s RG %s w 1 J 1 j 1 Tr", begin_mark, link_halo_color, bp(link_halo_width)))
+  local off = lit("0 Tr EMC")
+  local use1 = tex.useboxresource(idx)
+  on.next = use1; use1.prev = on; use1.next = off; off.prev = use1
+  local halo = node.new("hlist")
+  halo.head = on
+  halo.width, halo.height, halo.depth = 0, 0, 0
+  local solid = tex.useboxresource(idx)
+  halo.next = solid; solid.prev = halo
+  solid.next = nxt; if nxt then nxt.prev = solid end
+  if prev then prev.next = halo; halo.prev = prev else box.head = halo; halo.prev = nil end
+  return true
+end
+
 local function underline_links(head)
   local H, V = node.id("hlist"), node.id("vlist")
   local G, R = node.id("glyph"), node.id("rule")
@@ -1388,6 +1437,17 @@ local function underline_links(head)
             box.head = node.insert_before(box.head or box.list, first, lit)
             if link_skip_mode == "halo" then
               box.head = node.insert_before(box.head or box.list, first, link_halo(box, first, last))
+            elseif link_skip_mode == "form" then
+              link_form_apply(box, first, last)
+            elseif link_skip_mode == "paint" then
+              local on = node.new("whatsit", "pdf_literal")
+              on.mode = 2 -- direct: no cambia el origen ni cierra el objeto de texto
+              on.data = string.format("%s RG %s w 2 Tr", link_halo_color, bp(link_halo_width))
+              local off = node.new("whatsit", "pdf_literal")
+              off.mode = 2
+              off.data = "0 Tr"
+              box.head = node.insert_before(box.head or box.list, first, on)
+              node.insert_after(box.head or box.list, last, off)
             end
           end
         end
