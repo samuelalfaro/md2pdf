@@ -219,15 +219,16 @@ MD_LINK_UNDERLINE_THICKNESS="${MD_LINK_UNDERLINE_THICKNESS:-0.28pt}"
 #             trazo (halo, con ActualText vacío) y luego en relleno. Sin copias de nodos ni postproceso.
 #   paint   = cambia el modo de render de los glifos originales a relleno+trazo (2 Tr); el trazo
 #             adelgaza las letras, es una prueba de concepto
-MD_LINK_SKIP_MODE="${MD_LINK_SKIP_MODE:-form}"   # none | advance | halo | mask | form | paint
+MD_LINK_SKIP_MODE="${MD_LINK_SKIP_MODE:-halo}"   # none | advance | halo | mask | form | paint
 MD_LINK_SKIP_MARGIN="${MD_LINK_SKIP_MARGIN:-0.5pt}"  # holgura a cada lado del glifo (modo advance)
-MD_LINK_HALO_WIDTH="${MD_LINK_HALO_WIDTH:-0.55pt}"  # grosor del trazo del halo; sobresale la mitad por cada lado
-MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-0.95 0.65 0.90}"  # RGB 0-1 del halo (magenta para depurar; blanco = 1 1 1)
+MD_LINK_HALO_WIDTH="${MD_LINK_HALO_WIDTH:-1.8pt}"  # grosor del trazo del halo; sobresale la mitad por cada lado
+MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-1 1 1}"  # RGB 0-1 del halo (blanco; magenta para depurar: 0.95 0.65 0.90)
 MD_LINK_FORM_MARGIN="${MD_LINK_FORM_MARGIN:-2pt}"    # margen del BBox del formulario (modo form)
 # Cómo se marca la copia del halo para que no cuente como texto (modo halo):
 #   actualtext = /Span con ActualText vacío (pdftotext lo respeta)
 #   artifact   = /Artifact (pdftotext NO lo respeta: duplica el texto con -raw)
 MD_LINK_HALO_MARK="${MD_LINK_HALO_MARK:-actualtext}"
+MD_LINK_DEBUG="${MD_LINK_DEBUG:-0}"                # 1: escribe en el log los nodos del halo copiados/omitidos
 MD_INLINE_CODE_BORDER_GRAY="${MD_INLINE_CODE_BORDER_GRAY:-0.72}"
 for md_gray_var in MD_H1_GRAY MD_H2_GRAY MD_H3_GRAY MD_H4_GRAY MD_H5_GRAY MD_H6_GRAY; do
   md_gray_value="${!md_gray_var}"
@@ -1130,6 +1131,7 @@ local link_halo_width = tex.sp("$MD_LINK_HALO_WIDTH")
 local link_halo_color = "$MD_LINK_HALO_COLOR"
 local link_form_margin = tex.sp("$MD_LINK_FORM_MARGIN")
 local link_halo_mark = "$MD_LINK_HALO_MARK"
+local link_debug = "$MD_LINK_DEBUG" == "1"
 local link_skip_margin = tex.sp("$MD_LINK_SKIP_MARGIN")
 local sp = 65781.76
 local padtop = tex.sp("$MD_INLINE_CODE_PAD_TOP")
@@ -1254,44 +1256,147 @@ local function link_segments(box, first, last)
   return segs
 end
 
--- Modo halo: copia sin posición (caja de anchura cero) de los glifos del enlace, pintada en
--- blanco con trazo (Tr 1), marcada con ActualText vacío o como Artifact (MD_LINK_HALO_MARK). Va entre la línea y el texto, que se pinta después.
--- Los emojis (hlist, rule) se sustituyen por un kern de su anchura; el resto de nodos se omite.
+-- Modo halo: copia sin posición (caja de anchura cero) de los glifos del enlace, pintada con trazo
+-- (Tr 1) y marcada con ActualText vacío o como Artifact (MD_LINK_HALO_MARK). Va entre la línea y el
+-- texto, que se pinta después. Para que la copia coincida con el original: el glue se convierte en un
+-- kern de su anchura efectiva tras la justificación, de los discretionary se copia la parte sin salto
+-- (replace), y los emojis (hlist, rule) se sustituyen por un kern de su anchura. Corrección de Samuel.
 local function link_halo(box, first, last)
   local G, H, R = node.id("glyph"), node.id("hlist"), node.id("rule")
   local S, K = node.id("glue"), node.id("kern")
+  local D = node.id("disc")
+
   local list, tail
+
   local function push(n)
-    if not list then list, tail = n, n else list, tail = node.insert_after(list, tail, n) end
+    if not list then
+      list, tail = n, n
+    else
+      list, tail = node.insert_after(list, tail, n)
+    end
   end
+
+  -- Anchura efectiva de un glue después de la justificación.
+  local function effective_glue(n)
+    local width = n.width
+
+    if box.glue_sign == 1 and
+       n.stretch_order == box.glue_order then
+      width = width + box.glue_set * n.stretch
+
+    elseif box.glue_sign == 2 and
+           n.shrink_order == box.glue_order then
+      width = width - box.glue_set * n.shrink
+    end
+
+    return width
+  end
+
+  -- Contar glifos en una lista de nodos.
+  local function count_glyphs(head)
+    local count = 0
+
+    if head then
+      for n in node.traverse(head) do
+        if n.id == G then
+          count = count + 1
+        end
+      end
+    end
+
+    return count
+  end
+
+  -- Activar halo.
   local lit_on = node.new("whatsit", "pdf_literal")
   lit_on.mode = 0
-  local begin_mark = (link_halo_mark == "artifact") and "/Artifact BMC" or "/Span <</ActualText <FEFF>>> BDC"
-  lit_on.data = string.format("%s %s RG %s w 1 J 1 j 1 Tr", begin_mark, link_halo_color, bp(link_halo_width))
+
+  local begin_mark =
+    (link_halo_mark == "artifact")
+    and "/Artifact BMC"
+    or "/Span <</ActualText <FEFF>>> BDC"
+
+  lit_on.data = string.format(
+    "%s %s RG %s w 1 J 1 j 1 Tr",
+    begin_mark,
+    link_halo_color,
+    bp(link_halo_width)
+  )
+
   push(lit_on)
+
+  -- Copiar los nodos del enlace.
   local n, stop = first, last.next
+
   while n and n ~= stop do
     local c
-    if n.id == G or n.id == S or n.id == K then
+
+    if n.id == G then
       c = node.copy(n)
+
+      if link_debug then
+        texio.write_nl("term and log", string.format("[HALO] glyph char=%s font=%s expansion=%s",
+          tostring(n.char), tostring(n.font), tostring(n.expansion)))
+      end
+
+    elseif n.id == K then
+      c = node.copy(n)
+
+    elseif n.id == S then
+      c = node.new("kern")
+      c.kern = math.floor(effective_glue(n) + 0.5)
+
     elseif n.id == H or n.id == R then
-      c = node.new("kern"); c.kern = n.width
+      c = node.new("kern")
+      c.kern = n.width
+
+  elseif n.id == D then
+    -- Copiar los glifos de la alternativa sin salto.
+    if n.replace then
+    for r in node.traverse(n.replace) do
+      if r.id == G or r.id == K then
+      local copy = node.copy(r)
+      node.unset_attribute(copy, linkattr)
+      node.unset_attribute(copy, attr)
+      push(copy)
+      end
     end
+    end
+
+    else
+      -- Diagnóstico de otros nodos descartados.
+      if link_debug then
+        texio.write_nl("term and log", string.format("[HALO] Nodo omitido: %s (subtype=%s)",
+          node.type(n.id), tostring(n.subtype)))
+      end
+    end
+
     if c then
       node.unset_attribute(c, linkattr)
       node.unset_attribute(c, attr)
       push(c)
     end
+
     n = n.next
   end
+
+  -- Desactivar halo.
   local lit_off = node.new("whatsit", "pdf_literal")
   lit_off.mode = 0
   lit_off.data = "0 Tr 0 G 1 w 0 J 0 j EMC"
+
   push(lit_off)
+
+  -- Caja de anchura cero.
   local h = node.new("hlist")
+
   h.head = list
   h.width, h.height, h.depth = 0, 0, 0
-  h.glue_set, h.glue_sign, h.glue_order = box.glue_set, box.glue_sign, box.glue_order
+
+  h.glue_set   = box.glue_set
+  h.glue_sign  = box.glue_sign
+  h.glue_order = box.glue_order
+
   return h
 end
 
