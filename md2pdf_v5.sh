@@ -211,9 +211,11 @@ MD_LINK_UNDERLINE_THICKNESS="${MD_LINK_UNDERLINE_THICKNESS:-0.28pt}"
 # Corte del subrayado bajo los descendentes (experimental):
 #   none    = línea continua
 #   advance = hueco bajo el avance de cada glifo cuya profundidad llega al trazo (aproximado)
+#   mask    = SMask de luminosidad: la línea se pinta a través de una máscara con los glifos ensanchados
+#             (geometría real, solo corta la línea, no borra nada del fondo; requiere transparencia, válida en PDF/A-2)
 #   halo    = repinta los glifos en blanco con trazo grueso, marcados para no contar como texto,
 #             entre la línea y el texto (geometría real; ver MD_LINK_HALO_MARK)
-MD_LINK_SKIP_MODE="${MD_LINK_SKIP_MODE:-advance}"
+MD_LINK_SKIP_MODE="${MD_LINK_SKIP_MODE:-advance}"   # none | advance | halo | mask
 MD_LINK_SKIP_MARGIN="${MD_LINK_SKIP_MARGIN:-0.5pt}"  # holgura a cada lado del glifo (modo advance)
 MD_LINK_HALO_WIDTH="${MD_LINK_HALO_WIDTH:-1pt}"      # grosor del trazo blanco (modo halo); sobresale la mitad por cada lado
 # Cómo se marca la copia del halo para que no cuente como texto (modo halo):
@@ -1102,6 +1104,8 @@ generate_header() {
 \usepackage{luacode}
 % Enlaces: atributo independiente del contorno de codigo.
 \newattribute\MDLinkAttr
+\newbox\MDLinkMaskBox
+\newcount\MDLinkMaskBoxNum \MDLinkMaskBoxNum=\MDLinkMaskBox
 \newcount\MDLinkSerial
 \DeclareRobustCommand{\MDLinkBegin}{\leavevmode\begingroup\global\advance\MDLinkSerial by 1\MDLinkAttr=\number\MDLinkSerial\relax}
 \DeclareRobustCommand{\MDLinkEnd}{\endgroup}
@@ -1283,6 +1287,73 @@ local function link_halo(box, first, last)
   return h
 end
 
+-- Modo mask: dos formularios por segmento. El de máscara contiene un rectángulo blanco y los glifos en
+-- negro con trazo; el de subrayado dibuja la línea con un ExtGState cuyo SMask (luminosidad) apunta a él.
+-- El número de objeto de la máscara es pdf.maxobjnum()+1 justo antes de guardarla de forma inmediata.
+local function link_mask_underline(box, first, last, total)
+  local G, H, R = node.id("glyph"), node.id("hlist"), node.id("rule")
+  local S, K = node.id("glue"), node.id("kern")
+  local reg = tex.count["MDLinkMaskBoxNum"]
+  -- Ambos formularios tienen el origen a la altura de la línea y sin profundidad (así LuaTeX no
+  -- desplaza su contenido y la máscara y el subrayado comparten el mismo espacio): la línea se
+  -- dibuja a y = grosor, dentro de una banda de 2*grosor; los glifos de la máscara se elevan
+  -- offset+grosor, y el conjunto se baja esa misma cantidad al colocarlo en la línea.
+  local band = 2 * link_thickness
+  local drop = link_offset + link_thickness
+  local function lit(data)
+    local l = node.new("whatsit", "pdf_literal"); l.mode = 0; l.data = data; return l
+  end
+  local list, tail
+  local function push(n)
+    if not list then list, tail = n, n else list, tail = node.insert_after(list, tail, n) end
+  end
+  local begin_mark = (link_halo_mark == "artifact") and "/Artifact BMC" or "/Span <</ActualText <FEFF>>> BDC"
+  push(lit(string.format("%s 0 g 0 G %s w 1 J 1 j 2 Tr", begin_mark, bp(link_halo_width))))
+  local n, stop = first, last.next
+  while n and n ~= stop do
+    local c
+    if n.id == G or n.id == S or n.id == K then
+      c = node.copy(n)
+    elseif n.id == H or n.id == R then
+      c = node.new("kern"); c.kern = n.width
+    end
+    if c then
+      node.unset_attribute(c, linkattr); node.unset_attribute(c, attr)
+      push(c)
+    end
+    n = n.next
+  end
+  push(lit("0 Tr EMC"))
+  local run = node.new("hlist")
+  run.head = list
+  run.width, run.height, run.depth = 0, 0, 0
+  run.glue_set, run.glue_sign, run.glue_order = box.glue_set, box.glue_sign, box.glue_order
+  run.shift = -drop
+  local bg = lit(string.format("1 g 0 0 %s %s re f", bp(total), bp(band)))
+  bg.next = run; run.prev = bg
+  local mbox = node.new("hlist")
+  mbox.head = bg
+  mbox.width, mbox.height, mbox.depth = total, band, 0
+  tex.setbox("global", reg, mbox)
+  local mask_obj = pdf.maxobjnum() + 1
+  tex.saveboxresource(reg, "/Group << /S /Transparency /CS /DeviceGray >>", "", true)
+  local ubox = node.new("hlist")
+  ubox.head = lit(string.format("/MDGS gs 0 G %s w 0 %s m %s %s l S",
+    bp(link_thickness), bp(link_thickness), bp(total), bp(link_thickness)))
+  ubox.width, ubox.height, ubox.depth = total, band, 0
+  tex.setbox("global", reg, ubox)
+  local uidx = tex.saveboxresource(reg, "",
+    string.format("/ExtGState << /MDGS << /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G %d 0 R >> >> >>", mask_obj),
+    true)
+  tex.setbox("global", reg, nil)
+  local use = tex.useboxresource(uidx)
+  local holder = node.new("hlist")
+  holder.head = use
+  holder.width, holder.height, holder.depth = 0, 0, 0
+  holder.shift = drop
+  return holder
+end
+
 local function underline_links(head)
   local H, V = node.id("hlist"), node.id("vlist")
   local G, R = node.id("glyph"), node.id("rule")
@@ -1298,7 +1369,13 @@ local function underline_links(head)
     if box.id == H then
       local first, last, active = nil, nil, nil
       local function flush()
-        if first and last then
+        if first and last and link_skip_mode == "mask" then
+          local total = node.dimensions(box.glue_set, box.glue_sign, box.glue_order, first, last.next)
+          if total > 0 then
+            box.head = node.insert_before(box.head or box.list, first,
+              link_mask_underline(box, first, last, total))
+          end
+        elseif first and last then
           local ops = {}
           for _, seg in ipairs(link_segments(box, first, last)) do
             ops[#ops + 1] = string.format("%s %s m %s %s l S",
