@@ -205,6 +205,11 @@ MD_INLINE_CODE_PAD_X="${MD_INLINE_CODE_PAD_X:-2pt}"
 MD_INLINE_CODE_PAD_TOP="${MD_INLINE_CODE_PAD_TOP:-0pt}"
 MD_INLINE_CODE_PAD_BOTTOM="${MD_INLINE_CODE_PAD_BOTTOM:--0.5pt}"
 MD_INLINE_CODE_RADIUS="${MD_INLINE_CODE_RADIUS:-2pt}"
+# Subrayado de enlaces: posición bajo la línea base, grosor y corte de descendentes.
+MD_LINK_UNDERLINE_OFFSET="${MD_LINK_UNDERLINE_OFFSET:-1.2pt}"
+MD_LINK_UNDERLINE_THICKNESS="${MD_LINK_UNDERLINE_THICKNESS:-0.28pt}"
+MD_LINK_SKIP_INK="${MD_LINK_SKIP_INK:-1}"            # 1 = deja hueco bajo glifos con descendente; 0 = línea continua
+MD_LINK_SKIP_MARGIN="${MD_LINK_SKIP_MARGIN:-0.5pt}"  # holgura a cada lado del glifo
 MD_INLINE_CODE_BORDER_GRAY="${MD_INLINE_CODE_BORDER_GRAY:-0.72}"
 for md_gray_var in MD_H1_GRAY MD_H2_GRAY MD_H3_GRAY MD_H4_GRAY MD_H5_GRAY MD_H6_GRAY; do
   md_gray_value="${!md_gray_var}"
@@ -1098,8 +1103,10 @@ generate_header() {
 \begin{luacode*}
 local attr = luatexbase.attributes.MDInlineAttr
 local linkattr = luatexbase.attributes.MDLinkAttr
-local link_offset = tex.sp("1.2pt")
-local link_thickness = tex.sp("0.28pt")
+local link_offset = tex.sp("$MD_LINK_UNDERLINE_OFFSET")
+local link_thickness = tex.sp("$MD_LINK_UNDERLINE_THICKNESS")
+local link_skip_ink = tonumber("$MD_LINK_SKIP_INK") or 0
+local link_skip_margin = tex.sp("$MD_LINK_SKIP_MARGIN")
 local sp = 65781.76
 local padtop = tex.sp("$MD_INLINE_CODE_PAD_TOP")
 local padbottom = tex.sp("$MD_INLINE_CODE_PAD_BOTTOM")
@@ -1190,6 +1197,39 @@ end
 -- Subrayado de enlaces: un segmento por linea, independiente de las anotaciones PDF.
 -- Agrupa los nodos con el mismo atributo MDLinkAttr; el origen del trazo es local a la
 -- hlist (literal pdf en modo origen) y la longitud se mide con node.dimensions.
+-- Tramos (x0, x1) de la línea que quedan libres. Aproximación de "skip ink": bajo cada glifo
+-- cuya profundidad (según la métrica de la fuente) llega al trazo se omite todo su avance
+-- más un margen; no se mira el contorno real del glifo.
+local function link_segments(box, first, last)
+  local gs, gsign, gord = box.glue_set, box.glue_sign, box.glue_order
+  local stop = last.next
+  local total = node.dimensions(gs, gsign, gord, first, stop)
+  if total <= 0 then return {} end
+  if link_skip_ink == 0 then return { {0, total} } end
+  local threshold = link_offset - link_thickness / 2
+  local gaps, n = {}, first
+  while n and n ~= stop do
+    if n.id == node.id("glyph") then
+      local tfm = font.getfont(n.font)
+      local ch = tfm and tfm.characters and tfm.characters[n.char]
+      if ch and (ch.depth or 0) > threshold then
+        local x0 = node.dimensions(gs, gsign, gord, first, n)
+        local w  = node.dimensions(gs, gsign, gord, n, n.next)
+        gaps[#gaps + 1] = { x0 - link_skip_margin, x0 + w + link_skip_margin }
+      end
+    end
+    n = n.next
+  end
+  local segs, pos = {}, 0
+  for _, g in ipairs(gaps) do
+    local a, b = math.max(g[1], 0), math.min(g[2], total)
+    if a - pos >= link_thickness then segs[#segs + 1] = { pos, a } end
+    if b > pos then pos = b end
+  end
+  if total - pos >= link_thickness then segs[#segs + 1] = { pos, total } end
+  return segs
+end
+
 local function underline_links(head)
   local H, V = node.id("hlist"), node.id("vlist")
   local G, R = node.id("glyph"), node.id("rule")
@@ -1206,14 +1246,15 @@ local function underline_links(head)
       local first, last, active = nil, nil, nil
       local function flush()
         if first and last then
-          local length = node.dimensions(box.glue_set, box.glue_sign,
-                                         box.glue_order, first, last.next)
-          if length > 0 then
+          local ops = {}
+          for _, seg in ipairs(link_segments(box, first, last)) do
+            ops[#ops + 1] = string.format("%s %s m %s %s l S",
+              bp(seg[1]), bp(-link_offset), bp(seg[2]), bp(-link_offset))
+          end
+          if #ops > 0 then
             local lit = node.new("whatsit", "pdf_literal")
             lit.mode = 0
-            lit.data = string.format("q 0 G %s w 0 %s m %s %s l S Q",
-              bp(link_thickness), bp(-link_offset),
-              bp(length), bp(-link_offset))
+            lit.data = string.format("q 0 G %s w %s Q", bp(link_thickness), table.concat(ops, " "))
             box.head = node.insert_before(box.head or box.list, first, lit)
           end
         end
