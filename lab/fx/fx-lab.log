@@ -1,4 +1,4 @@
-This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  23 DEC 2026 03:20
+This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  23 DEC 2026 03:23
 **fx-lab.tex
 (./fx-lab.tex (/usr/share/texlive/texmf-dist/tex/latex/base/ltluatex.tex
 File: ltluatex.tex 2023/08/03 v1.2c LuaTeX support for plain TeX (core) 
@@ -17,7 +17,38 @@ File: ltluatex.tex 2023/08/03 v1.2c LuaTeX support for plain TeX (core)
 \FxRun=\attribute2
 \FxBox=\box256
 \FxBoxNum=\count283
-Inserting `fxlib' in `pre_output_filter'.
+fxlib.lua:343: <eof> expected near 'return'
+stack traceback:
+	[C]: in function 'dofile'
+	[\directlua]:1: in main chunk.
+l.6 \directlua{fx = dofile("fxlib.lua")}
+                                      
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
+
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+l.53 }
+    
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
+
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {caja}{con caja redondeada jugosa}
+                                             y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.59 ...fx{caja}{con caja redondeada jugosa} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
+
+
 Underfull \hbox (badness 10000) detected at line 59
 [][]
 
@@ -41,6 +72,20 @@ Underfull \hbox (badness 10000) detected at line 59
 ...\body e
 ...\body x
 ...etc.
+
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {caja0}{con caja de esquinas rectas}
+                                               y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.60 ...{caja0}{con caja de esquinas rectas} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 60
@@ -67,6 +112,20 @@ Underfull \hbox (badness 10000) detected at line 60
 ...\body x
 ...etc.
 
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {cajaR}{con caja muy redondeada}
+                                           y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.61 ... \fx{cajaR}{con caja muy redondeada} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
+
 
 Underfull \hbox (badness 10000) detected at line 61
 [][]
@@ -91,6 +150,20 @@ Underfull \hbox (badness 10000) detected at line 61
 ...\body e
 ...\body x
 ...etc.
+
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {cajaB}{solo con borde grueso}
+                                         y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.62 ...to \fx{cajaB}{solo con borde grueso} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 62
@@ -117,6 +190,20 @@ Underfull \hbox (badness 10000) detected at line 62
 ...\body x
 ...etc.
 
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {sub}{con subrayado jugoso}
+                                      y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.63 ...Texto \fx{sub}{con subrayado jugoso} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
+
 
 Underfull \hbox (badness 10000) detected at line 63
 [][]
@@ -141,6 +228,20 @@ Underfull \hbox (badness 10000) detected at line 63
 ...\body e
 ...\body x
 ...etc.
+
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {sub2}{con subrayado jugoso}
+                                       y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.64 ...exto \fx{sub2}{con subrayado jugoso} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 64
@@ -167,6 +268,20 @@ Underfull \hbox (badness 10000) detected at line 64
 ...\body x
 ...etc.
 
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {halo}{con halo gypsy jumpy}
+                                       y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.65 ...exto \fx{halo}{con halo gypsy jumpy} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
+
 
 Underfull \hbox (badness 10000) detected at line 65
 [][]
@@ -191,6 +306,20 @@ Underfull \hbox (badness 10000) detected at line 65
 ...\body e
 ...\body x
 ...etc.
+
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {halo2}{con halo gypsy jumpy}
+                                        y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.66 ...xto \fx{halo2}{con halo gypsy jumpy} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 66
@@ -217,6 +346,20 @@ Underfull \hbox (badness 10000) detected at line 66
 ...\body x
 ...etc.
 
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {tach}{tachado jugoso}
+                                 y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.67 ...ado}{Texto \fx{tach}{tachado jugoso} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
+
 
 Underfull \hbox (badness 10000) detected at line 67
 [][]
@@ -241,6 +384,20 @@ Underfull \hbox (badness 10000) detected at line 67
 ...\body e
 ...\body x
 ...etc.
+
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {tach2}{tachado jugoso}
+                                  y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.68 ... x}{Texto \fx{tach2}{tachado jugoso} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 68
@@ -267,6 +424,20 @@ Underfull \hbox (badness 10000) detected at line 68
 ...\body x
 ...etc.
 
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> ...x {sub_halo}{con subrayado cortado jumpy gypsy}
+                                                   y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.69 ...}{con subrayado cortado jumpy gypsy} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
+
 
 Underfull \hbox (badness 10000) detected at line 69
 [][]
@@ -291,6 +462,20 @@ Underfull \hbox (badness 10000) detected at line 69
 ...\body e
 ...\body x
 ...etc.
+
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> ...o \fx {todo}{con todos los efectos jumpy gypsy}
+                                                   y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.70 ...}{con todos los efectos jumpy gypsy} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 70
@@ -317,77 +502,32 @@ Underfull \hbox (badness 10000) detected at line 70
 ...\body x
 ...etc.
 
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+l.74 ...dunt ut labore et dolore magna aliqua jumpy}
+                                                  , ut enim ad minim veniam ...
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
 
-warning  (pdf backend): bad page direction, assuming TLT, case 4
+[1{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}][\directlua]:1: attempt to
+ index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {c_txt}{tachado de recorte jumpy}
+                                            y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.80 ...\fx{c_txt}{tachado de recorte jumpy} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
 
-warning  (pdf backend): bad page direction, assuming TLT, case 5
 
-warning  (pdf backend): ignoring bad dir -1 when outputting a character
-{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): bad page direction, assuming TLT, case 4
-
-warning  (pdf backend): bad page direction, assuming TLT, case 5
-
-warning  (pdf backend): ignoring bad dir -1 when outputting a character
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): bad page direction, assuming TLT, case 4
-
-warning  (pdf backend): bad page direction, assuming TLT, case 5
-
-warning  (pdf backend): ignoring bad dir -1 when outputting a character
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): bad page direction, assuming TLT, case 4
-
-warning  (pdf backend): bad page direction, assuming TLT, case 5
-
-warning  (pdf backend): ignoring bad dir -1 when outputting a character
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): bad page direction, assuming TLT, case 4
-
-warning  (pdf backend): bad page direction, assuming TLT, case 5
-
-warning  (pdf backend): ignoring bad dir -1 when outputting a character
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): bad page direction, assuming TLT, case 4
-
-warning  (pdf backend): bad page direction, assuming TLT, case 5
-
-warning  (pdf backend): ignoring bad dir -1 when outputting a character
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): bad page direction, assuming TLT, case 4
-
-warning  (pdf backend): bad page direction, assuming TLT, case 5
-
-warning  (pdf backend): ignoring bad dir -1 when outputting a character
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-[1
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-]
 Underfull \hbox (badness 10000) detected at line 80
 [][]
 
@@ -411,6 +551,20 @@ Underfull \hbox (badness 10000) detected at line 80
 ...\body e
 ...\body x
 ...etc.
+
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {c_txthalo}{caja halo recorte jumpy}
+                                               y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.81 ...{c_txthalo}{caja halo recorte jumpy} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 81
@@ -437,6 +591,20 @@ Underfull \hbox (badness 10000) detected at line 81
 ...\body x
 ...etc.
 
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {c_todo}{todas las capas jumpy}
+                                          y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.82 ...o \fx{c_todo}{todas las capas jumpy} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
+
 
 Underfull \hbox (badness 10000) detected at line 82
 [][]
@@ -461,6 +629,20 @@ Underfull \hbox (badness 10000) detected at line 82
 ...\body e
 ...\body x
 ...etc.
+
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {c_marg}{filo alrededor del tachado}
+                                               y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.83 ...{c_marg}{filo alrededor del tachado} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 83
@@ -487,6 +669,20 @@ Underfull \hbox (badness 10000) detected at line 83
 ...\body x
 ...etc.
 
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> Texto \fx {c_sub}{subrayado calado en la caja}
+                                               y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.84 ...{c_sub}{subrayado calado en la caja} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
+
 
 Underfull \hbox (badness 10000) detected at line 84
 [][]
@@ -511,6 +707,20 @@ Underfull \hbox (badness 10000) detected at line 84
 ...\body e
 ...\body x
 ...etc.
+
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> ... \fx {c_borde}{borde que recorta fondo y texto}
+                                                   y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.85 ...de}{borde que recorta fondo y texto} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 85
@@ -537,6 +747,20 @@ Underfull \hbox (badness 10000) detected at line 85
 ...\body x
 ...etc.
 
+[\directlua]:1: attempt to index a nil value (global 'fx')
+stack traceback:
+	[\directlua]:1: in main chunk.
+\fx #1#2->\begingroup \directlua {fx.begin("#1")}
+                                                 #2\endgroup 
+<argument> ...fx {c_borde2}{borde con separacion del relleno}
+                                                   y fin.
+\row ...ss }\vbox {\hsize =11cm \noindent \body #2
+                                                  \par }}\vskip 7pt
+l.86 ...2}{borde con separacion del relleno} y fin.}
+                                                  
+The lua interpreter ran into a problem, so the
+remainder of this lua chunk will be ignored.
+
 
 Underfull \hbox (badness 10000) detected at line 86
 [][]
@@ -562,33 +786,13 @@ Underfull \hbox (badness 10000) detected at line 86
 ...\body x
 ...etc.
 
+[1])</usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb></u
+sr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/share
+/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb>
+Output written on fx-lab.pdf (2 pages, 44471 bytes).
 
-warning  (pdf backend): bad page direction, assuming TLT, case 4
-
-warning  (pdf backend): bad page direction, assuming TLT, case 5
-
-warning  (pdf backend): ignoring bad dir -1 when outputting a character
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): bad page direction, assuming TLT, case 4
-
-warning  (pdf backend): bad page direction, assuming TLT, case 5
-
-warning  (pdf backend): ignoring bad dir -1 when outputting a character
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-[1
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-
-warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
-])</usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb></usr
-/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/share/t
-exlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb>
-Output written on fx-lab.pdf (2 pages, 50108 bytes).
-
-PDF statistics: 41 PDF objects out of 1000 (max. 8388607)
- 24 compressed objects within 1 object stream
+PDF statistics: 23 PDF objects out of 1000 (max. 8388607)
+ 15 compressed objects within 1 object stream
  0 named destinations out of 1000 (max. 131072)
- 91 words of extra memory for PDF output out of 10000 (max. 100000000)
+ 1 words of extra memory for PDF output out of 10000 (max. 100000000)
 
