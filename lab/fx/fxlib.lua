@@ -250,13 +250,13 @@ local function apply(box, seg)
     local reg = tex.count["FxBoxNum"]
     local k = node.new("kern"); k.kern = -X0
     local use = tex.useboxresource(idx)
-    local off = lit("0 Tr")
+    local off = lit("0 Tr EMC")
     use.next = off; off.prev = use
     local inner = node.new("hlist")
     inner.head = use; inner.width, inner.height, inner.depth = 0, 0, 0
     inner.shift = -(d + pad_y + M)
     k.next = inner; inner.prev = k
-    local head = lit(string.format("1 g 0 0 %s %s re f 0 g 0 G %s w 1 J 1 j 1 Tr", bp(Wf), bp(Hf), bp(2 * st.halo.offset)))
+    local head = lit(string.format("/Span <</ActualText <FEFF>>> BDC 1 g 0 0 %s %s re f 0 g 0 G %s w 1 J 1 j 1 Tr", bp(Wf), bp(Hf), bp(2 * st.halo.offset)))
     head.next = k; k.prev = head
     local mbox = node.new("hlist")
     mbox.head = head; mbox.width, mbox.height, mbox.depth = Wf, Hf, 0
