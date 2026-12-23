@@ -49,22 +49,6 @@
                                  pad_x = 4, pad_y = 3, cut = {"box", "text"}, cut_margin = 1.5 } })
   fx.define("c_borde2",{ box = { radius = 6, fill = "0.9 0.6 0.2", border_w = 1.2, border_color = "0 0 0",
                                  pad_x = 4, pad_y = 3, cut = {"box"}, cut_margin = 1.5 } })
-  fx.define("h_cut",   { box = { radius = 4, fill = "0.9 0.6 0.2", pad_x = 2.5, pad_y = 2 },
-                          underline = { offset = 2.5, w = 0.9, color = "0 0 0" },
-                          halo = { offset = 1.3, color = false, cut = {"box", "underline"} } })
-  fx.define("h_cutc",  { box = { radius = 4, fill = "0.9 0.6 0.2", pad_x = 2.5, pad_y = 2 },
-                          underline = { offset = 2.5, w = 0.9, color = "0 0 0" },
-                          halo = { offset = 1.3, color = "0.15 0.3 0.6", cut = {"box"} } })
-  fx.define("h_tach",  { box = { radius = 4, fill = "0.9 0.6 0.2", pad_x = 2.5, pad_y = 2 },
-                          underline = { offset = 2.5, w = 0.9, color = "0 0 0" },
-                          halo = { offset = 1.3, color = false, cut = {"box", "underline"} },
-                          strike = { w = 0.8, color = false, cut = {"box", "underline", "text"}, cut_margin = 0.5 } })
-  fx.define("g_sub",   { box = { radius = 4, fill = "0.9 0.6 0.2", pad_x = 2.5, pad_y = 2 },
-                          underline = { offset = 1, w = 1.4, color = "0.1 0.1 0.5" },
-                          halo = { offset = 2.6, color = false, cut = {"underline"} } })
-  fx.define("g_caja",  { box = { radius = 4, fill = "0.9 0.6 0.2", pad_x = 2.5, pad_y = 2 },
-                          underline = { offset = 1, w = 1.4, color = "0.1 0.1 0.5" },
-                          halo = { offset = 2.6, color = false, cut = {"box", "underline"} } })
   fx.define("sub_halo", { underline = { offset = 1.5, w = 0.5, color = "0 0 0" }, halo = { offset = 1.2, color = "1" } })
 }
 
@@ -100,9 +84,4 @@
 \row{subrayado recorta la caja}{Texto \fx{c_sub}{subrayado calado en la caja} y fin.}
 \row{borde calado (sin pintar)}{Texto \fx{c_borde}{borde que recorta fondo y texto} y fin.}
 \row{borde negro con separacion}{Texto \fx{c_borde2}{borde con separacion del relleno} y fin.}
-\row{halo recorta caja y subrayado}{Texto \fx{h_cut}{halo que calado jumpy gypsy} y fin.}
-\row{halo de color y calado de caja}{Texto \fx{h_cutc}{halo azul con hueco jumpy} y fin.}
-\row{halo calado y tachado calado}{Texto \fx{h_tach}{todo calado jumpy gypsy} y fin.}
-\row{halo grande recorta subrayado sobre caja}{Texto \fx{g_sub}{subrayado cortado gypsy jumpy} y fin.}
-\row{halo grande recorta caja y subrayado}{Texto \fx{g_caja}{caja y subrayado gypsy jumpy} y fin.}
 \bye
