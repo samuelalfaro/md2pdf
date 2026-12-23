@@ -1,4 +1,4 @@
-This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  23 DEC 2026 03:08
+This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  23 DEC 2026 03:09
 **fx-lab.tex
 (./fx-lab.tex (/usr/share/texlive/texmf-dist/tex/latex/base/ltluatex.tex
 File: ltluatex.tex 2023/08/03 v1.2c LuaTeX support for plain TeX (core) 
@@ -750,7 +750,7 @@ warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
 ])</usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb></usr
 /share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/share/t
 exlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb>
-Output written on fx-lab.pdf (2 pages, 54439 bytes).
+Output written on fx-lab.pdf (2 pages, 54552 bytes).
 
 PDF statistics: 63 PDF objects out of 1000 (max. 8388607)
  35 compressed objects within 1 object stream
