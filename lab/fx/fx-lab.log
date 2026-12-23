@@ -1,0 +1,594 @@
+This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  23 DEC 2026 03:02
+**fx-lab.tex
+(./fx-lab.tex (/usr/share/texlive/texmf-dist/tex/latex/base/ltluatex.tex
+File: ltluatex.tex 2023/08/03 v1.2c LuaTeX support for plain TeX (core) 
+\e@alloc@attribute@count=\count277
+\e@alloc@ccodetable@count=\count278
+\e@alloc@luafunction@count=\count279
+\e@alloc@whatsit@count=\count280
+\e@alloc@bytecode@count=\count281
+\e@alloc@luachunk@count=\count282
+\catcodetable@initex=\catcodetable1
+\catcodetable@string=\catcodetable2
+\catcodetable@latex=\catcodetable3
+\catcodetable@atletter=\catcodetable4
+)
+\FxStyle=\attribute1
+\FxRun=\attribute2
+\FxBox=\box256
+\FxBoxNum=\count283
+Inserting `fxlib' in `pre_output_filter'.
+Underfull \hbox (badness 10000) detected at line 59
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 67.16487fil, direction TLT
+..\small c
+..\small a
+..\kern0.53125 (font)
+..\small j
+..\small a
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 50.77142fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 60
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 67.16487fil, direction TLT
+..\small c
+..\small a
+..\kern0.53125 (font)
+..\small j
+..\small a
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 53.93819fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 61
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 67.16487fil, direction TLT
+..\small c
+..\small a
+..\kern0.53125 (font)
+..\small j
+..\small a
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 63.77145fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 62
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 28.26901fil, direction TLT
+..\small s
+..\small o
+..\small l
+..\small o
+..\glue(\spaceskip) 3.18755 plus 1.59377 minus 1.06252
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 90.22987fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 63
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 52.75998fil, direction TLT
+..\small s
+..\small u
+..\small b
+..\discretionary (penalty 50) []
+..\small r
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 91.52151fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 64
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 17.59077fil, direction TLT
+..\small s
+..\small u
+..\small b
+..\discretionary (penalty 50) []
+..\small r
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 91.52151fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 65
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 61.53352fil, direction TLT
+..\small h
+..\small a
+..\small l
+..\small o
+..\glue(\spaceskip) 3.18755 plus 1.59377 minus 1.06252
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 87.89645fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 66
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 37.14885fil, direction TLT
+..\small h
+..\small a
+..\small l
+..\small o
+..\glue(\spaceskip) 3.18755 plus 1.59377 minus 1.06252
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 87.89645fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 67
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+0.0)x119.50148, glue set 47.77397fil, direction TLT
+..\small t
+..\small a
+..\small c
+..\kern-0.26564 (font)
+..\small h
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 134.1466fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 68
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 12.65787fil, direction TLT
+..\small t
+..\small a
+..\small c
+..\kern-0.26564 (font)
+..\small h
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 134.1466fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 69
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 15.57979fil, direction TLT
+..\small s
+..\small u
+..\small b
+..\discretionary (penalty 50) []
+..\small r
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set - 0.44461, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 70
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+0.0)x119.50148, glue set 61.80698fil, direction TLT
+..\small t
+..\small o
+..\discretionary (penalty 50) [] []
+..\small d
+..\small o
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 8.47968fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): ignoring bad dir -1 when outputting a character
+{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): ignoring bad dir -1 when outputting a character
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): ignoring bad dir -1 when outputting a character
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): ignoring bad dir -1 when outputting a character
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): ignoring bad dir -1 when outputting a character
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): ignoring bad dir -1 when outputting a character
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): ignoring bad dir -1 when outputting a character
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+[1
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+]
+Underfull \hbox (badness 10000) detected at line 80
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+0.0)x119.50148, glue set 19.60954fil, direction TLT
+..\small t
+..\small a
+..\small c
+..\kern-0.26564 (font)
+..\small h
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 64.14648fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 81
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 36.60977fil, direction TLT
+..\small r
+..\small e
+..\small c
+..\small o
+..\small r
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 75.81316fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 82
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+0.0)x119.50148, glue set 68.21956fil, direction TLT
+..\small r
+..\small e
+..\small c
+..\small o
+..\small r
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 86.47984fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 83
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 7.39063fil, direction TLT
+..\small t
+..\small a
+..\small c
+..\kern-0.26564 (font)
+..\small h
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 65.3965fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 84
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 13.7048fil, direction TLT
+..\small s
+..\small u
+..\small b
+..\discretionary (penalty 50) []
+..\small r
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 49.93814fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 85
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.75+2.25)x119.50148, glue set 15.30635fil, direction TLT
+..\small b
+..\kern0.26563 (font)
+..\small o
+..\small r
+..\small d
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 22.8547fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 86
+[][]
+
+\hbox(10.41666+2.91666)x483.69684, direction TLT
+.\hbox(6.25+1.75)x119.50148, glue set 5.47025fil, direction TLT
+..\small b
+..\kern0.26563 (font)
+..\small o
+..\small r
+..\small d
+..etc.
+.\vbox(10.41666+2.91666)x312.9803, direction TLT
+..\hbox(10.41666+2.91666)x312.9803, glue set 21.10475fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\kern-1.25002 (font)
+...\body e
+...\body x
+...etc.
+
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): ignoring bad dir -1 when outputting a character
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): ignoring bad dir -1 when outputting a character
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+[1
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+])</usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb></usr
+/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/share/t
+exlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb>
+Output written on fx-lab.pdf (2 pages, 50108 bytes).
+
+PDF statistics: 41 PDF objects out of 1000 (max. 8388607)
+ 24 compressed objects within 1 object stream
+ 0 named destinations out of 1000 (max. 131072)
+ 91 words of extra memory for PDF output out of 10000 (max. 100000000)
+
