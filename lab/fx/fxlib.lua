@@ -14,8 +14,8 @@
 -- Recorte (clip par-impar, sin transparencia): subrayado, tachado y borde de caja admiten
 --   cut = { "box", "underline", "halo", "text", "strike" }   capas inferiores a recortar
 --   cut_margin = n                                            holgura extra alrededor de la parte
---   color = false                                             la parte no pinta, solo recorta (también en halo)
---   halo.cut solo admite "box" y "underline" y usa SMask (transparencia, PDF/A-2 o posterior)
+--   color = false                                             la parte no pinta, solo recorta
+-- Solo colores sólidos y clips: sin transparencia (válido también en PDF/A-1). El halo no recorta.
 -- Una parte solo puede recortar capas que se pintan antes que ella (orden de arriba).
 
 local fx = {}
@@ -58,7 +58,7 @@ function fx.define(name, spec)
   end
   if spec.halo then
     local h = spec.halo
-    s.halo = { offset = len(h.offset, tex.sp("1pt")), color = color(h.color == nil and "1" or h.color or nil, true), cut = h.cut }
+    s.halo = { offset = len(h.offset, tex.sp("1pt")), color = color(h.color or "1", true) }
   end
   if spec.strike then
     local t = spec.strike
@@ -134,7 +134,7 @@ local function halo_pair(box, first, last, st, margin)
   solid.prev = prev; solid.next = nxt
   if prev then prev.next = solid else box.head = solid end
   if nxt then nxt.prev = solid end
-  return halo, solid, idx
+  return halo, solid
 end
 
 local function xheight(first, last)
@@ -230,63 +230,11 @@ local function apply(box, seg)
     return lit("q " .. clip), lit("Q")
   end
 
-  -- El halo se prepara primero: su formulario sirve también de máscara para halo.cut.
-  local halo_node, solid, idx
+  local halo_node, solid
   if st.halo then
-    halo_node, solid, idx = halo_pair(box, first, last, st, st.halo.offset + tex.sp("2pt"))
+    halo_node, solid = halo_pair(box, first, last, st, st.halo.offset + tex.sp("2pt"))
   end
-  local masked = {}
-  if halo_node and st.halo.cut then
-    for _, name in ipairs(st.halo.cut) do
-      assert(name == "box" or name == "underline", "fx: halo solo recorta 'box' y 'underline' (necesita SMask)")
-      masked[name] = true
-    end
-  end
-  local mask_obj, M, X0, Ybot, Wf, Hf
-  local function make_mask()
-    M = g.margin
-    X0, Ybot = -(pad_x + M), -(d + pad_y + M)
-    Wf, Hf = w + 2 * (pad_x + M), (h + pad_y + M) - Ybot
-    local reg = tex.count["FxBoxNum"]
-    local k = node.new("kern"); k.kern = -X0
-    local use = tex.useboxresource(idx)
-    local off = lit("0 Tr EMC")
-    use.next = off; off.prev = use
-    local inner = node.new("hlist")
-    inner.head = use; inner.width, inner.height, inner.depth = 0, 0, 0
-    inner.shift = -(d + pad_y + M)
-    k.next = inner; inner.prev = k
-    local head = lit(string.format("/Span <</ActualText <FEFF>>> BDC 1 g 0 0 %s %s re f 0 g 0 G %s w 1 J 1 j 1 Tr", bp(Wf), bp(Hf), bp(2 * st.halo.offset)))
-    head.next = k; k.prev = head
-    local mbox = node.new("hlist")
-    mbox.head = head; mbox.width, mbox.height, mbox.depth = Wf, Hf, 0
-    tex.setbox("global", reg, mbox)
-    mask_obj = pdf.maxobjnum() + 1
-    tex.saveboxresource(reg, "/Group << /S /Transparency /CS /DeviceGray >>", "", true)
-    tex.setbox("global", reg, nil)
-  end
-  -- Capa pintada dentro de un formulario con SMask (la máscara contiene el halo en negro).
-  local function masked_layer(list, layer, body)
-    if not mask_obj then make_mask() end
-    local reg = tex.count["FxBoxNum"]
-    local content = lit(string.format("q /MDGS gs 1 0 0 1 %s %s cm %s Q", bp(-X0), bp(-Ybot), layer_str(layer, 0, body)))
-    local ubox = node.new("hlist")
-    ubox.head = content; ubox.width, ubox.height, ubox.depth = Wf, Hf, 0
-    tex.setbox("global", reg, ubox)
-    local uidx = tex.saveboxresource(reg, "", string.format(
-      "/ExtGState << /MDGS << /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G %d 0 R >> >> >>", mask_obj), true)
-    tex.setbox("global", reg, nil)
-    local k = node.new("kern"); k.kern = X0
-    local use = tex.useboxresource(uidx)
-    k.next = use; use.prev = k
-    local holder = node.new("hlist")
-    holder.head = k; holder.width, holder.height, holder.depth = 0, 0, 0
-    holder.shift = -Ybot
-    list[#list + 1] = holder
-  end
-  local function put(list, layer, ox, body)
-    if masked[layer] then masked_layer(list, layer, body) else lit_layer(list, layer, ox, body) end
-  end
+  local function put(list, layer, ox, body) lit_layer(list, layer, ox, body) end
 
   if st.box and st.box.fill then
     put(pre, "box", 0, string.format("%s %s f", st.box.fill,
@@ -300,12 +248,10 @@ local function apply(box, seg)
   local text_first, text_last = first, last
   if halo_node then
     text_first, text_last = solid, solid
-    if st.halo.color then
-      local q, Q = wrap_nodes("halo")
-      if q then pre[#pre + 1] = q end
-      pre[#pre + 1] = halo_node
-      if Q then pre[#pre + 1] = Q end
-    end
+    local q, Q = wrap_nodes("halo")
+    if q then pre[#pre + 1] = q end
+    pre[#pre + 1] = halo_node
+    if Q then pre[#pre + 1] = Q end
   end
   do
     -- q y Q deben quedar en la misma posición horizontal: LuaTeX coloca el origen del literal con
