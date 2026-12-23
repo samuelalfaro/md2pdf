@@ -5,7 +5,7 @@
 --   4 texto normal          5 tachado                6 borde de la caja
 --
 -- Estilo (fx.define): todas las medidas admiten número (pt) o cadena con unidad ("1.5pt", "0.3mm"):
---   box       = { radius, border_w, border_color, fill, pad_x, pad_y }
+--   box       = { radius, border_w, border_color, fill, pad_x, pad_y | pad_top, pad_bottom }
 --   underline = { offset, w, color }            offset: distancia de la línea a la línea base
 --   halo      = { offset, color }               offset: distancia a la envolvente del glifo
 --   strike    = { w, color, pos }               pos: fracción de la altura de x (0.5 = centro)
@@ -49,7 +49,8 @@ function fx.define(name, spec)
     local b = spec.box
     s.box = { radius = len(b.radius, 0), border_w = len(b.border_w, 0), border = color(b.border_color, true),
               cut = b.cut, cut_margin = len(b.cut_margin, 0),
-              fill = color(b.fill, false), pad_x = len(b.pad_x, 0), pad_y = len(b.pad_y, 0) }
+              fill = color(b.fill, false), pad_x = len(b.pad_x, 0),
+              pad_top = len(b.pad_top or b.pad_y, 0), pad_bottom = len(b.pad_bottom or b.pad_y, 0) }
   end
   if spec.underline then
     local u = spec.underline
@@ -69,10 +70,25 @@ function fx.define(name, spec)
   styles[name] = #styles
 end
 
+-- Si ya hay un estilo activo (por ejemplo, código en línea dentro de un enlace) se combinan:
+-- cada componente del estilo nuevo sustituye al del activo.
+local merged = {}
 function fx.begin(name)
   assert(styles[name], "fx: estilo no definido: " .. tostring(name))
+  local id, current = styles[name], tex.attribute[attr_style]
+  if current and current > 0 and current ~= id then
+    local key = current .. "+" .. id
+    if not merged[key] then
+      local m = {}
+      for k, v in pairs(styles[current]) do m[k] = v end
+      for k, v in pairs(styles[id]) do m[k] = v end
+      styles[#styles + 1] = m
+      merged[key] = #styles
+    end
+    id = merged[key]
+  end
   run_count = run_count + 1
-  tex.attribute[attr_style] = styles[name]
+  tex.attribute[attr_style] = id
   tex.attribute[attr_run] = run_count
 end
 
@@ -168,7 +184,7 @@ local function hole_path(part, g, ox)
   elseif part.kind == "border" then
     local b = g.st.box
     local e = b.border_w / 2 + m
-    local x0, y0, x1, y1 = -g.pad_x, -g.d - g.pad_y, g.w + g.pad_x, g.h + g.pad_y
+    local x0, y0, x1, y1 = -g.pad_x, -g.d - g.pad_b, g.w + g.pad_x, g.h + g.pad_t
     local path = r(x0 - e, y0 - e, x1 + e, y1 + e, b.radius + e)
     if x1 - x0 > 2 * e and y1 - y0 > 2 * e then
       path = path .. " " .. r(x0 + e, y0 + e, x1 - e, y1 - e, math.max(0, b.radius - e))
@@ -195,9 +211,10 @@ local function apply(box, seg)
   local w, h, d = node.dimensions(box.glue_set, box.glue_sign, box.glue_order, first, last.next)
   if w <= 0 then return end
   local pad_x = st.box and st.box.pad_x or 0
-  local pad_y = st.box and st.box.pad_y or 0
-  local g = { w = w, h = h, d = d, pad_x = pad_x, pad_y = pad_y, st = st, xh = xheight(first, last),
-              margin = tex.sp("12pt") + (st.halo and st.halo.offset or 0) + pad_x + pad_y }
+  local pad_t = st.box and st.box.pad_top or 0
+  local pad_b = st.box and st.box.pad_bottom or 0
+  local g = { w = w, h = h, d = d, pad_x = pad_x, pad_t = pad_t, pad_b = pad_b, st = st, xh = xheight(first, last),
+              margin = tex.sp("12pt") + (st.halo and st.halo.offset or 0) + math.abs(pad_x) + math.abs(pad_t) + math.abs(pad_b) }
 
   -- recortadores y capas que recortan
   local cutters = {}
@@ -238,7 +255,7 @@ local function apply(box, seg)
 
   if st.box and st.box.fill then
     put(pre, "box", 0, string.format("%s %s f", st.box.fill,
-      rrect(-pad_x, -d - pad_y, w + pad_x, h + pad_y, st.box.radius)))
+      rrect(-pad_x, -d - pad_b, w + pad_x, h + pad_t, st.box.radius)))
   end
   if st.underline and st.underline.color then
     put(pre, "underline", 0, string.format("%s %s w 0 %s m %s %s l S", st.underline.color,
@@ -272,7 +289,7 @@ local function apply(box, seg)
   end
   if st.box and st.box.border_w > 0 and st.box.border then
     lit_layer(post, "border", -w, string.format("%s %s w %s S", st.box.border, bp(st.box.border_w),
-      rrect(-w - pad_x, -d - pad_y, pad_x, h + pad_y, st.box.radius)))
+      rrect(-w - pad_x, -d - pad_b, pad_x, h + pad_t, st.box.radius)))
   end
 
   for _, l in ipairs(pre) do box.head = node.insert_before(box.head, text_first, l) end
@@ -320,5 +337,7 @@ luatexbase.add_to_callback("pre_output_filter", function(head)
   end
   return head
 end, "fxlib")
+
+return fx
 
 return fx
