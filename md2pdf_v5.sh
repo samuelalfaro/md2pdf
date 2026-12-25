@@ -2900,6 +2900,9 @@ local function load_original_code_blocks()
     end
     i = i + 1
   end
+  if os.getenv("MD_CODE_OCR") == "1" then
+    io.stderr:write("MD-OCR-DIAG CONFIG blocks=" .. #original_code_blocks .. "\n")
+  end
 end
 
 if os.getenv("MD_CODE_OCR") == "1" then
@@ -3344,6 +3347,7 @@ derive_title_meta() {
 }
 
 run_pandoc() {
+  echo "MD-OCR-DIAG CONFIG MD_CODE_OCR=${MD_CODE_OCR:-0} MD_SOURCE_MD=$MD"
   local title_args=()
   # Sin título en el YAML, pandoc no escribiría pdftitle: se deriva uno.
   # title-meta rellena el metadato sin imprimir bloque de título en el documento.
