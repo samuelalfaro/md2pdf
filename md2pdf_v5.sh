@@ -2963,16 +2963,39 @@ local function ocr_latex(text)
   return table.concat(out)
 end
 
+local function ocr_log_escape(text)
+  return text:gsub("\\","\\\\"):gsub("\r","\\r"):gsub("\t","\\t"):gsub("\n","\\n"):gsub(" ","\\s")
+end
+
+local function ocr_log(label, text)
+  if os.getenv("MD_CODE_OCR") == "1" then
+    io.stderr:write("MD-OCR-DIAG " .. label .. " " .. ocr_log_escape(text) .. "\n")
+  end
+end
+
+local function ocr_log_raw(label, text)
+  if os.getenv("MD_CODE_OCR") == "1" then
+    io.stderr:write("MD-OCR-DIAG " .. label .. " " .. text .. "\n")
+  end
+end
+
 function CodeBlock(el)
   -- Terminal/grid/code-block son presentaciones distintas,
   -- pero la selección de fuente para texto de código debe ser siempre "code".
 
   local original = take_original_code_block(el)
+  local original_latex
+  ocr_log("PANDOC", normalize_newlines(el.text))
+  if original then
+    original_latex = ocr_latex(original)
+    ocr_log("ORIGINAL", original)
+    ocr_log_raw("LATEX", original_latex)
+  end
 
   local function ocr_prefix()
     if not original then return nil end
     return table.concat({
-      "\\MDCodeOCR{" .. ocr_latex(original) .. "}%",
+      "\\MDCodeOCR{" .. original_latex .. "}%",
       "\\MDVisibleArtifactBegin%"
     }, "\n")
   end
@@ -3360,6 +3383,14 @@ inject_preamble_into_tex() {
 
   mv "$tmp_tex" "$TEX"
   fix_pdf_metadata_strings
+
+  if [ "${MD_CODE_OCR:-0}" -eq 1 ]; then
+    {
+      echo
+      echo "===== MD-OCR-DIAG TeX final ====="
+      sed -n '/\\MDCodeOCR/,/\\MDVisibleArtifactEnd/p' "$TEX"
+    } >> "$LOG_FILE"
+  fi
 }
 
 # hyperref (TL2023 + \DocumentMetadata) no expande \textgreater{} & co. dentro de
