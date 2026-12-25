@@ -91,7 +91,7 @@ function Font:gid(cp)
       local delta = unpack(">i2", data, deltap + 2 * i)
       local ro = unpack(">I2", data, rangep + 2 * i)
       if ro == 0 then return (cp + delta) % 65536 end
-      local g = unpack(">I2", data, rangep + 2 * i + ro + 2 * (cp - s) + 1)
+      local g = unpack(">I2", data, rangep + 2 * i + ro + 2 * (cp - s))
       if g == 0 then return 0 end
       return (g + delta) % 65536
     end

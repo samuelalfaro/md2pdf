@@ -15,7 +15,8 @@ luatexbase.add_to_callback("define_font", function(name, size)
     local gid = ttf:gid(cp)
     if gid ~= 0 or cp == 32 then
       chars[cp] = { width = math.floor(ttf:advance(gid) * k + 0.5), height = math.floor(size * 0.73),
-                    depth = math.floor(size * 0.22), index = gid }
+                    depth = math.floor(size * 0.22), index = gid,
+                    tounicode = string.format("%04X", cp) }
     end
   end
   local space = chars[32].width

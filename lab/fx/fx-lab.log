@@ -1,4 +1,4 @@
-This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  25 DEC 2026 08:18
+This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  25 DEC 2026 08:47
 **fx-lab.tex
 (./fx-lab.tex (/usr/share/texlive/texmf-dist/tex/latex/base/ltluatex.tex
 File: ltluatex.tex 2023/08/03 v1.2c LuaTeX support for plain TeX (core) 
@@ -530,7 +530,7 @@ Underfull \hbox (badness 10000) detected at line 91
 ...etc.
 
 [1])</usr/share/fonts/truetype/dejavu/DejaVuSans.ttf>
-Output written on fx-lab.pdf (2 pages, 66053 bytes).
+Output written on fx-lab.pdf (2 pages, 66264 bytes).
 
 PDF statistics: 18 PDF objects out of 1000 (max. 8388607)
  10 compressed objects within 1 object stream
