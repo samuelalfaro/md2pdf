@@ -71,6 +71,8 @@ PDF_A_MODE="${PDF_A_MODE:-1}"
 PDF_A_STANDARD="${PDF_A_STANDARD:-a-2u}"
 PDF_A_LANG="${PDF_A_LANG:-es-ES}"
 
+MD_CODE_OCR="${MD_CODE_OCR:-0}"
+
 PANDOC_GEOMETRY="${PANDOC_GEOMETRY:-margin=2.5cm}"
 PANDOC_PAPERSIZE="${PANDOC_PAPERSIZE:-a4}"
 PANDOC_DOCUMENTCLASS="${PANDOC_DOCUMENTCLASS:-scrartcl}"
@@ -1029,6 +1031,21 @@ generate_header() {
   \ifdefined\setstretch\setstretch{1}\fi
   \fontsize{\MDCodeFontSize}{\MDCodeLineHeight}\selectfont
 }
+
+\DeclareRobustCommand{\MDCodeOCR}[1]{%
+  \makebox[0pt][l]{%
+    \smash{%
+      \parbox[t]{\linewidth}{%
+        \MDCodeBlockSetup
+        \pdfextension literal direct {3 Tr}%
+        #1%
+        \pdfextension literal direct {0 Tr}%
+      }%
+    }%
+  }%
+}
+\DeclareRobustCommand{\MDVisibleArtifactBegin}{\pdfextension literal direct {/Artifact << /Type /Layout >> BDC}}
+\DeclareRobustCommand{\MDVisibleArtifactEnd}{\pdfextension literal direct {EMC}}
 
 \\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines=true,commandchars=\\\\\\{\\},formatcom=\\MDCodeBlockSetup}
 \\RecustomVerbatimEnvironment{Verbatim}{Verbatim}{breaklines=true,obeytabs=true,tabsize=$MD_GRID_TABSIZE,formatcom=\\MDCodeBlockSetup}
@@ -2812,28 +2829,193 @@ function Code(el)
   return pandoc.RawInline("latex", table.concat(pieces))
 end
 
+local original_code_blocks = {}
+
+local function parse_fence(line)
+  local spaces = line:match("^( *)")
+  if #spaces > 3 then return nil end
+  local rest = line:sub(#spaces + 1)
+  local char = rest:sub(1, 1)
+  if char ~= "`" and char ~= "~" then return nil end
+  local count = 0
+  while rest:sub(count + 1, count + 1) == char do
+    count = count + 1
+  end
+  if count < 3 then return nil end
+  return { indent = #spaces, char = char, len = count }
+end
+
+local function is_closing_fence(line, fence)
+  local spaces = line:match("^( *)")
+  if #spaces > 3 then return false end
+  local rest = line:sub(#spaces + 1)
+  local count = 0
+  while rest:sub(count + 1, count + 1) == fence.char do
+    count = count + 1
+  end
+  if count < fence.len then return false end
+  return rest:sub(count + 1):match("^[ \t]*$") ~= nil
+end
+
+local function drop_fence_indent(line, amount)
+  local i = 1
+  while i <= #line and amount > 0 and line:sub(i, i) == " " do
+    i = i + 1
+    amount = amount - 1
+  end
+  return line:sub(i)
+end
+
+local function load_original_code_blocks()
+  local path = os.getenv("MD_SOURCE_MD")
+  if not path or path == "" then return end
+  local file = io.open(path, "rb")
+  if not file then return end
+  local content = file:read("*a")
+  file:close()
+  content = content:gsub("\r\n", "\n"):gsub("\r", "\n")
+  local lines = {}
+  for line in (content .. "\n"):gmatch("(.-)\n") do
+    lines[#lines + 1] = line
+  end
+  local i = 1
+  while i <= #lines do
+    local fence = parse_fence(lines[i])
+    if fence then
+      local raw_lines = {}
+      local stripped_lines = {}
+      i = i + 1
+      while i <= #lines and not is_closing_fence(lines[i], fence) do
+        raw_lines[#raw_lines + 1] = lines[i]
+        stripped_lines[#stripped_lines + 1] = drop_fence_indent(lines[i], fence.indent)
+        i = i + 1
+      end
+      if i <= #lines then
+        original_code_blocks[#original_code_blocks + 1] = {
+          raw = table.concat(raw_lines, "\n"),
+          stripped = table.concat(stripped_lines, "\n"),
+          used = false,
+        }
+      end
+    end
+    i = i + 1
+  end
+end
+
+if os.getenv("MD_CODE_OCR") == "1" then
+  load_original_code_blocks()
+end
+
+local function expand_tabs(text, tabstop)
+  local out = {}
+  local col = 0
+  for _, cp in utf8.codes(text) do
+    if cp == 9 then
+      local n = tabstop - (col % tabstop)
+      for _ = 1, n do
+        out[#out + 1] = " "
+      end
+      col = col + n
+    else
+      out[#out + 1] = utf8.char(cp)
+      if cp == 10 then
+        col = 0
+      else
+        col = col + 1
+      end
+    end
+  end
+  return table.concat(out)
+end
+
+local function take_original_code_block(el)
+  if os.getenv("MD_CODE_OCR") ~= "1" then return nil end
+  local normalized = normalize_newlines(el.text)
+  for _, block in ipairs(original_code_blocks) do
+    if not block.used then
+      local raw = normalize_newlines(block.raw)
+      local stripped = normalize_newlines(block.stripped)
+      if normalized == raw
+          or normalized == stripped
+          or normalized == expand_tabs(raw, 4)
+          or normalized == expand_tabs(stripped, 4) then
+        block.used = true
+        return block.raw
+      end
+    end
+  end
+  return nil
+end
+
+local function ocr_latex(text)
+  local out = {}
+  for _, cp in utf8.codes(normalize_newlines(text)) do
+    if cp == 10 then
+      out[#out + 1] = "\\\\"
+    elseif cp == 32 then
+      out[#out + 1] = "\\char32{}"
+    elseif cp == 9 then
+      out[#out + 1] = "\\char9{}"
+    else
+      out[#out + 1] = latex_escape(utf8.char(cp))
+    end
+  end
+  return table.concat(out)
+end
+
 function CodeBlock(el)
   -- Terminal/grid/code-block son presentaciones distintas,
   -- pero la selección de fuente para texto de código debe ser siempre "code".
+
+  local original = take_original_code_block(el)
+
+  local function ocr_prefix()
+    if not original then return nil end
+    return table.concat({
+      "\\MDCodeOCR{" .. ocr_latex(original) .. "}%",
+      "\\MDVisibleArtifactBegin%"
+    }, "\n")
+  end
+
+  local function ocr_suffix()
+    if not original then return nil end
+    return "\\MDVisibleArtifactEnd"
+  end
+
+  local function wrap(rendered)
+    local prefix = ocr_prefix()
+    if not prefix then return rendered end
+    return table.concat({ prefix, rendered, ocr_suffix() }, "\n")
+  end
 
   if is_terminal_block(el) then
     if fallback_policy == "off" then
       local rendered = render_terminal_block(el.text)
 
       if rendered then
-        return pandoc.RawBlock("latex", rendered)
+        return pandoc.RawBlock("latex", wrap(rendered))
       end
     end
 
-    return pandoc.RawBlock("latex", render_grid_block(el.text, "code"))
+    return pandoc.RawBlock("latex", wrap(render_grid_block(el.text, "code")))
   end
 
   if is_grid_block(el) then
-    return pandoc.RawBlock("latex", render_grid_block(el.text, "code"))
+    return pandoc.RawBlock("latex", wrap(render_grid_block(el.text, "code")))
   end
 
   if fallback_policy ~= "off" then
-    return pandoc.RawBlock("latex", render_grid_block(el.text, "code"))
+    return pandoc.RawBlock("latex", wrap(render_grid_block(el.text, "code")))
+  end
+
+  local prefix = ocr_prefix()
+  if prefix then
+    return {
+      pandoc.RawBlock("latex", prefix),
+      pandoc.RawBlock("latex", "\\SmartBeforeCodeBlock"),
+      el,
+      pandoc.RawBlock("latex", "\\SmartAfterCodeBlock\n" .. ocr_suffix())
+    }
   end
 
   return { pandoc.RawBlock("latex", "\\SmartBeforeCodeBlock"), el, pandoc.RawBlock("latex", "\\SmartAfterCodeBlock") }
@@ -3145,7 +3327,7 @@ run_pandoc() {
   if [ -z "$(yaml_scalar title)" ]; then
     title_args=(-M "title-meta=$(derive_title_meta)")
   fi
-  pandoc -s "$MD" \
+  MD_CODE_OCR="$MD_CODE_OCR" MD_SOURCE_MD="$MD" pandoc -s "$MD" \
     ${title_args[@]+"${title_args[@]}"} \
     -f markdown+definition_lists+fenced_code_blocks+backtick_code_blocks+smart \
     -t latex \
