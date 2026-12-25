@@ -15,6 +15,8 @@
 --   cut = { "box", "underline", "halo", "text", "strike" }   capas inferiores a recortar
 --   cut_margin = n                                            holgura extra alrededor de la parte
 --   color = false                                             la parte no pinta, solo recorta
+-- Subrayado con salto de tinta: underline = { skip = true, skip_margin = n } deja sin línea los tramos
+--   a menos de halo.offset + skip_margin de algún glifo (geometría, sin clips; vale sobre cualquier fondo).
 -- Solo colores sólidos y clips: sin transparencia (válido también en PDF/A-1). El halo no recorta.
 -- Una parte solo puede recortar capas que se pintan antes que ella (orden de arriba).
 
@@ -55,7 +57,7 @@ function fx.define(name, spec)
   if spec.underline then
     local u = spec.underline
     s.underline = { offset = len(u.offset, tex.sp("1.2pt")), w = len(u.w, tex.sp("0.4pt")), color = color(u.color == nil and "0" or u.color or nil, true),
-                    cut = u.cut, cut_margin = len(u.cut_margin, 0) }
+                    cut = u.cut, cut_margin = len(u.cut_margin, 0), skip = u.skip, skip_margin = len(u.skip_margin, 0) }
   end
   if spec.halo then
     local h = spec.halo
@@ -136,7 +138,7 @@ local function ttf_for(f)
 end
 
 local SP_BP = 65781.76
-local function collect(head, gs, gsign, gorder, x0, y0, out)
+local function collect(head, gs, gsign, gorder, x0, y0, emit)
   local n = head
   while n do
     if n.id == G then
@@ -147,28 +149,80 @@ local function collect(head, gs, gsign, gorder, x0, y0, out)
         local c = f.characters[n.char]
         local gid = c and c.index or n.char
         local s = f.size / SP_BP / ttf.units
-        out[#out + 1] = ttf:path(gid, s, (x + (n.xoffset or 0)) / SP_BP, (y0 + (n.yoffset or 0)) / SP_BP,
-                                 1 + (n.expansion_factor or 0) / 1000)
+        emit(ttf, gid, s, (x + (n.xoffset or 0)) / SP_BP, (y0 + (n.yoffset or 0)) / SP_BP,
+             1 + (n.expansion_factor or 0) / 1000)
       end
     elseif n.id == H and n.list then
       local x = x0 + node.dimensions(gs, gsign, gorder, head, n)
-      collect(n.list, n.glue_set, n.glue_sign, n.glue_order, x, y0 - n.shift, out)
+      collect(n.list, n.glue_set, n.glue_sign, n.glue_order, x, y0 - n.shift, emit)
     elseif n.id == D and n.replace then
       local x = x0 + node.dimensions(gs, gsign, gorder, head, n)
-      collect(n.replace, 0, 0, 0, x, y0, out)
+      collect(n.replace, 0, 0, 0, x, y0, emit)
     end
     n = n.next
   end
 end
 
-local function halo_paths(box, first, last)
-  local out = {}
+-- Recorre el tramo [first, last] llamando a emit(ttf, gid, escala, x_bp, y_bp, sx) por cada glifo.
+local function walk(box, first, last, emit)
   local stop = last.next
   -- se recorre solo el tramo: se corta la lista temporalmente
   last.next = nil
-  collect(first, box.glue_set, box.glue_sign, box.glue_order, 0, 0, out)
+  collect(first, box.glue_set, box.glue_sign, box.glue_order, 0, 0, emit)
   last.next = stop
+end
+
+local function halo_paths(box, first, last)
+  local out = {}
+  walk(box, first, last, function(ttf, gid, s, x, y, sx) out[#out + 1] = ttf:path(gid, s, x, y, sx) end)
   return table.concat(out, "\n")
+end
+
+-- Subrayado con salto de tinta: intervalos x (bp) de la línea que quedan a menos de r de algún
+-- glifo. La línea ocupa y en [y0, y1]. Para un punto de tinta a distancia vertical dy de la franja,
+-- la línea queda tapada en x +- sqrt(r^2 - dy^2); en un segmento recto basta con muestrear.
+local function skip_intervals(box, first, last, y0, y1, r)
+  local iv = {}
+  local function seg(ax, ay, bx, by)
+    -- recorta el segmento al rango vertical [y0 - r, y1 + r]
+    local lo, hi = y0 - r, y1 + r
+    local t0, t1 = 0, 1
+    local dy = by - ay
+    if dy == 0 then
+      if ay < lo or ay > hi then return end
+    else
+      local ta, tb = (lo - ay) / dy, (hi - ay) / dy
+      if ta > tb then ta, tb = tb, ta end
+      t0, t1 = math.max(t0, ta), math.min(t1, tb)
+      if t0 > t1 then return end
+    end
+    local N = 4
+    local mn, mx = math.huge, -math.huge
+    for i = 0, N do
+      local t = t0 + (t1 - t0) * i / N
+      local px, py = ax + (bx - ax) * t, ay + dy * t
+      local d = 0
+      if py < y0 then d = y0 - py elseif py > y1 then d = py - y1 end
+      local hw = math.sqrt(math.max(0, r * r - d * d))
+      if px - hw < mn then mn = px - hw end
+      if px + hw > mx then mx = px + hw end
+    end
+    iv[#iv + 1] = { mn, mx }
+  end
+  walk(box, first, last, function(ttf, gid, s, x, y, sx)
+    for _, poly in ipairs(ttf:polylines(gid, s, x, y, sx)) do
+      local n = #poly
+      for i = 1, n - 3, 2 do seg(poly[i], poly[i + 1], poly[i + 2], poly[i + 3]) end
+      seg(poly[n - 1], poly[n], poly[1], poly[2])
+    end
+  end)
+  table.sort(iv, function(a, b) return a[1] < b[1] end)
+  local merged = {}
+  for _, v in ipairs(iv) do
+    local m = merged[#merged]
+    if m and v[1] <= m[2] then if v[2] > m[2] then m[2] = v[2] end else merged[#merged + 1] = { v[1], v[2] } end
+  end
+  return merged
 end
 
 local function xheight(first, last)
@@ -272,8 +326,28 @@ local function apply(box, seg)
       rrect(-pad_x, -d - pad_b, w + pad_x, h + pad_t, st.box.radius)))
   end
   if st.underline and st.underline.color then
-    put(pre, "underline", 0, string.format("%s %s w 0 %s m %s %s l S", st.underline.color,
-      bp(st.underline.w), bp(-st.underline.offset), bp(w), bp(-st.underline.offset)))
+    local u = st.underline
+    local yb = -u.offset / SP_BP
+    local spans = { { 0, w / SP_BP } }
+    if u.skip then
+      -- el halo y el subrayado se reparten el espacio: la línea se interrumpe donde el halo la tocaría
+      local r = ((st.halo and st.halo.offset or 0) + u.skip_margin) / SP_BP
+      local gaps = skip_intervals(box, first, last, yb - u.w / 2 / SP_BP, yb + u.w / 2 / SP_BP, r)
+      local local_x = 0
+      spans = {}
+      for _, gp in ipairs(gaps) do
+        if gp[1] > local_x then spans[#spans + 1] = { local_x, math.min(gp[1], w / SP_BP) } end
+        if gp[2] > local_x then local_x = gp[2] end
+      end
+      if local_x < w / SP_BP then spans[#spans + 1] = { local_x, w / SP_BP } end
+    end
+    local parts = {}
+    for _, sp in ipairs(spans) do
+      if sp[2] - sp[1] > (u.skip and 3 * u.w / SP_BP or 0) then parts[#parts + 1] = string.format("%.4f %.4f m %.4f %.4f l", sp[1], yb, sp[2], yb) end
+    end
+    if #parts > 0 then
+      put(pre, "underline", 0, string.format("%s %s w 0 J %s S", u.color, bp(u.w), table.concat(parts, " ")))
+    end
   end
 
   local text_first, text_last = first, last

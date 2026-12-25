@@ -1,4 +1,4 @@
-This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  25 DEC 2026 09:34
+This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  26 DEC 2026 00:46
 **fx-lab.tex
 (./fx-lab.tex (/usr/share/texlive/texmf-dist/tex/latex/base/ltluatex.tex
 File: ltluatex.tex 2023/08/03 v1.2c LuaTeX support for plain TeX (core) 
@@ -19,119 +19,19 @@ File: ltluatex.tex 2023/08/03 v1.2c LuaTeX support for plain TeX (core)
 \FxBoxNum=\count283
 Inserting `ttffont' in `define_font'.
 Inserting `fxlib' in `pre_output_filter'.
-Underfull \hbox (badness 10000) detected at line 64
-[][]
-
-\hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 63.77882fil, direction TLT
-..\small c
-..\small a
-..\small j
-..\small a
-..\small ,
-..etc.
-.\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 12.07942fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\body e
-...\body x
-...\body t
-...etc.
-
-
-Underfull \hbox (badness 10000) detected at line 65
-[][]
-
-\hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 63.77882fil, direction TLT
-..\small c
-..\small a
-..\small j
-..\small a
-..\small ,
-..etc.
-.\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 14.9139fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\body e
-...\body x
-...\body t
-...etc.
-
-
-Underfull \hbox (badness 10000) detected at line 66
-[][]
-
-\hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 63.77882fil, direction TLT
-..\small c
-..\small a
-..\small j
-..\small a
-..\small ,
-..etc.
-.\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 28.4637fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\body e
-...\body x
-...\body t
-...etc.
-
-
-Underfull \hbox (badness 10000) detected at line 67
-[][]
-
-\hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 19.80714fil, direction TLT
-..\small s
-..\small o
-..\small l
-..\small o
-..\glue(\spaceskip) 2.86084 plus 1.43042 minus 0.95361
-..etc.
-.\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 57.14534fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\body e
-...\body x
-...\body t
-...etc.
-
-
 Underfull \hbox (badness 10000) detected at line 68
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 44.60988fil, direction TLT
-..\small s
-..\small u
-..\small b
-..\discretionary (penalty 50) []
-..\small r
+.\hbox(6.56999+1.98)x119.50148, glue set 69.58746fil, direction TLT
+..\small c
+..\small a
+..\small j
+..\small a
+..\small ,
 ..etc.
 .\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 58.9471fil, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 42.45534fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
@@ -148,15 +48,15 @@ Underfull \hbox (badness 10000) detected at line 69
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 6.62794fil, direction TLT
-..\small s
-..\small u
-..\small b
-..\discretionary (penalty 50) []
-..\small r
+.\hbox(6.56999+1.98)x119.50148, glue set 69.38046fil, direction TLT
+..\small c
+..\small a
+..\small j
+..\small a
+..\small ,
 ..etc.
 .\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 58.9471fil, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 46.13033fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
@@ -173,15 +73,15 @@ Underfull \hbox (badness 10000) detected at line 70
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 57.31447fil, direction TLT
-..\small h
+.\hbox(6.56999+1.98)x119.50148, glue set 69.64146fil, direction TLT
+..\small c
 ..\small a
-..\small l
-..\small o
-..\glue(\spaceskip) 2.86084 plus 1.43042 minus 0.95361
+..\small j
+..\small a
+..\small ,
 ..etc.
 .\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 59.17415fil, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 58.47533fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
@@ -198,15 +98,15 @@ Underfull \hbox (badness 10000) detected at line 71
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 31.63283fil, direction TLT
-..\small h
-..\small a
+.\hbox(6.56999+1.98)x119.50148, glue set 27.3685fil, direction TLT
+..\small s
+..\small o
 ..\small l
 ..\small o
-..\glue(\spaceskip) 2.86084 plus 1.43042 minus 0.95361
+..\glue(\spaceskip) 2.25 plus 1.125 minus 0.75
 ..etc.
 .\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 59.17415fil, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 81.75534fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
@@ -223,15 +123,15 @@ Underfull \hbox (badness 10000) detected at line 72
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 40.05714fil, direction TLT
-..\small t
-..\small a
-..\small c
-..\small h
-..\small a
+.\hbox(6.56999+1.98)x119.50148, glue set 51.83047fil, direction TLT
+..\small s
+..\small u
+..\small b
+..\discretionary (penalty 50) []
+..\small r
 ..etc.
 .\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 108.89827fil, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 84.23035fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
@@ -248,15 +148,15 @@ Underfull \hbox (badness 10000) detected at line 73
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 1.51271fil, direction TLT
-..\small t
-..\small a
-..\small c
-..\small h
-..\small a
+.\hbox(6.56999+1.98)x119.50148, glue set 17.0635fil, direction TLT
+..\small s
+..\small u
+..\small b
+..\discretionary (penalty 50) []
+..\small r
 ..etc.
 .\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 108.89827fil, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 84.23035fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
@@ -272,16 +172,16 @@ Underfull \hbox (badness 10000) detected at line 73
 Underfull \hbox (badness 10000) detected at line 74
 [][]
 
-\hbox(32.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 6.88283fil, direction TLT
-..\small s
-..\small u
-..\small b
-..\discretionary (penalty 50) []
-..\small r
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 63.90848fil, direction TLT
+..\small h
+..\small a
+..\small l
+..\small o
+..\glue(\spaceskip) 2.25 plus 1.125 minus 0.75
 ..etc.
-.\vbox(32.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set - 0.97488, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 86.87035fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
@@ -291,31 +191,97 @@ Underfull \hbox (badness 10000) detected at line 74
 ...\body e
 ...\body x
 ...\body t
-...etc.
-..\penalty 300
-..\glue(\baselineskip) 7.75002
-..\hbox(10.95+3.29999)x312.9803, glue set 275.61212fil, direction TLT
-...\body y
-...\glue(\spaceskip) 4.76807 plus 2.38403 minus 1.58936
-...\body f
-...\body i
-...\body n
 ...etc.
 
 
 Underfull \hbox (badness 10000) detected at line 75
 [][]
 
-\hbox(32.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 56.85744fil, direction TLT
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 40.54448fil, direction TLT
+..\small h
+..\small a
+..\small l
+..\small o
+..\glue(\spaceskip) 2.25 plus 1.125 minus 0.75
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 86.87035fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 76
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 46.91646fil, direction TLT
 ..\small t
-..\small o
+..\small a
+..\small c
+..\small h
+..\small a
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 129.35034fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 77
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 14.80449fil, direction TLT
+..\small t
+..\small a
+..\small c
+..\small h
+..\small a
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 129.35034fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 78
+[][]
+
+\hbox(32.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 18.91748fil, direction TLT
+..\small s
+..\small u
+..\small b
 ..\discretionary (penalty 50) []
-..\small d
-..\small o
+..\small r
 ..etc.
 .\vbox(32.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 0.43535, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 1.15114, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
@@ -328,128 +294,53 @@ Underfull \hbox (badness 10000) detected at line 75
 ...etc.
 ..\penalty 300
 ..\glue(\baselineskip) 7.75002
-..\hbox(10.95+3.29999)x312.9803, glue set 275.61212fil, direction TLT
-...\body y
-...\glue(\spaceskip) 4.76807 plus 2.38403 minus 1.58936
+..\hbox(10.95+3.29999)x312.9803, glue set 291.23029fil, direction TLT
 ...\body f
 ...\body i
 ...\body n
+...\body .
+...\penalty 10000
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 79
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 63.18849fil, direction TLT
+..\small t
+..\small o
+..\discretionary (penalty 50) []
+..\small d
+..\small o
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set - 0.05046, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
 ...etc.
 
 [1{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}]
-Underfull \hbox (badness 10000) detected at line 85
-[][]
-
-\hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 10.58742fil, direction TLT
-..\small t
-..\small a
-..\small c
-..\small h
-..\small a
-..etc.
-.\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 29.19612fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\body e
-...\body x
-...\body t
-...etc.
-
-
-Underfull \hbox (badness 10000) detected at line 86
-[][]
-
-\hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 30.50343fil, direction TLT
-..\small r
-..\small e
-..\small c
-..\small o
-..\small r
-..etc.
-.\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 45.8221fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\body e
-...\body x
-...\body t
-...etc.
-
-
-Underfull \hbox (badness 10000) detected at line 87
-[][]
-
-\hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 63.95021fil, direction TLT
-..\small r
-..\small e
-..\small c
-..\small o
-..\small r
-..etc.
-.\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 56.03206fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\body e
-...\body x
-...\body t
-...etc.
-
-
-Underfull \hbox (badness 10000) detected at line 88
-[][]
-
-\hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set - 2.40721fil, direction TLT
-..\small t
-..\small a
-..\small c
-..\small h
-..\small a
-..etc.
-.\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 30.64632fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\body e
-...\body x
-...\body t
-...etc.
-
-
 Underfull \hbox (badness 10000) detected at line 89
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 4.60646fil, direction TLT
-..\small s
-..\small u
-..\small b
-..\discretionary (penalty 50) []
-..\small r
+.\hbox(6.56999+1.98)x119.50148, glue set 20.44748fil, direction TLT
+..\small t
+..\small a
+..\small c
+..\small h
+..\small a
 ..etc.
 .\vbox(10.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 13.31721fil, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 58.22032fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
@@ -465,16 +356,16 @@ Underfull \hbox (badness 10000) detected at line 89
 Underfull \hbox (badness 10000) detected at line 90
 [][]
 
-\hbox(32.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set 8.47365fil, direction TLT
-..\small b
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 38.81648fil, direction TLT
+..\small r
+..\small e
+..\small c
 ..\small o
 ..\small r
-..\small d
-..\small e
 ..etc.
-.\vbox(32.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 0.71198, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 73.22032fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
@@ -484,31 +375,22 @@ Underfull \hbox (badness 10000) detected at line 90
 ...\body e
 ...\body x
 ...\body t
-...etc.
-..\penalty 300
-..\glue(\baselineskip) 7.75002
-..\hbox(10.95+3.29999)x312.9803, glue set 289.25714fil, direction TLT
-...\body f
-...\body i
-...\body n
-...\body .
-...\penalty 10000
 ...etc.
 
 
 Underfull \hbox (badness 10000) detected at line 91
 [][]
 
-\hbox(32.95+3.29999)x483.69684, direction TLT
-.\hbox(6.56999+1.98)x119.50148, glue set - 6.89842fil, direction TLT
-..\small b
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 68.09348fil, direction TLT
+..\small r
+..\small e
+..\small c
 ..\small o
 ..\small r
-..\small d
-..\small e
 ..etc.
-.\vbox(32.95+3.29999)x312.9803, direction TLT
-..\hbox(10.95+3.29999)x312.9803, glue set 0.40872, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 82.83531fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
@@ -519,18 +401,184 @@ Underfull \hbox (badness 10000) detected at line 91
 ...\body x
 ...\body t
 ...etc.
-..\penalty 300
-..\glue(\baselineskip) 7.75002
-..\hbox(10.95+3.29999)x312.9803, glue set 289.25714fil, direction TLT
-...\body f
-...\body i
-...\body n
-...\body .
-...\penalty 10000
+
+
+Underfull \hbox (badness 10000) detected at line 92
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 10.58347fil, direction TLT
+..\small t
+..\small a
+..\small c
+..\small h
+..\small a
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 55.53531fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
 ...etc.
 
-[1])</usr/share/fonts/truetype/dejavu/DejaVuSans.ttf>
-Output written on fx-lab.pdf (2 pages, 66210 bytes).
+
+Underfull \hbox (badness 10000) detected at line 93
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 15.22746fil, direction TLT
+..\small s
+..\small u
+..\small b
+..\discretionary (penalty 50) []
+..\small r
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 43.91031fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 94
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 17.97247fil, direction TLT
+..\small b
+..\small o
+..\small r
+..\small d
+..\small e
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 15.30533fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 95
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 4.37349fil, direction TLT
+..\small b
+..\small o
+..\small r
+..\small d
+..\small e
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 8.01532fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 96
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 36.31448fil, direction TLT
+..\small s
+..\small u
+..\small b
+..\discretionary (penalty 50) []
+..\small r
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 71.22536fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 97
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 54.46748fil, direction TLT
+..\small s
+..\small a
+..\small l
+..\small t
+..\small o
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 122.72035fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 98
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 32.39049fil, direction TLT
+..\small s
+..\small a
+..\small l
+..\small t
+..\small o
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 128.93033fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+[1])</usr/share/fonts/truetype/google-fonts/ofl/firasans/FiraSans-Medium.ttf>
+Output written on fx-lab.pdf (2 pages, 76580 bytes).
 
 PDF statistics: 18 PDF objects out of 1000 (max. 8388607)
  10 compressed objects within 1 object stream

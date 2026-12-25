@@ -54,6 +54,10 @@
                                  pad_x = 4, pad_y = 3, cut = {"box", "text"}, cut_margin = 1.5 } })
   fx.define("c_borde2",{ box = { radius = 6, fill = "0.9 0.6 0.2", border_w = 1.2, border_color = "0 0 0",
                                  pad_x = 4, pad_y = 3, cut = {"box"}, cut_margin = 1.5 } })
+  fx.define("skip",     { underline = { offset = 1.5, w = 0.6, color = "0.8 0 0", skip = true }, halo = { offset = 1.2, color = "1" } })
+  fx.define("skip_box", { box = { radius = 4, fill = "0.9 0.6 0.2", pad_x = 2.5, pad_y = 4 },
+                          underline = { offset = 2.5, w = 0.8, color = "0 0 0.6", skip = true }, halo = { offset = 1, color = "1" } })
+  fx.define("skip_big", { underline = { offset = 2.5, w = 1.2, color = "0 0.4 0.1", skip = true, skip_margin = 0.6 }, halo = { offset = 1.5, color = "1" } })
   fx.define("sub_halo", { underline = { offset = 1.5, w = 0.5, color = "0 0 0" }, halo = { offset = 1.2, color = "1" } })
 }
 
@@ -89,4 +93,7 @@
 \row{subrayado recorta la caja}{Texto \fx{c_sub}{subrayado calado en la caja} y fin.}
 \row{borde calado (sin pintar)}{Texto \fx{c_borde}{borde que recorta fondo y texto} y fin.}
 \row{borde negro con separacion}{Texto \fx{c_borde2}{borde con separacion del relleno} y fin.}
+\row{subrayado con salto}{Texto \fx{skip}{gjpqy gypsy jumpy yoga} y fin.}
+\row{salto sobre caja}{Texto \fx{skip_box}{gjpqy jumpy ggg} y fin.}
+\row{salto grande, margen}{Texto \fx{skip_big}{gjpqy Qy jumpy} y fin.}
 \bye

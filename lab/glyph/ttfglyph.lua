@@ -252,4 +252,47 @@ function Font:path(gid, s, ox, oy, sx)
   return table.concat(out, "\n")
 end
 
+-- Contornos aplanados: lista de polígonos {x1,y1,x2,y2,...} en las mismas coordenadas que path().
+-- Las curvas cuadráticas se dividen en `steps` tramos rectos (por defecto 6).
+function Font:polylines(gid, s, ox, oy, sx, steps)
+  s, ox, oy, sx, steps = s or 1, ox or 0, oy or 0, sx or 1, steps or 6
+  local res = {}
+  for _, c in ipairs(self:contours(gid)) do
+    local n = #c
+    if n >= 2 then
+      local seq, start = {}, nil
+      if c[1].on then
+        start = c[1]; for i = 2, n do seq[#seq + 1] = c[i] end
+      elseif c[n].on then
+        start = c[n]; for i = 1, n - 1 do seq[#seq + 1] = c[i] end
+      else
+        start = { x = (c[1].x + c[n].x) / 2, y = (c[1].y + c[n].y) / 2, on = true }
+        for i = 1, n do seq[#seq + 1] = c[i] end
+      end
+      local poly, cx, cy, q = {}, start.x, start.y, nil
+      local function add(x, y) poly[#poly + 1] = ox + s * sx * x; poly[#poly + 1] = oy + s * y; cx, cy = x, y end
+      add(cx, cy)
+      local function quad(x1, y1, x2, y2)
+        local x0, y0 = cx, cy
+        for i = 1, steps do
+          local t = i / steps
+          local u = 1 - t
+          add(u * u * x0 + 2 * u * t * x1 + t * t * x2, u * u * y0 + 2 * u * t * y1 + t * t * y2)
+        end
+      end
+      for _, pt in ipairs(seq) do
+        if pt.on then
+          if q then quad(q.x, q.y, pt.x, pt.y); q = nil else add(pt.x, pt.y) end
+        else
+          if q then quad(q.x, q.y, (q.x + pt.x) / 2, (q.y + pt.y) / 2) end
+          q = pt
+        end
+      end
+      if q then quad(q.x, q.y, start.x, start.y) end
+      res[#res + 1] = poly
+    end
+  end
+  return res
+end
+
 return M
