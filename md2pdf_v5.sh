@@ -205,6 +205,13 @@ MD_INLINE_CODE_PAD_X="${MD_INLINE_CODE_PAD_X:-2pt}"
 MD_INLINE_CODE_PAD_TOP="${MD_INLINE_CODE_PAD_TOP:-0pt}"
 MD_INLINE_CODE_PAD_BOTTOM="${MD_INLINE_CODE_PAD_BOTTOM:--0.5pt}"
 MD_INLINE_CODE_RADIUS="${MD_INLINE_CODE_RADIUS:-2pt}"
+# Enlaces (efecto fx "link"): subrayado y halo. Solo colores sólidos y clips, sin transparencia.
+# El halo es el trazo blanco que sale de los glifos y corta el subrayado bajo los descendentes.
+MD_LINK_UNDERLINE_OFFSET="${MD_LINK_UNDERLINE_OFFSET:-1.2pt}"      # distancia de la línea a la línea base
+MD_LINK_UNDERLINE_THICKNESS="${MD_LINK_UNDERLINE_THICKNESS:-0.28pt}"
+MD_LINK_UNDERLINE_COLOR="${MD_LINK_UNDERLINE_COLOR:-0}"            # gris "g" o "r g b" (0-1)
+MD_LINK_HALO_OFFSET="${MD_LINK_HALO_OFFSET:-0.9pt}"                # distancia del halo a la envolvente del glifo; 0pt = sin halo
+MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-1}"                      # color del papel (blanco); "0.95 0.65 0.90" para depurar
 MD_INLINE_CODE_BORDER_GRAY="${MD_INLINE_CODE_BORDER_GRAY:-0.72}"
 for md_gray_var in MD_H1_GRAY MD_H2_GRAY MD_H3_GRAY MD_H4_GRAY MD_H5_GRAY MD_H6_GRAY; do
   md_gray_value="${!md_gray_var}"
@@ -246,7 +253,6 @@ export MD_VERTICAL_MATRIX
 # Emoji color v5.1: 1 = OpenMoji PDF color + ActualText en texto normal; 0 = fuente emoji negra.
 # No se aplica a inline-code ni codeblocks: ahí siempre manda la cascada tipográfica normal.
 MD_COLOR_EMOJI="${MD_COLOR_EMOJI:-1}"
-# OPENMOJI_IMG_DIR: se define arriba, según plataforma.
 export MD_COLOR_EMOJI OPENMOJI_IMG_DIR EMOJI_LIST
 
 # Smart horizontal rules / smart-lines.
@@ -602,6 +608,7 @@ generate_header() {
 \usepackage{fvextra}
 \usepackage{needspace}
 \usepackage{booktabs} % Reglas para tabular y longtable
+\usepackage{calc} % Expresiones de anchura de columnas generadas por Pandoc
 \usepackage{enumitem}
 % Seis niveles de itemize, incluidos los bloques de etiquetado PDF.
 % Solo existe en kernels recientes (TeX Live 2024+); en TL2023 se omite.
@@ -957,6 +964,11 @@ generate_header() {
   }%
 }
 \usepackage{hyperref}
+% Enlaces en monocromo, sin color ni borde de anotacion PDF (pdfborder={0 0 0}).
+% El subrayado no lo dibuja hyperref: lo dibuja el filtro Lua underline_links
+% (pre_output_filter) con un trazo propio bajo cada segmento de enlace.
+% No modifica los glifos ni interfiere con las cascadas Unicode / ActualText.
+\hypersetup{colorlinks=false, pdfborder={0 0 0}}
 \pdfstringdefDisableCommands{%
   \def\MDMissingGlyph#1#2{#1}%
   \def\MDActualText#1#2{#1}%
@@ -1080,102 +1092,375 @@ generate_header() {
 
 % Inline code: borde por fragmento de linea; delimitadores sin espacios artificiales.
 \usepackage{luacode}
-\newattribute\MDInlineAttr
-\newcount\MDInlineSerial
-\def\MDInlineBegin{\leavevmode\begingroup\global\advance\MDInlineSerial by 1\MDInlineAttr=\number\MDInlineSerial\relax}
+% Efectos de texto (fxlib, mas abajo): enlaces y codigo en linea.
+\newattribute\FxStyle
+\newattribute\FxRun
+\newbox\FxBox
+\newcount\FxBoxNum \FxBoxNum=\FxBox
+\DeclareRobustCommand{\MDLinkBegin}{\leavevmode\begingroup\directlua{fx.begin("link")}\relax}
+\DeclareRobustCommand{\MDLinkEnd}{\endgroup}
+\def\MDInlineBegin{\leavevmode\begingroup\directlua{fx.begin("code")}\relax}
 \def\MDInlineEnd{\endgroup}
 \DeclareRobustCommand{\MDInlineWord}[1]{\hbox{\kern$MD_INLINE_CODE_PAD_X\strut\ttfamily #1\kern$MD_INLINE_CODE_PAD_X}}
 \begin{luacode*}
-local attr = luatexbase.attributes.MDInlineAttr
-local sp = 65781.76
-local padtop = tex.sp("$MD_INLINE_CODE_PAD_TOP")
-local padbottom = tex.sp("$MD_INLINE_CODE_PAD_BOTTOM")
-local radius = tex.sp("$MD_INLINE_CODE_RADIUS")
-local function bp(x) return string.format("%.5f", x/sp) end
-local function width(n, line)
-  if n.id == node.id("glue") then
-    local w = n.width
-    if line.glue_sign == 1 and n.stretch_order == line.glue_order then
-      w = w + n.stretch * line.glue_set
-    elseif line.glue_sign == 2 and n.shrink_order == line.glue_order then
-      w = w - n.shrink * line.glue_set
-    end
-    return w
+-- fxlib.lua: efectos de texto para LuaTeX (laboratorio). Sin dependencias de md2pdf.
+--
+-- Orden de pintado de cada segmento (una línea de una pasada de texto con el mismo efecto):
+--   1 fondo de la caja      2 línea de subrayado     3 halo (texto con trazo)
+--   4 texto normal          5 tachado                6 borde de la caja
+--
+-- Estilo (fx.define): todas las medidas admiten número (pt) o cadena con unidad ("1.5pt", "0.3mm"):
+--   box       = { radius, border_w, border_color, fill, pad_x, pad_y | pad_top, pad_bottom }
+--   underline = { offset, w, color }            offset: distancia de la línea a la línea base
+--   halo      = { offset, color }               offset: distancia a la envolvente del glifo
+--   strike    = { w, color, pos }               pos: fracción de la altura de x (0.5 = centro)
+-- Colores: "g" (gris) o "r g b" con valores 0-1. Un campo ausente desactiva el efecto.
+--
+-- Recorte (clip par-impar, sin transparencia): subrayado, tachado y borde de caja admiten
+--   cut = { "box", "underline", "halo", "text", "strike" }   capas inferiores a recortar
+--   cut_margin = n                                            holgura extra alrededor de la parte
+--   color = false                                             la parte no pinta, solo recorta
+-- Solo colores sólidos y clips: sin transparencia (válido también en PDF/A-1). El halo no recorta.
+-- Una parte solo puede recortar capas que se pintan antes que ella (orden de arriba).
+
+fx = {}
+
+local H, V = node.id("hlist"), node.id("vlist")
+local G, R = node.id("glyph"), node.id("rule")
+local S, K = node.id("glue"), node.id("kern")
+local P, D, W = node.id("penalty"), node.id("disc"), node.id("whatsit")
+
+local attr_style = luatexbase.attributes.FxStyle
+local attr_run   = luatexbase.attributes.FxRun
+local styles, run_count = {}, 0
+
+local function bp(sp) return string.format("%.4f", sp / 65781.76) end
+local function len(v, default)
+  if v == nil then return default end
+  if type(v) == "number" then return tex.sp(v .. "pt") end
+  return tex.sp(v)
+end
+local function color(c, stroke)
+  if not c then return nil end
+  local n = 0
+  for _ in c:gmatch("%S+") do n = n + 1 end
+  if n == 3 then return c .. (stroke and " RG" or " rg") end
+  return c .. (stroke and " G" or " g")
+end
+
+function fx.define(name, spec)
+  local s = {}
+  if spec.box then
+    local b = spec.box
+    s.box = { radius = len(b.radius, 0), border_w = len(b.border_w, 0), border = color(b.border_color, true),
+              cut = b.cut, cut_margin = len(b.cut_margin, 0),
+              fill = color(b.fill, false), pad_x = len(b.pad_x, 0),
+              pad_top = len(b.pad_top or b.pad_y, 0), pad_bottom = len(b.pad_bottom or b.pad_y, 0) }
   end
-  return n.width or 0
+  if spec.underline then
+    local u = spec.underline
+    s.underline = { offset = len(u.offset, tex.sp("1.2pt")), w = len(u.w, tex.sp("0.4pt")), color = color(u.color == nil and "0" or u.color or nil, true),
+                    cut = u.cut, cut_margin = len(u.cut_margin, 0) }
+  end
+  if spec.halo then
+    local h = spec.halo
+    s.halo = { offset = len(h.offset, tex.sp("1pt")), color = color(h.color or "1", true) }
+  end
+  if spec.strike then
+    local t = spec.strike
+    s.strike = { w = len(t.w, tex.sp("0.4pt")), color = color(t.color == nil and "0" or t.color or nil, true), pos = t.pos or 0.5,
+                cut = t.cut, cut_margin = len(t.cut_margin, 0) }
+  end
+  styles[#styles + 1] = s
+  styles[name] = #styles
 end
-local function outline(w, h, d)
-  -- Ajuste optico v2.5.4: contraer solo el contorno, no la caja tipografica.
-  local left, right = tex.sp("1pt"), w - tex.sp("1pt")
-  local bottom, top = -d + padbottom + tex.sp("2pt"), h + padtop - tex.sp("1pt")
-  local r = math.max(0, math.min(radius, (right-left)/2, (top-bottom)/2))
-  local c = 0.55228475 * r
-  local path = string.format(
-    "q 0.72 G 0.4 w %s %s m %s %s l %s %s %s %s %s %s c %s %s l %s %s %s %s %s %s c %s %s l %s %s %s %s %s %s c %s %s l %s %s %s %s %s %s c h S Q",
-    bp(left+r),bp(bottom), bp(right-r),bp(bottom),
-    bp(right-r+c),bp(bottom),bp(right),bp(bottom+r-c),bp(right),bp(bottom+r),
-    bp(right),bp(top-r),
-    bp(right),bp(top-r+c),bp(right-r+c),bp(top),bp(right-r),bp(top),
-    bp(left+r),bp(top),
-    bp(left+r-c),bp(top),bp(left),bp(top-r+c),bp(left),bp(top-r),
-    bp(left),bp(bottom+r),
-    bp(left),bp(bottom+r-c),bp(left+r-c),bp(bottom),bp(left+r),bp(bottom))
-  local literal = node.new("whatsit", "pdf_literal")
-  literal.mode = 0 -- setorigin: coordenadas relativas a la posicion del nodo
-  literal.data = path
-  return literal
+
+-- Si ya hay un estilo activo (por ejemplo, código en línea dentro de un enlace) se combinan:
+-- cada componente del estilo nuevo sustituye al del activo.
+local merged = {}
+function fx.begin(name)
+  assert(styles[name], "fx: estilo no definido: " .. tostring(name))
+  local id, current = styles[name], tex.attribute[attr_style]
+  if current and current > 0 and current ~= id then
+    local key = current .. "+" .. id
+    if not merged[key] then
+      local m = {}
+      for k, v in pairs(styles[current]) do m[k] = v end
+      for k, v in pairs(styles[id]) do m[k] = v end
+      styles[#styles + 1] = m
+      merged[key] = #styles
+    end
+    id = merged[key]
+  end
+  run_count = run_count + 1
+  tex.attribute[attr_style] = id
+  tex.attribute[attr_run] = run_count
 end
-local function decorate(head)
-  local function visit(box)
-    local line = box
-    -- Solo cajas que contienen palabras MDInlineWord directamente.
-    -- Evita decorar los glifos internos de cada palabra.
-    local contains_words = false
-    for child in node.traverse(line.head or line.list) do
-      if child.id == node.id("hlist") and (node.has_attribute(child,attr) or 0) > 0 then
-        contains_words = true; break
-      end
+
+-- Rectángulo redondeado como trazado (esquinas con Bézier).
+local function rrect(x0, y0, x1, y1, r)
+  r = math.max(0, math.min(r, (x1 - x0) / 2, (y1 - y0) / 2))
+  if r == 0 then
+    return string.format("%s %s %s %s re", bp(x0), bp(y0), bp(x1 - x0), bp(y1 - y0))
+  end
+  local k = 0.5522847498 * r
+  local function p(x, y) return bp(x) .. " " .. bp(y) end
+  return table.concat({
+    p(x0 + r, y0) .. " m",
+    p(x1 - r, y0) .. " l",
+    p(x1 - r + k, y0) .. " " .. p(x1, y0 + r - k) .. " " .. p(x1, y0 + r) .. " c",
+    p(x1, y1 - r) .. " l",
+    p(x1, y1 - r + k) .. " " .. p(x1 - r + k, y1) .. " " .. p(x1 - r, y1) .. " c",
+    p(x0 + r, y1) .. " l",
+    p(x0 + r - k, y1) .. " " .. p(x0, y1 - r + k) .. " " .. p(x0, y1 - r) .. " c",
+    p(x0, y0 + r) .. " l",
+    p(x0, y0 + r - k) .. " " .. p(x0 + r - k, y0) .. " " .. p(x0 + r, y0) .. " c h",
+  }, " ")
+end
+
+local function lit(data)
+  local l = node.new("whatsit", "pdf_literal"); l.mode = 0; l.data = data; return l
+end
+
+-- Mueve los nodos reales a un formulario y lo coloca dos veces: trazo (halo) y relleno.
+-- El relleno (texto normal) queda en el lugar del tramo; la caja de anchura cero con el halo se
+-- devuelve suelta, para que apply() decida dónde va. Devuelve nil, nil si el tramo no se puede mover.
+local function halo_pair(box, first, last, st, margin)
+  local lit_sub = node.subtype("pdf_literal")
+  local n = first
+  while n do
+    if n.id == W and n.subtype ~= lit_sub then return nil end
+    if n == last then break end
+    n = n.next
+  end
+  local reg = tex.count["FxBoxNum"]
+  local prev, nxt = first.prev, last.next
+  last.next = nil; first.prev = nil
+  local seg = node.new("hlist")
+  seg.head = first
+  seg.width = node.dimensions(box.glue_set, box.glue_sign, box.glue_order, first, nil)
+  seg.height, seg.depth = box.height, box.depth
+  seg.glue_set, seg.glue_sign, seg.glue_order = box.glue_set, box.glue_sign, box.glue_order
+  tex.setbox("global", reg, seg)
+  local idx = tex.saveboxresource(reg, "", "", true, nil, margin)
+  tex.setbox("global", reg, nil)
+  local on  = lit(string.format("/Span <</ActualText <FEFF>>> BDC %s %s w 1 J 1 j 1 Tr", st.halo.color, bp(2 * st.halo.offset)))
+  local off = lit("0 Tr EMC")
+  local use1 = tex.useboxresource(idx)
+  on.next = use1; use1.prev = on; use1.next = off; off.prev = use1
+  local halo = node.new("hlist")
+  halo.head = on
+  halo.width, halo.height, halo.depth = 0, 0, 0
+  local solid = tex.useboxresource(idx)
+  solid.prev = prev; solid.next = nxt
+  if prev then prev.next = solid else box.head = solid end
+  if nxt then nxt.prev = solid end
+  return halo, solid
+end
+
+local function xheight(first, last)
+  local n = first
+  while n and n ~= last.next do
+    if n.id == G then
+      local tfm = font.getfont(n.font)
+      local p = tfm and tfm.parameters
+      return p and p.x_height or 0
     end
-    if contains_words then
-    local first, last, runid, w, h, d = nil,nil,nil,0,0,0
-    local n = line.head or line.list
-    local function flush()
-      if first then
-        local lit = outline(w,h,d)
-        line.head = node.insert_before(line.head or line.list, first, lit)
-        first,last,runid,w,h,d = nil,nil,nil,0,0,0
-      end
+    n = n.next
+  end
+  return 0
+end
+
+-- Orden de las capas; una parte solo recorta capas con índice menor que el suyo.
+local LAYER = { box = 1, underline = 2, halo = 3, text = 4, strike = 5, border = 6 }
+
+-- Trazado (en coordenadas locales desplazadas ox) de la zona que una parte recorta.
+local function hole_path(part, g, ox)
+  local m = part.cut_margin
+  local function r(x0, y0, x1, y1, rad) return rrect(x0 + ox, y0, x1 + ox, y1, rad) end
+  if part.kind == "underline" then
+    local u = g.st.underline
+    local y = -u.offset
+    return r(-m, y - u.w / 2 - m, g.w + m, y + u.w / 2 + m, 0)
+  elseif part.kind == "strike" then
+    local t = g.st.strike
+    local y = g.xh * t.pos
+    return r(-m, y - t.w / 2 - m, g.w + m, y + t.w / 2 + m, 0)
+  elseif part.kind == "border" then
+    local b = g.st.box
+    local e = b.border_w / 2 + m
+    local x0, y0, x1, y1 = -g.pad_x, -g.d - g.pad_b, g.w + g.pad_x, g.h + g.pad_t
+    local path = r(x0 - e, y0 - e, x1 + e, y1 + e, b.radius + e)
+    if x1 - x0 > 2 * e and y1 - y0 > 2 * e then
+      path = path .. " " .. r(x0 + e, y0 + e, x1 - e, y1 - e, math.max(0, b.radius - e))
     end
+    return path
+  end
+end
+
+-- Cadena "clip" para una capa: un clip par-impar por cada recortador, que se acumulan (intersección).
+local function clip_for(layer, cutters, g, ox)
+  local out = {}
+  local L = g.margin
+  local big = string.format("%s %s %s %s re", bp(-L + ox), bp(-g.d - L), bp(g.w + 2 * L), bp(g.h + g.d + 2 * L))
+  for _, c in ipairs(cutters) do
+    if c.targets[layer] then
+      out[#out + 1] = big .. " " .. hole_path(c, g, ox) .. " W* n"
+    end
+  end
+  return table.concat(out, " ")
+end
+
+local function apply(box, seg)
+  local first, last, st = seg.first, seg.last, styles[seg.style]
+  local w, h, d = node.dimensions(box.glue_set, box.glue_sign, box.glue_order, first, last.next)
+  if w <= 0 then return end
+  local pad_x = st.box and st.box.pad_x or 0
+  local pad_t = st.box and st.box.pad_top or 0
+  local pad_b = st.box and st.box.pad_bottom or 0
+  local g = { w = w, h = h, d = d, pad_x = pad_x, pad_t = pad_t, pad_b = pad_b, st = st, xh = xheight(first, last),
+              margin = tex.sp("12pt") + (st.halo and st.halo.offset or 0) + math.abs(pad_x) + math.abs(pad_t) + math.abs(pad_b) }
+
+  -- recortadores y capas que recortan
+  local cutters = {}
+  local function add_cutter(kind, part, idx)
+    if not part or not part.cut then return end
+    local c = { kind = kind, cut_margin = part.cut_margin or 0, targets = {} }
+    for _, name in ipairs(part.cut) do
+      assert(LAYER[name], "fx: capa desconocida en cut: " .. tostring(name))
+      assert(LAYER[name] < idx, "fx: '" .. kind .. "' solo puede recortar capas inferiores, no '" .. name .. "'")
+      c.targets[name] = true
+    end
+    cutters[#cutters + 1] = c
+  end
+  add_cutter("underline", st.underline, LAYER.underline)
+  add_cutter("strike", st.strike, LAYER.strike)
+  if st.box and st.box.border_w > 0 then add_cutter("border", st.box, LAYER.border) end
+
+  local pre, post = {}, {}
+  local function layer_str(layer, ox, body)
+    return clip_for(layer, cutters, g, ox) .. " " .. body
+  end
+  -- capa de un solo literal: el recorte va dentro de su propio q ... Q
+  local function lit_layer(list, layer, ox, body)
+    list[#list + 1] = lit("q " .. layer_str(layer, ox, body) .. " Q")
+  end
+  -- capa de nodos: q + clip antes, Q después
+  local function wrap_nodes(layer)
+    local clip = clip_for(layer, cutters, g, 0)
+    if clip == "" then return nil, nil end
+    return lit("q " .. clip), lit("Q")
+  end
+
+  local halo_node, solid
+  if st.halo then
+    halo_node, solid = halo_pair(box, first, last, st, st.halo.offset + tex.sp("2pt"))
+  end
+  local function put(list, layer, ox, body) lit_layer(list, layer, ox, body) end
+
+  if st.box and st.box.fill then
+    put(pre, "box", 0, string.format("%s %s f", st.box.fill,
+      rrect(-pad_x, -d - pad_b, w + pad_x, h + pad_t, st.box.radius)))
+  end
+  if st.underline and st.underline.color then
+    put(pre, "underline", 0, string.format("%s %s w 0 %s m %s %s l S", st.underline.color,
+      bp(st.underline.w), bp(-st.underline.offset), bp(w), bp(-st.underline.offset)))
+  end
+
+  local text_first, text_last = first, last
+  if halo_node then
+    text_first, text_last = solid, solid
+    local q, Q = wrap_nodes("halo")
+    if q then pre[#pre + 1] = q end
+    pre[#pre + 1] = halo_node
+    if Q then pre[#pre + 1] = Q end
+  end
+  do
+    -- q y Q deben quedar en la misma posición horizontal: LuaTeX coloca el origen del literal con
+    -- un cm antes y otro después, y un Q entre ambos descuadraría el resto de la línea.
+    local q, Q = wrap_nodes("text")
+    if q then
+      local back, fwd = node.new("kern"), node.new("kern")
+      back.kern, fwd.kern = -w, w
+      pre[#pre + 1] = q
+      post[#post + 1] = back; post[#post + 1] = Q; post[#post + 1] = fwd
+    end
+  end
+
+  if st.strike and st.strike.color then
+    local y = g.xh * st.strike.pos
+    lit_layer(post, "strike", -w, string.format("%s %s w %s %s m %s %s l S", st.strike.color,
+      bp(st.strike.w), bp(-w), bp(y), "0", bp(y)))
+  end
+  if st.box and st.box.border_w > 0 and st.box.border then
+    lit_layer(post, "border", -w, string.format("%s %s w %s S", st.box.border, bp(st.box.border_w),
+      rrect(-w - pad_x, -d - pad_b, pad_x, h + pad_t, st.box.radius)))
+  end
+
+  for _, l in ipairs(pre) do box.head = node.insert_before(box.head, text_first, l) end
+  local tail_node = text_last
+  for _, l in ipairs(post) do node.insert_after(box.head, tail_node, l); tail_node = l end
+end
+
+local function visit(box)
+  local list = box.head
+  if not list then return end
+  if box.id == H then
+    local segs, cur = {}, nil
+    local function close() cur = nil end
+    local n = list
     while n do
-      local nextnode = n.next
-      local id = node.has_attribute(n,attr)
-      if id and id > 0 then
-        if runid and runid ~= id then flush() end
-        if not first then first = n; runid = id end
-        last=n; w=w+width(n,line)
-        h=math.max(h,n.height or 0);d=math.max(d,n.depth or 0)
-      elseif runid and n.id == node.id("glue") and nextnode and node.has_attribute(nextnode,attr) == runid then
-        w=w+width(n,line)
-      else
-        flush()
+      local visible = n.id == G or n.id == H or n.id == R
+      local run = node.has_attribute(n, attr_run)
+      if visible then
+        if run and run > 0 then
+          if cur and cur.run ~= run then close() end
+          if not cur then
+            cur = { first = n, last = n, run = run, style = node.has_attribute(n, attr_style) }
+            segs[#segs + 1] = cur
+          end
+          cur.last = n
+        else
+          close()
+        end
+      elseif cur and not (n.id == S or n.id == K or n.id == P or n.id == D or n.id == W) then
+        close()
       end
-      n=nextnode
+      n = n.next
     end
-    flush()
-    end
-    for child in node.traverse(line.head or line.list) do
-      if child.id == node.id("hlist") or child.id == node.id("vlist") then
-        visit(child)
-      end
-    end
+    for i = #segs, 1, -1 do apply(box, segs[i]) end
   end
+  for child in node.traverse(box.head) do
+    local atomic = child.id == H and (node.has_attribute(child, attr_run) or 0) > 0
+    if (child.id == H or child.id == V) and not atomic then visit(child) end
+  end
+end
+
+luatexbase.add_to_callback("pre_output_filter", function(head)
   for n in node.traverse(head) do
-    if n.id == node.id("hlist") or n.id == node.id("vlist") then visit(n) end
+    if n.id == H or n.id == V then visit(n) end
   end
   return head
+end, "fxlib")
+
+
+-- Estilos de md2pdf. pt(): dimensión TeX -> puntos (número) para fx.define.
+local function pt(d) return tex.sp(d) / 65536 end
+do
+  local halo_offset = pt("$MD_LINK_HALO_OFFSET")
+  fx.define("link", {
+    underline = { offset = pt("$MD_LINK_UNDERLINE_OFFSET"), w = pt("$MD_LINK_UNDERLINE_THICKNESS"),
+                  color = "$MD_LINK_UNDERLINE_COLOR" },
+    halo = halo_offset > 0 and { offset = halo_offset, color = "$MD_LINK_HALO_COLOR" } or nil,
+  })
+  -- Contorno del codigo en linea: antes se contraia 1 pt por los lados y por arriba y 2 pt por abajo.
+  fx.define("code", { box = {
+    radius = pt("$MD_INLINE_CODE_RADIUS"), border_w = 0.4, border_color = "$MD_INLINE_CODE_BORDER_GRAY",
+    pad_x = -1,
+    pad_top = pt("$MD_INLINE_CODE_PAD_TOP") - 1,
+    pad_bottom = -(pt("$MD_INLINE_CODE_PAD_BOTTOM") + 2),
+  } })
 end
--- En shipout ya existen tanto las lineas de parrafo como las celdas de tabla.
-luatexbase.add_to_callback("pre_output_filter",decorate,"md2pdf.inline.contours")
 \end{luacode*}
 % Citas: sangria compacta; la fuente se selecciona por contexto Lua.
 \renewenvironment{quote}{%
@@ -1251,6 +1536,7 @@ luatexbase.add_to_callback("pre_output_filter",decorate,"md2pdf.inline.contours"
 \newsavebox{\EmojiImageBox}
 \DeclareRobustCommand{\EmojiImage}[3]{%
   \sbox{\EmojiImageBox}{\raisebox{-0.3em}{\includegraphics[height=1.4em]{#1}}}%
+  \hbox{%
   \BeginAccSupp{method=hex,unicode,ActualText=#2}%
     \makebox[0pt][l]{\usebox{\EmojiImageBox}}%
     \makebox[\wd\EmojiImageBox][c]{%
@@ -1262,6 +1548,7 @@ luatexbase.add_to_callback("pre_output_filter",decorate,"md2pdf.inline.contours"
       \endgroup
     }%
   \EndAccSupp{}%
+  }%
 }
 
 % Heading styling (KOMA) ---------------------------------------------------
@@ -2795,6 +3082,11 @@ local function render_grid_block(text, font_context)
   return table.concat(out, "\n")
 end
 
+function Link(el)
+  return {pandoc.RawInline("latex", "\\MDLinkBegin{}"), el,
+          pandoc.RawInline("latex", "\\MDLinkEnd{}")}
+end
+
 function Code(el)
   if fallback_policy == "off" then
     return nil
@@ -3178,6 +3470,9 @@ inject_preamble_into_tex() {
 
   mv "$tmp_tex" "$TEX"
   fix_pdf_metadata_strings
+  # Pandoc agrega hidelinks al final del preambulo y anula el subrayado.
+  # Sustituir solo esa opcion, sin modificar enlaces ni marcadores.
+  sed -i -E '/^[[:space:]]*hidelinks,[[:space:]]*$/c\    colorlinks=false, pdfborder={0 0 0},' "$TEX"
 }
 
 # hyperref (TL2023 + \DocumentMetadata) no expande \textgreater{} & co. dentro de
