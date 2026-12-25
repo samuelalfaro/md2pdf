@@ -471,6 +471,8 @@ PREAMBLE="$TMPDIR/preamble-md2pdf.tex"
 HEADER="$TMPDIR/header-md2pdf.tex"
 TEX="$TMPDIR/${BASE}.tex"
 LUA_FILTER="$TMPDIR/filter_md2pdf.lua"
+OCR_LUA="$TMPDIR/ocr.lua"
+export MD_OCR_LUA_FILE="$OCR_LUA"
 EMOJI_LIST="$TMPDIR/${BASE}.emoji-list"
   export MD_BULLET_TEX_FILE="$TMPDIR/md-list-bullets.tex"
 PDFA_XMPDATA="$TMPDIR/${BASE}.xmpdata"
@@ -1038,7 +1040,7 @@ generate_header() {
       \parbox[t]{\linewidth}{%
         \MDCodeBlockSetup
         \pdfextension literal direct {3 Tr}%
-        #1%
+        \directlua{md_ocr_typeset("#1")}%
         \pdfextension literal direct {0 Tr}%
       }%
     }%
@@ -1046,6 +1048,7 @@ generate_header() {
 }
 \DeclareRobustCommand{\MDVisibleArtifactBegin}{\pdfextension literal direct {/Artifact << /Type /Layout >> BDC}}
 \DeclareRobustCommand{\MDVisibleArtifactEnd}{\pdfextension literal direct {EMC}}
+\directlua{local p=os.getenv("MD_OCR_LUA_FILE"); if p then dofile(p) end}
 
 \\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines=true,commandchars=\\\\\\{\\},formatcom=\\MDCodeBlockSetup}
 \\RecustomVerbatimEnvironment{Verbatim}{Verbatim}{breaklines=true,obeytabs=true,tabsize=$MD_GRID_TABSIZE,formatcom=\\MDCodeBlockSetup}
@@ -2950,18 +2953,11 @@ local function take_original_code_block(el)
   return nil
 end
 
-local function ocr_latex(text)
+local function ocr_hex(text)
+  local normalized = normalize_newlines(text)
   local out = {}
-  for _, cp in utf8.codes(normalize_newlines(text)) do
-    if cp == 10 then
-      out[#out + 1] = "\\\\"
-    elseif cp == 32 then
-      out[#out + 1] = "\\char32{}"
-    elseif cp == 9 then
-      out[#out + 1] = "\\char9{}"
-    else
-      out[#out + 1] = latex_escape(utf8.char(cp))
-    end
+  for i = 1, #normalized do
+    out[#out + 1] = string.format("%02X", normalized:byte(i))
   end
   return table.concat(out)
 end
@@ -2987,18 +2983,18 @@ function CodeBlock(el)
   -- pero la selección de fuente para texto de código debe ser siempre "code".
 
   local original = take_original_code_block(el)
-  local original_latex
+  local original_hex
   ocr_log("PANDOC", normalize_newlines(el.text))
   if original then
-    original_latex = ocr_latex(original)
+    original_hex = ocr_hex(original)
     ocr_log("ORIGINAL", original)
-    ocr_log_raw("LATEX", original_latex)
+    ocr_log_raw("HEX", original_hex)
   end
 
   local function ocr_prefix()
     if not original then return nil end
     return table.concat({
-      "\\MDCodeOCR{" .. original_latex .. "}%",
+      "\\MDCodeOCR{" .. original_hex .. "}%",
       "\\MDVisibleArtifactBegin%"
     }, "\n")
   end
@@ -3321,6 +3317,75 @@ EOF_LUA
 # primer encabezado de nivel 1 (fuera de bloques de código) y, si no hay, el
 # nombre del fichero. Se limpia el marcado y se quitan los caracteres fuera del
 # plano básico (emojis), que no son seguros en las cadenas de metadatos.
+generate_ocr_lua() {
+  cat > "$OCR_LUA" <<'EOF_OCR_LUA'
+pdf.setgentounicode(1)
+
+local ocr_counter = 0
+
+local function decode_hex(hex)
+  local out = {}
+  for i = 1, #hex, 2 do
+    out[#out + 1] = string.char(tonumber(hex:sub(i, i + 1), 16))
+  end
+  return table.concat(out)
+end
+
+local function make_ocr_font(text)
+  local current = font.current()
+  local current_data = font.getfont(current)
+  local characters = {}
+  for _, cp in utf8.codes(text) do
+    if cp ~= 10 and not characters[cp] then
+      local source_cp = cp
+      if cp == 9 then source_cp = 32 end
+      local char = current_data.characters[source_cp]
+      if not char then
+        source_cp = 32
+        char = current_data.characters[32]
+      end
+      characters[cp] = {
+        width = char.width,
+        height = char.height,
+        depth = char.depth,
+        tounicode = { cp },
+        commands = { { "slot", 1, source_cp } },
+      }
+    end
+  end
+  ocr_counter = ocr_counter + 1
+  return font.define {
+    name = "md-ocr-virtual-" .. ocr_counter,
+    parameters = {},
+    properties = {},
+    characters = characters,
+    type = "virtual",
+    fonts = {{ id = current }},
+  }
+end
+
+function md_ocr_typeset(hex)
+  local text = decode_hex(hex)
+  local font_id = make_ocr_font(text)
+  tex.forcehmode()
+  local line = {}
+  for _, cp in utf8.codes(text) do
+    if cp == 10 then
+      for _, glyph in ipairs(line) do node.write(glyph) end
+      line = {}
+      tex.print("\\\\")
+    else
+      local glyph = node.new("glyph")
+      glyph.font = font_id
+      glyph.char = cp
+      line[#line + 1] = glyph
+    end
+  end
+  for _, glyph in ipairs(line) do node.write(glyph) end
+end
+EOF_OCR_LUA
+}
+
 derive_title_meta() {
   perl -CSD -Mutf8 -e '
     use strict; use warnings; use utf8;
@@ -3494,6 +3559,7 @@ run_step "Diagnostico de fuentes" font_diagnostics
 run_step "Generando preambulo LaTeX" generate_preamble
 run_step "Generando header LaTeX" generate_header
 run_step "Generando filtro Lua" generate_lua_filter
+run_step "Generando Lua OCR" generate_ocr_lua
 run_step "Generando TeX con Pandoc" run_pandoc
 if [ "${MD_COLOR_EMOJI:-1}" -eq 1 ]; then
   run_step "Copiando assets OpenMoji usados" copy_emoji_assets
