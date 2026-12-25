@@ -72,6 +72,7 @@ PDF_A_STANDARD="${PDF_A_STANDARD:-a-2u}"
 PDF_A_LANG="${PDF_A_LANG:-es-ES}"
 
 MD_CODE_OCR="${MD_CODE_OCR:-0}"
+MD_CODE_ATTACH="${MD_CODE_ATTACH:-0}"
 
 PANDOC_GEOMETRY="${PANDOC_GEOMETRY:-margin=2.5cm}"
 PANDOC_PAPERSIZE="${PANDOC_PAPERSIZE:-a4}"
@@ -472,7 +473,10 @@ HEADER="$TMPDIR/header-md2pdf.tex"
 TEX="$TMPDIR/${BASE}.tex"
 LUA_FILTER="$TMPDIR/filter_md2pdf.lua"
 OCR_LUA="$TMPDIR/ocr.lua"
+SNIPPET_DIR="$TMPDIR/snippets"
+mkdir -p "$SNIPPET_DIR"
 export MD_OCR_LUA_FILE="$OCR_LUA"
+export MD_SNIPPET_DIR="$SNIPPET_DIR"
 EMOJI_LIST="$TMPDIR/${BASE}.emoji-list"
   export MD_BULLET_TEX_FILE="$TMPDIR/md-list-bullets.tex"
 PDFA_XMPDATA="$TMPDIR/${BASE}.xmpdata"
@@ -607,6 +611,7 @@ generate_header() {
 \usepackage{needspace}
 \usepackage{booktabs} % Reglas para tabular y longtable
 \usepackage{enumitem}
+\usepackage{embedfile}
 % Seis niveles de itemize, incluidos los bloques de etiquetado PDF.
 % Solo existe en kernels recientes (TeX Live 2024+); en TL2023 se omite.
 \makeatletter
@@ -1048,6 +1053,10 @@ generate_header() {
 }
 \DeclareRobustCommand{\MDVisibleArtifactBegin}{\pdfextension literal direct {/Artifact << /Type /Layout >> BDC}}
 \DeclareRobustCommand{\MDVisibleArtifactEnd}{\pdfextension literal direct {EMC}}
+\DeclareRobustCommand{\MDCodeSnippet}[2]{%
+  \embedfile{\detokenize{#1}}%
+  \par\small\texttt{[Adjunto #2: \detokenize{#1}]}\par
+}
 \directlua{local p=os.getenv("MD_OCR_LUA_FILE"); if p then dofile(p) end}
 
 \\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines=true,commandchars=\\\\\\{\\},formatcom=\\MDCodeBlockSetup}
@@ -2833,6 +2842,21 @@ function Code(el)
 end
 
 local original_code_blocks = {}
+local snippet_counter = 0
+
+local function write_code_snippet(text)
+  if os.getenv("MD_CODE_ATTACH") ~= "1" then return nil end
+  local dir = os.getenv("MD_SNIPPET_DIR")
+  if not dir or dir == "" then return nil end
+  snippet_counter = snippet_counter + 1
+  local filename = "snippet-" .. snippet_counter .. ".txt"
+  local path = dir .. "/" .. filename
+  local f = io.open(path, "wb")
+  if not f then return nil end
+  f:write(text)
+  f:close()
+  return path, snippet_counter
+end
 
 local function parse_fence(line)
   local spaces = line:match("^( *)")
@@ -2984,11 +3008,18 @@ function CodeBlock(el)
 
   local original = take_original_code_block(el)
   local original_hex
+  local snippet_name, snippet_num
   ocr_log("PANDOC", normalize_newlines(el.text))
   if original then
     original_hex = ocr_hex(original)
     ocr_log("ORIGINAL", original)
     ocr_log_raw("HEX", original_hex)
+    snippet_name, snippet_num = write_code_snippet(original)
+  end
+
+  local function snippet_prefix()
+    if not snippet_name then return nil end
+    return "\\MDCodeSnippet{" .. snippet_name .. "}{" .. snippet_num .. "}"
   end
 
   local function ocr_prefix()
@@ -3005,9 +3036,16 @@ function CodeBlock(el)
   end
 
   local function wrap(rendered)
+    local parts = {}
+    local sp = snippet_prefix()
+    if sp then parts[#parts + 1] = sp end
     local prefix = ocr_prefix()
-    if not prefix then return rendered end
-    return table.concat({ prefix, rendered, ocr_suffix() }, "\n")
+    if prefix then parts[#parts + 1] = prefix end
+    parts[#parts + 1] = rendered
+    local suffix = ocr_suffix()
+    if suffix then parts[#parts + 1] = suffix end
+    if #parts == 1 then return rendered end
+    return table.concat(parts, "\n")
   end
 
   if is_terminal_block(el) then
@@ -3031,13 +3069,18 @@ function CodeBlock(el)
   end
 
   local prefix = ocr_prefix()
-  if prefix then
-    return {
-      pandoc.RawBlock("latex", prefix),
-      pandoc.RawBlock("latex", "\\SmartBeforeCodeBlock"),
-      el,
-      pandoc.RawBlock("latex", "\\SmartAfterCodeBlock\n" .. ocr_suffix())
-    }
+  local sp = snippet_prefix()
+  if prefix or sp then
+    local blocks = {}
+    if sp then blocks[#blocks + 1] = pandoc.RawBlock("latex", sp) end
+    if prefix then blocks[#blocks + 1] = pandoc.RawBlock("latex", prefix) end
+    blocks[#blocks + 1] = pandoc.RawBlock("latex", "\\SmartBeforeCodeBlock")
+    blocks[#blocks + 1] = el
+    local after = "\\SmartAfterCodeBlock"
+    local suffix = ocr_suffix()
+    if suffix then after = after .. "\n" .. suffix end
+    blocks[#blocks + 1] = pandoc.RawBlock("latex", after)
+    return blocks
   end
 
   return { pandoc.RawBlock("latex", "\\SmartBeforeCodeBlock"), el, pandoc.RawBlock("latex", "\\SmartAfterCodeBlock") }
@@ -3413,14 +3456,14 @@ derive_title_meta() {
 }
 
 run_pandoc() {
-  echo "MD-OCR-DIAG CONFIG MD_CODE_OCR=${MD_CODE_OCR:-0} MD_SOURCE_MD=$MD"
+  echo "MD-OCR-DIAG CONFIG MD_CODE_OCR=${MD_CODE_OCR:-0} MD_CODE_ATTACH=${MD_CODE_ATTACH:-0} MD_SOURCE_MD=$MD"
   local title_args=()
   # Sin título en el YAML, pandoc no escribiría pdftitle: se deriva uno.
   # title-meta rellena el metadato sin imprimir bloque de título en el documento.
   if [ -z "$(yaml_scalar title)" ]; then
     title_args=(-M "title-meta=$(derive_title_meta)")
   fi
-  MD_CODE_OCR="$MD_CODE_OCR" MD_SOURCE_MD="$MD" pandoc -s "$MD" \
+  MD_CODE_OCR="$MD_CODE_OCR" MD_CODE_ATTACH="$MD_CODE_ATTACH" MD_SOURCE_MD="$MD" pandoc -s "$MD" \
     ${title_args[@]+"${title_args[@]}"} \
     -f markdown+definition_lists+fenced_code_blocks+backtick_code_blocks+smart \
     -t latex \
