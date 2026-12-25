@@ -6,7 +6,8 @@
 --   font.units                    unidades por em
 --   font:gid(codepoint)           índice de glifo (cmap formatos 4 y 12), 0 si no existe
 --   font:advance(gid)             avance horizontal en unidades de la fuente
---   font:path(gid, s, ox, oy)     operadores "m l c h" con escala s (tamaño / units) y origen (ox, oy)
+--   font:path(gid, s, ox, oy, sx) operadores "m l c h" con escala s (tamaño / units), origen (ox, oy)
+--                                 y escala horizontal extra sx (expansión de fuente), 1 por defecto
 --   font:contours(gid)            contornos como listas de puntos {x, y, on}, en unidades de la fuente
 --
 -- Los glifos compuestos (acentos, etc.) se resuelven con desplazamiento y transformación; los
@@ -204,10 +205,10 @@ function Font:contours(gid)
 end
 
 -- Contorno cuadrático -> operadores PDF (curvas cúbicas)
-function Font:path(gid, s, ox, oy)
-  s, ox, oy = s or 1, ox or 0, oy or 0
+function Font:path(gid, s, ox, oy, sx)
+  s, ox, oy, sx = s or 1, ox or 0, oy or 0, sx or 1
   local out = {}
-  local function P(x, y) return fmt(ox + s * x), fmt(oy + s * y) end
+  local function P(x, y) return fmt(ox + s * sx * x), fmt(oy + s * y) end
   for _, c in ipairs(self:contours(gid)) do
     local n = #c
     if n >= 2 then

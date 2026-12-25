@@ -1,7 +1,7 @@
--- fxlib.lua: efectos de texto para LuaTeX (laboratorio). Sin dependencias de md2pdf.
+-- fxlib.lua: efectos de texto para LuaTeX (laboratorio). Requiere el módulo global ttfglyph (lab/glyph).
 --
 -- Orden de pintado de cada segmento (una línea de una pasada de texto con el mismo efecto):
---   1 fondo de la caja      2 línea de subrayado     3 halo (texto con trazo)
+--   1 fondo de la caja      2 línea de subrayado     3 halo (contornos de los glifos con trazo)
 --   4 texto normal          5 tachado                6 borde de la caja
 --
 -- Estilo (fx.define): todas las medidas admiten número (pt) o cadena con unidad ("1.5pt", "0.3mm"):
@@ -117,40 +117,58 @@ local function lit(data)
   local l = node.new("whatsit", "pdf_literal"); l.mode = 0; l.data = data; return l
 end
 
--- Mueve los nodos reales a un formulario y lo coloca dos veces: trazo (halo) y relleno.
--- El relleno (texto normal) queda en el lugar del tramo; la caja de anchura cero con el halo se
--- devuelve suelta, para que apply() decida dónde va. Devuelve nil, nil si el tramo no se puede mover.
-local function halo_pair(box, first, last, st, margin)
-  local lit_sub = node.subtype("pdf_literal")
-  local n = first
+-- Contornos del halo. El texto no se copia ni se mueve: cada glifo del tramo se dibuja como
+-- trazado (sin texto PDF, así no hay nada que duplicar al copiar). La posición de cada glifo sale
+-- de node.dimensions sobre la propia caja, que ya incluye el glue estirado, los kerns y la
+-- expansión de fuente. Requiere ttfglyph (global) y fuentes TrueType con glifos cuadráticos.
+local ttf_cache = {}
+local function ttf_for(f)
+  local file = f.filename
+  if not file then return nil end
+  local t = ttf_cache[file]
+  if t == nil then
+    local ok, res = pcall(ttfglyph.open, file)
+    if not ok then texio.write_nl("log", "fx: sin contornos para " .. file .. ": " .. tostring(res)) end
+    t = ok and res or false
+    ttf_cache[file] = t
+  end
+  return t or nil
+end
+
+local SP_BP = 65781.76
+local function collect(head, gs, gsign, gorder, x0, y0, out)
+  local n = head
   while n do
-    if n.id == W and n.subtype ~= lit_sub then return nil end
-    if n == last then break end
+    if n.id == G then
+      local f = font.getfont(n.font)
+      local ttf = f and ttf_for(f)
+      if ttf then
+        local x = x0 + node.dimensions(gs, gsign, gorder, head, n)
+        local c = f.characters[n.char]
+        local gid = c and c.index or n.char
+        local s = f.size / SP_BP / ttf.units
+        out[#out + 1] = ttf:path(gid, s, (x + (n.xoffset or 0)) / SP_BP, (y0 + (n.yoffset or 0)) / SP_BP,
+                                 1 + (n.expansion_factor or 0) / 1000)
+      end
+    elseif n.id == H and n.list then
+      local x = x0 + node.dimensions(gs, gsign, gorder, head, n)
+      collect(n.list, n.glue_set, n.glue_sign, n.glue_order, x, y0 - n.shift, out)
+    elseif n.id == D and n.replace then
+      local x = x0 + node.dimensions(gs, gsign, gorder, head, n)
+      collect(n.replace, 0, 0, 0, x, y0, out)
+    end
     n = n.next
   end
-  local reg = tex.count["FxBoxNum"]
-  local prev, nxt = first.prev, last.next
-  last.next = nil; first.prev = nil
-  local seg = node.new("hlist")
-  seg.head = first
-  seg.width = node.dimensions(box.glue_set, box.glue_sign, box.glue_order, first, nil)
-  seg.height, seg.depth = box.height, box.depth
-  seg.glue_set, seg.glue_sign, seg.glue_order = box.glue_set, box.glue_sign, box.glue_order
-  tex.setbox("global", reg, seg)
-  local idx = tex.saveboxresource(reg, "", "", true, nil, margin)
-  tex.setbox("global", reg, nil)
-  local on  = lit(string.format("/Span <</ActualText <FEFF>>> BDC %s %s w 1 J 1 j 1 Tr", st.halo.color, bp(2 * st.halo.offset)))
-  local off = lit("0 Tr EMC")
-  local use1 = tex.useboxresource(idx)
-  on.next = use1; use1.prev = on; use1.next = off; off.prev = use1
-  local halo = node.new("hlist")
-  halo.head = on
-  halo.width, halo.height, halo.depth = 0, 0, 0
-  local solid = tex.useboxresource(idx)
-  solid.prev = prev; solid.next = nxt
-  if prev then prev.next = solid else box.head = solid end
-  if nxt then nxt.prev = solid end
-  return halo, solid
+end
+
+local function halo_paths(box, first, last)
+  local out = {}
+  local stop = last.next
+  -- se recorre solo el tramo: se corta la lista temporalmente
+  last.next = nil
+  collect(first, box.glue_set, box.glue_sign, box.glue_order, 0, 0, out)
+  last.next = stop
+  return table.concat(out, "\n")
 end
 
 local function xheight(first, last)
@@ -247,10 +265,6 @@ local function apply(box, seg)
     return lit("q " .. clip), lit("Q")
   end
 
-  local halo_node, solid
-  if st.halo then
-    halo_node, solid = halo_pair(box, first, last, st, st.halo.offset + tex.sp("2pt"))
-  end
   local function put(list, layer, ox, body) lit_layer(list, layer, ox, body) end
 
   if st.box and st.box.fill then
@@ -263,12 +277,11 @@ local function apply(box, seg)
   end
 
   local text_first, text_last = first, last
-  if halo_node then
-    text_first, text_last = solid, solid
-    local q, Q = wrap_nodes("halo")
-    if q then pre[#pre + 1] = q end
-    pre[#pre + 1] = halo_node
-    if Q then pre[#pre + 1] = Q end
+  if st.halo then
+    local paths = halo_paths(box, first, last)
+    if paths ~= "" then
+      put(pre, "halo", 0, string.format("%s %s w 1 J 1 j\n%s\nS", st.halo.color, bp(2 * st.halo.offset), paths))
+    end
   end
   do
     -- q y Q deben quedar en la misma posición horizontal: LuaTeX coloca el origen del literal con
@@ -337,7 +350,5 @@ luatexbase.add_to_callback("pre_output_filter", function(head)
   end
   return head
 end, "fxlib")
-
-return fx
 
 return fx

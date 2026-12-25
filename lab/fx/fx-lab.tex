@@ -1,14 +1,19 @@
-% Laboratorio de efectos de texto. Compilar con:  luatex fx-lab.tex   (LuaTeX plano, fuentes TFM)
+% Laboratorio de efectos de texto. Compilar con:  luatex fx-lab.tex   (LuaTeX plano; fuente TTF con FXLAB_TTF=ruta, por defecto DejaVu Sans)
 \input ltluatex
 \pagewidth=210mm \pageheight=297mm
 \newattribute\FxStyle \newattribute\FxRun
 \newbox\FxBox \newcount\FxBoxNum \FxBoxNum=\FxBox
-\directlua{fx = dofile("fxlib.lua")}
+\directlua{
+  ttfglyph = dofile("../glyph/ttfglyph.lua")
+  dofile("ttffont.lua")
+  fx = dofile("fxlib.lua")
+}
+\edef\fxfont{\directlua{tex.print(os.getenv("FXLAB_TTF") or "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}}
 
-\font\body=cmr10 at 15pt
-\font\small=cmr8 at 9pt
-\font\head=cmbx10 at 17pt
-\font\code=cmtt10 at 11pt
+\font\body={ttf:\fxfont} at 15pt
+\font\small={ttf:\fxfont} at 9pt
+\font\head={ttf:\fxfont} at 17pt
+\font\code={ttf:\fxfont} at 11pt
 
 \def\fx#1#2{\begingroup\directlua{fx.begin("#1")}#2\endgroup}
 \def\row#1#2{\hbox to \hsize{\hbox to 4.2cm{\small #1\hss}\vbox{\hsize=11cm \noindent\body #2\par}}\vskip 7pt}

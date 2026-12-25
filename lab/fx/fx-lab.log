@@ -1,4 +1,4 @@
-This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  23 DEC 2026 03:23
+This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  25 DEC 2026 08:18
 **fx-lab.tex
 (./fx-lab.tex (/usr/share/texlive/texmf-dist/tex/latex/base/ltluatex.tex
 File: ltluatex.tex 2023/08/03 v1.2c LuaTeX support for plain TeX (core) 
@@ -17,782 +17,523 @@ File: ltluatex.tex 2023/08/03 v1.2c LuaTeX support for plain TeX (core)
 \FxRun=\attribute2
 \FxBox=\box256
 \FxBoxNum=\count283
-fxlib.lua:343: <eof> expected near 'return'
-stack traceback:
-	[C]: in function 'dofile'
-	[\directlua]:1: in main chunk.
-l.6 \directlua{fx = dofile("fxlib.lua")}
-                                      
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-l.53 }
-    
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {caja}{con caja redondeada jugosa}
-                                             y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.59 ...fx{caja}{con caja redondeada jugosa} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
-
-
-Underfull \hbox (badness 10000) detected at line 59
-[][]
-
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 67.16487fil, direction TLT
-..\small c
-..\small a
-..\kern0.53125 (font)
-..\small j
-..\small a
-..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 50.77142fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\kern-1.25002 (font)
-...\body e
-...\body x
-...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {caja0}{con caja de esquinas rectas}
-                                               y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.60 ...{caja0}{con caja de esquinas rectas} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
-
-
-Underfull \hbox (badness 10000) detected at line 60
-[][]
-
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 67.16487fil, direction TLT
-..\small c
-..\small a
-..\kern0.53125 (font)
-..\small j
-..\small a
-..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 53.93819fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\kern-1.25002 (font)
-...\body e
-...\body x
-...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {cajaR}{con caja muy redondeada}
-                                           y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.61 ... \fx{cajaR}{con caja muy redondeada} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
-
-
-Underfull \hbox (badness 10000) detected at line 61
-[][]
-
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 67.16487fil, direction TLT
-..\small c
-..\small a
-..\kern0.53125 (font)
-..\small j
-..\small a
-..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 63.77145fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\kern-1.25002 (font)
-...\body e
-...\body x
-...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {cajaB}{solo con borde grueso}
-                                         y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.62 ...to \fx{cajaB}{solo con borde grueso} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
-
-
-Underfull \hbox (badness 10000) detected at line 62
-[][]
-
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 28.26901fil, direction TLT
-..\small s
-..\small o
-..\small l
-..\small o
-..\glue(\spaceskip) 3.18755 plus 1.59377 minus 1.06252
-..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 90.22987fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\kern-1.25002 (font)
-...\body e
-...\body x
-...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {sub}{con subrayado jugoso}
-                                      y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.63 ...Texto \fx{sub}{con subrayado jugoso} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
-
-
-Underfull \hbox (badness 10000) detected at line 63
-[][]
-
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 52.75998fil, direction TLT
-..\small s
-..\small u
-..\small b
-..\discretionary (penalty 50) []
-..\small r
-..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 91.52151fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\kern-1.25002 (font)
-...\body e
-...\body x
-...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {sub2}{con subrayado jugoso}
-                                       y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.64 ...exto \fx{sub2}{con subrayado jugoso} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
-
-
+Inserting `ttffont' in `define_font'.
+Inserting `fxlib' in `pre_output_filter'.
 Underfull \hbox (badness 10000) detected at line 64
 [][]
 
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 17.59077fil, direction TLT
-..\small s
-..\small u
-..\small b
-..\discretionary (penalty 50) []
-..\small r
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 63.77882fil, direction TLT
+..\small c
+..\small a
+..\small j
+..\small a
+..\small ,
 ..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 91.52151fil, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 12.07942fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
 ....\localleftbox=null
 ....\localrightbox=null
 ...\body T
-...\kern-1.25002 (font)
 ...\body e
 ...\body x
+...\body t
 ...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {halo}{con halo gypsy jumpy}
-                                       y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.65 ...exto \fx{halo}{con halo gypsy jumpy} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 65
 [][]
 
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 61.53352fil, direction TLT
-..\small h
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 63.77882fil, direction TLT
+..\small c
 ..\small a
-..\small l
-..\small o
-..\glue(\spaceskip) 3.18755 plus 1.59377 minus 1.06252
+..\small j
+..\small a
+..\small ,
 ..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 87.89645fil, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 14.9139fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
 ....\localleftbox=null
 ....\localrightbox=null
 ...\body T
-...\kern-1.25002 (font)
 ...\body e
 ...\body x
+...\body t
 ...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {halo2}{con halo gypsy jumpy}
-                                        y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.66 ...xto \fx{halo2}{con halo gypsy jumpy} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 66
 [][]
 
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 37.14885fil, direction TLT
-..\small h
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 63.77882fil, direction TLT
+..\small c
 ..\small a
-..\small l
-..\small o
-..\glue(\spaceskip) 3.18755 plus 1.59377 minus 1.06252
+..\small j
+..\small a
+..\small ,
 ..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 87.89645fil, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 28.4637fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
 ....\localleftbox=null
 ....\localrightbox=null
 ...\body T
-...\kern-1.25002 (font)
 ...\body e
 ...\body x
+...\body t
 ...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {tach}{tachado jugoso}
-                                 y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.67 ...ado}{Texto \fx{tach}{tachado jugoso} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 67
 [][]
 
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+0.0)x119.50148, glue set 47.77397fil, direction TLT
-..\small t
-..\small a
-..\small c
-..\kern-0.26564 (font)
-..\small h
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 19.80714fil, direction TLT
+..\small s
+..\small o
+..\small l
+..\small o
+..\glue(\spaceskip) 2.86084 plus 1.43042 minus 0.95361
 ..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 134.1466fil, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 57.14534fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
 ....\localleftbox=null
 ....\localrightbox=null
 ...\body T
-...\kern-1.25002 (font)
 ...\body e
 ...\body x
+...\body t
 ...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {tach2}{tachado jugoso}
-                                  y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.68 ... x}{Texto \fx{tach2}{tachado jugoso} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 68
 [][]
 
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 12.65787fil, direction TLT
-..\small t
-..\small a
-..\small c
-..\kern-0.26564 (font)
-..\small h
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 44.60988fil, direction TLT
+..\small s
+..\small u
+..\small b
+..\discretionary (penalty 50) []
+..\small r
 ..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 134.1466fil, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 58.9471fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
 ....\localleftbox=null
 ....\localrightbox=null
 ...\body T
-...\kern-1.25002 (font)
 ...\body e
 ...\body x
+...\body t
 ...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> ...x {sub_halo}{con subrayado cortado jumpy gypsy}
-                                                   y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.69 ...}{con subrayado cortado jumpy gypsy} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 69
 [][]
 
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 15.57979fil, direction TLT
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 6.62794fil, direction TLT
 ..\small s
 ..\small u
 ..\small b
 ..\discretionary (penalty 50) []
 ..\small r
 ..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set - 0.44461, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 58.9471fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
 ....\localleftbox=null
 ....\localrightbox=null
 ...\body T
-...\kern-1.25002 (font)
 ...\body e
 ...\body x
+...\body t
 ...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> ...o \fx {todo}{con todos los efectos jumpy gypsy}
-                                                   y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.70 ...}{con todos los efectos jumpy gypsy} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 70
 [][]
 
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+0.0)x119.50148, glue set 61.80698fil, direction TLT
-..\small t
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 57.31447fil, direction TLT
+..\small h
+..\small a
+..\small l
 ..\small o
-..\discretionary (penalty 50) [] []
-..\small d
-..\small o
+..\glue(\spaceskip) 2.86084 plus 1.43042 minus 0.95361
 ..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 8.47968fil, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 59.17415fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
 ....\localleftbox=null
 ....\localrightbox=null
 ...\body T
-...\kern-1.25002 (font)
 ...\body e
 ...\body x
+...\body t
 ...etc.
 
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-l.74 ...dunt ut labore et dolore magna aliqua jumpy}
-                                                  , ut enim ad minim veniam ...
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
 
-[1{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}][\directlua]:1: attempt to
- index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {c_txt}{tachado de recorte jumpy}
-                                            y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.80 ...\fx{c_txt}{tachado de recorte jumpy} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
-
-
-Underfull \hbox (badness 10000) detected at line 80
+Underfull \hbox (badness 10000) detected at line 71
 [][]
 
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+0.0)x119.50148, glue set 19.60954fil, direction TLT
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 31.63283fil, direction TLT
+..\small h
+..\small a
+..\small l
+..\small o
+..\glue(\spaceskip) 2.86084 plus 1.43042 minus 0.95361
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 59.17415fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 72
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 40.05714fil, direction TLT
 ..\small t
 ..\small a
 ..\small c
-..\kern-0.26564 (font)
 ..\small h
+..\small a
 ..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 64.14648fil, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 108.89827fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
 ....\localleftbox=null
 ....\localrightbox=null
 ...\body T
-...\kern-1.25002 (font)
 ...\body e
 ...\body x
+...\body t
 ...etc.
 
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {c_txthalo}{caja halo recorte jumpy}
-                                               y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.81 ...{c_txthalo}{caja halo recorte jumpy} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
 
-
-Underfull \hbox (badness 10000) detected at line 81
+Underfull \hbox (badness 10000) detected at line 73
 [][]
 
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 36.60977fil, direction TLT
-..\small r
-..\small e
-..\small c
-..\small o
-..\small r
-..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 75.81316fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\kern-1.25002 (font)
-...\body e
-...\body x
-...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {c_todo}{todas las capas jumpy}
-                                          y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.82 ...o \fx{c_todo}{todas las capas jumpy} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
-
-
-Underfull \hbox (badness 10000) detected at line 82
-[][]
-
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+0.0)x119.50148, glue set 68.21956fil, direction TLT
-..\small r
-..\small e
-..\small c
-..\small o
-..\small r
-..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 86.47984fil, direction TLT
-...\localpar
-....\localinterlinepenalty=0
-....\localbrokenpenalty=0
-....\localleftbox=null
-....\localrightbox=null
-...\body T
-...\kern-1.25002 (font)
-...\body e
-...\body x
-...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {c_marg}{filo alrededor del tachado}
-                                               y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.83 ...{c_marg}{filo alrededor del tachado} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
-
-
-Underfull \hbox (badness 10000) detected at line 83
-[][]
-
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 7.39063fil, direction TLT
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 1.51271fil, direction TLT
 ..\small t
 ..\small a
 ..\small c
-..\kern-0.26564 (font)
 ..\small h
+..\small a
 ..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 65.3965fil, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 108.89827fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
 ....\localleftbox=null
 ....\localrightbox=null
 ...\body T
-...\kern-1.25002 (font)
 ...\body e
 ...\body x
+...\body t
 ...etc.
 
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> Texto \fx {c_sub}{subrayado calado en la caja}
-                                               y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.84 ...{c_sub}{subrayado calado en la caja} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
 
-
-Underfull \hbox (badness 10000) detected at line 84
+Underfull \hbox (badness 10000) detected at line 74
 [][]
 
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 13.7048fil, direction TLT
+\hbox(32.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 6.88283fil, direction TLT
 ..\small s
 ..\small u
 ..\small b
 ..\discretionary (penalty 50) []
 ..\small r
 ..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 49.93814fil, direction TLT
+.\vbox(32.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set - 0.97488, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
 ....\localleftbox=null
 ....\localrightbox=null
 ...\body T
-...\kern-1.25002 (font)
 ...\body e
 ...\body x
+...\body t
+...etc.
+..\penalty 300
+..\glue(\baselineskip) 7.75002
+..\hbox(10.95+3.29999)x312.9803, glue set 275.61212fil, direction TLT
+...\body y
+...\glue(\spaceskip) 4.76807 plus 2.38403 minus 1.58936
+...\body f
+...\body i
+...\body n
 ...etc.
 
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> ... \fx {c_borde}{borde que recorta fondo y texto}
-                                                   y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.85 ...de}{borde que recorta fondo y texto} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
 
+Underfull \hbox (badness 10000) detected at line 75
+[][]
 
+\hbox(32.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 56.85744fil, direction TLT
+..\small t
+..\small o
+..\discretionary (penalty 50) []
+..\small d
+..\small o
+..etc.
+.\vbox(32.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 0.43535, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+..\penalty 300
+..\glue(\baselineskip) 7.75002
+..\hbox(10.95+3.29999)x312.9803, glue set 275.61212fil, direction TLT
+...\body y
+...\glue(\spaceskip) 4.76807 plus 2.38403 minus 1.58936
+...\body f
+...\body i
+...\body n
+...etc.
+
+[1{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}]
 Underfull \hbox (badness 10000) detected at line 85
 [][]
 
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.75+2.25)x119.50148, glue set 15.30635fil, direction TLT
-..\small b
-..\kern0.26563 (font)
-..\small o
-..\small r
-..\small d
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 10.58742fil, direction TLT
+..\small t
+..\small a
+..\small c
+..\small h
+..\small a
 ..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 22.8547fil, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 29.19612fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
 ....\localleftbox=null
 ....\localrightbox=null
 ...\body T
-...\kern-1.25002 (font)
 ...\body e
 ...\body x
+...\body t
 ...etc.
-
-[\directlua]:1: attempt to index a nil value (global 'fx')
-stack traceback:
-	[\directlua]:1: in main chunk.
-\fx #1#2->\begingroup \directlua {fx.begin("#1")}
-                                                 #2\endgroup 
-<argument> ...fx {c_borde2}{borde con separacion del relleno}
-                                                   y fin.
-\row ...ss }\vbox {\hsize =11cm \noindent \body #2
-                                                  \par }}\vskip 7pt
-l.86 ...2}{borde con separacion del relleno} y fin.}
-                                                  
-The lua interpreter ran into a problem, so the
-remainder of this lua chunk will be ignored.
 
 
 Underfull \hbox (badness 10000) detected at line 86
 [][]
 
-\hbox(10.41666+2.91666)x483.69684, direction TLT
-.\hbox(6.25+1.75)x119.50148, glue set 5.47025fil, direction TLT
-..\small b
-..\kern0.26563 (font)
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 30.50343fil, direction TLT
+..\small r
+..\small e
+..\small c
 ..\small o
 ..\small r
-..\small d
 ..etc.
-.\vbox(10.41666+2.91666)x312.9803, direction TLT
-..\hbox(10.41666+2.91666)x312.9803, glue set 21.10475fil, direction TLT
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 45.8221fil, direction TLT
 ...\localpar
 ....\localinterlinepenalty=0
 ....\localbrokenpenalty=0
 ....\localleftbox=null
 ....\localrightbox=null
 ...\body T
-...\kern-1.25002 (font)
 ...\body e
 ...\body x
+...\body t
 ...etc.
 
-[1])</usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb></u
-sr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/share
-/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb>
-Output written on fx-lab.pdf (2 pages, 44471 bytes).
 
-PDF statistics: 23 PDF objects out of 1000 (max. 8388607)
- 15 compressed objects within 1 object stream
+Underfull \hbox (badness 10000) detected at line 87
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 63.95021fil, direction TLT
+..\small r
+..\small e
+..\small c
+..\small o
+..\small r
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 56.03206fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 88
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set - 2.40721fil, direction TLT
+..\small t
+..\small a
+..\small c
+..\small h
+..\small a
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 30.64632fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 89
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 4.60646fil, direction TLT
+..\small s
+..\small u
+..\small b
+..\discretionary (penalty 50) []
+..\small r
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 13.31721fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 90
+[][]
+
+\hbox(32.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 8.47365fil, direction TLT
+..\small b
+..\small o
+..\small r
+..\small d
+..\small e
+..etc.
+.\vbox(32.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 0.71198, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+..\penalty 300
+..\glue(\baselineskip) 7.75002
+..\hbox(10.95+3.29999)x312.9803, glue set 289.25714fil, direction TLT
+...\body f
+...\body i
+...\body n
+...\body .
+...\penalty 10000
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 91
+[][]
+
+\hbox(32.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set - 6.89842fil, direction TLT
+..\small b
+..\small o
+..\small r
+..\small d
+..\small e
+..etc.
+.\vbox(32.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 0.40872, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+..\penalty 300
+..\glue(\baselineskip) 7.75002
+..\hbox(10.95+3.29999)x312.9803, glue set 289.25714fil, direction TLT
+...\body f
+...\body i
+...\body n
+...\body .
+...\penalty 10000
+...etc.
+
+[1])</usr/share/fonts/truetype/dejavu/DejaVuSans.ttf>
+Output written on fx-lab.pdf (2 pages, 66053 bytes).
+
+PDF statistics: 18 PDF objects out of 1000 (max. 8388607)
+ 10 compressed objects within 1 object stream
  0 named destinations out of 1000 (max. 131072)
  1 words of extra memory for PDF output out of 10000 (max. 100000000)
 
