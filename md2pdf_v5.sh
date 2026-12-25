@@ -3358,6 +3358,7 @@ local function make_ocr_font(text)
     name = "md-ocr-virtual-" .. ocr_counter,
     parameters = {},
     properties = {},
+    tounicode = 1,
     characters = characters,
     type = "virtual",
     fonts = {{ id = current }},
