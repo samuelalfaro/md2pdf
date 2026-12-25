@@ -20,8 +20,10 @@ luatexbase.add_to_callback("define_font", function(name, size)
     end
   end
   local space = chars[32].width
+  -- Nombre PostScript sin barras ni puntos: la ruta completa rompería el diccionario de fuente PDF.
+  local psname = (path:match("([^/\\]+)%.%w+$") or "TTF"):gsub("[^%w%-]", "")
   return {
-    name = path, fullname = path, filename = path, format = "truetype", type = "real",
+    name = psname, fullname = psname, psname = psname, fontname = psname, filename = path, format = "truetype", type = "real",
     embedding = "subset", tounicode = 1, size = size, designsize = size, encodingbytes = 2,
     characters = chars, units_per_em = ttf.units,
     parameters = { slant = 0, space = space, space_stretch = space // 2, space_shrink = space // 3,
