@@ -7,7 +7,8 @@
 -- Estilo (fx.define): todas las medidas admiten número (pt) o cadena con unidad ("1.5pt", "0.3mm"):
 --   box       = { radius, border_w, border_color, fill, pad_x, pad_y | pad_top, pad_bottom }
 --   underline = { offset, w, color }            offset: distancia de la línea a la línea base
---   halo      = { offset, color }               offset: distancia a la envolvente del glifo
+--   halo      = { offset, color, crown = { w, color } }   offset: distancia a la envolvente del glifo;
+--                                                         crown: anillo exterior de ancho w (doble trazo)
 --   strike    = { w, color, pos }               pos: fracción de la altura de x (0.5 = centro)
 -- Colores: "g" (gris) o "r g b" con valores 0-1. Un campo ausente desactiva el efecto.
 --
@@ -62,6 +63,12 @@ function fx.define(name, spec)
   if spec.halo then
     local h = spec.halo
     s.halo = { offset = len(h.offset, tex.sp("1pt")), color = color(h.color or "1", true) }
+    if h.crown then
+      -- corona: segundo anillo de ancho w por fuera del halo (doble trazo, el exterior se pinta antes)
+      s.halo.crown = { w = len(h.crown.w, tex.sp("0.6pt")), color = color(h.crown.color or "0", true) }
+      s.halo.reach = s.halo.offset + s.halo.crown.w
+    end
+    s.halo.reach = s.halo.reach or s.halo.offset
   end
   if spec.strike then
     local t = spec.strike
@@ -286,7 +293,7 @@ local function apply(box, seg)
   local pad_t = st.box and st.box.pad_top or 0
   local pad_b = st.box and st.box.pad_bottom or 0
   local g = { w = w, h = h, d = d, pad_x = pad_x, pad_t = pad_t, pad_b = pad_b, st = st, xh = xheight(first, last),
-              margin = tex.sp("12pt") + (st.halo and st.halo.offset or 0) + math.abs(pad_x) + math.abs(pad_t) + math.abs(pad_b) }
+              margin = tex.sp("12pt") + (st.halo and st.halo.reach or 0) + math.abs(pad_x) + math.abs(pad_t) + math.abs(pad_b) }
 
   -- recortadores y capas que recortan
   local cutters = {}
@@ -331,7 +338,7 @@ local function apply(box, seg)
     local spans = { { 0, w / SP_BP } }
     if u.skip then
       -- el halo y el subrayado se reparten el espacio: la línea se interrumpe donde el halo la tocaría
-      local r = ((st.halo and st.halo.offset or 0) + u.skip_margin) / SP_BP
+      local r = ((st.halo and st.halo.reach or 0) + u.skip_margin) / SP_BP
       local gaps = skip_intervals(box, first, last, yb - u.w / 2 / SP_BP, yb + u.w / 2 / SP_BP, r)
       local local_x = 0
       spans = {}
@@ -354,7 +361,11 @@ local function apply(box, seg)
   if st.halo then
     local paths = halo_paths(box, first, last)
     if paths ~= "" then
-      put(pre, "halo", 0, string.format("%s %s w 1 J 1 j\n%s\nS", st.halo.color, bp(2 * st.halo.offset), paths))
+      local body = string.format("%s %s w 1 J 1 j\n%s\nS", st.halo.color, bp(2 * st.halo.offset), paths)
+      if st.halo.crown then
+        body = string.format("%s %s w 1 J 1 j\n%s\nS\n", st.halo.crown.color, bp(2 * st.halo.reach), paths) .. body
+      end
+      put(pre, "halo", 0, body)
     end
   end
   do
