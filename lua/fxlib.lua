@@ -136,6 +136,8 @@ local ttf_cache = {}
 local function ttf_for(f)
   local file = f.filename
   if not file then return nil end
+  -- con Renderer=HarfBuzz luaotfload antepone "harfloaded:" a la ruta del fichero
+  file = file:gsub("^harfloaded:", "")
   local t = ttf_cache[file]
   if t == nil then
     local ok, res = pcall(ttfglyph.open, file)
@@ -144,6 +146,13 @@ local function ttf_for(f)
     ttf_cache[file] = t
   end
   return t or nil
+end
+
+-- Índice de glifo: luaotfload lo guarda en characters[c].index; si falta (o es un carácter sin entrada),
+-- se busca el carácter en la tabla cmap de la fuente.
+local function glyph_id(ttf, f, n)
+  local c = f.characters[n.char]
+  return c and c.index or ttf:gid(n.char) or n.char
 end
 
 local SP_BP = 65781.76
@@ -155,8 +164,7 @@ local function collect(head, gs, gsign, gorder, x0, y0, emit)
       local ttf = f and ttf_for(f)
       if ttf then
         local x = x0 + node.dimensions(gs, gsign, gorder, head, n)
-        local c = f.characters[n.char]
-        local gid = c and c.index or n.char
+        local gid = glyph_id(ttf, f, n)
         local s = f.size / SP_BP / ttf.units
         emit(ttf, gid, s, (x + (n.xoffset or 0)) / SP_BP, (y0 + (n.yoffset or 0)) / SP_BP,
              1 + (n.expansion_factor or 0) / 1000)
@@ -274,8 +282,7 @@ local function shape_pass(head)
       local f = sid and sid > 0 and styles[sid].shape and font.getfont(n.font)
       local ttf = f and ttf_for(f)
       if ttf then
-        local c = f.characters[n.char]
-        local form = glyph_form(ttf, f, c and c.index or n.char, n)
+        local form = glyph_form(ttf, f, glyph_id(ttf, f, n), n)
         local r
         if form then
           r = tex.useboxresource(form.idx, form.w, form.h, form.d)

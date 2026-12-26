@@ -618,6 +618,7 @@ generate_header() {
 \usepackage{fvextra}
 \usepackage{needspace}
 \usepackage{booktabs} % Reglas para tabular y longtable
+\usepackage{array} % Columnas p{} con >{}: pandoc solo lo carga con longtable, no con tabular
 \usepackage{calc} % Expresiones de anchura de columnas generadas por Pandoc
 \usepackage{enumitem}
 % Seis niveles de itemize, incluidos los bloques de etiquetado PDF.
