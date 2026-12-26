@@ -212,6 +212,9 @@ MD_LINK_UNDERLINE_THICKNESS="${MD_LINK_UNDERLINE_THICKNESS:-0.28pt}"
 MD_LINK_UNDERLINE_COLOR="${MD_LINK_UNDERLINE_COLOR:-0}"            # gris "g" o "r g b" (0-1)
 MD_LINK_HALO_OFFSET="${MD_LINK_HALO_OFFSET:-0.9pt}"                # distancia del halo a la envolvente del glifo; 0pt = sin halo
 MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-1}"                      # color del papel (blanco); "0.95 0.65 0.90" para depurar
+MD_LINK_UNDERLINE_SKIP="${MD_LINK_UNDERLINE_SKIP:-1}"              # 1 = el subrayado se interrumpe donde toca el halo (salto de tinta)
+MD_LINK_HALO_CROWN_WIDTH="${MD_LINK_HALO_CROWN_WIDTH:-0pt}"        # ancho del anillo exterior del halo (corona); 0pt = sin corona
+MD_LINK_HALO_CROWN_COLOR="${MD_LINK_HALO_CROWN_COLOR:-0}"          # color de la corona
 MD_INLINE_CODE_BORDER_GRAY="${MD_INLINE_CODE_BORDER_GRAY:-0.72}"
 for md_gray_var in MD_H1_GRAY MD_H2_GRAY MD_H3_GRAY MD_H4_GRAY MD_H5_GRAY MD_H6_GRAY; do
   md_gray_value="${!md_gray_var}"
@@ -473,7 +476,7 @@ trap cleanup EXIT
 # Código Lua (filtro de pandoc y librería fx) en ficheros aparte, junto al script.
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 LUA_DIR="${MD2PDF_LUA_DIR:-$(dirname "$SCRIPT_PATH")/lua}"
-[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/fxlib.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, fxlib.lua)"
+[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, fxlib.lua, ttfglyph.lua)"
 
 MD="$TMPDIR/${BASE}.md"
 PREAMBLE="$TMPDIR/preamble-md2pdf.tex"
@@ -1108,6 +1111,7 @@ generate_header() {
 \def\MDInlineEnd{\endgroup}
 \DeclareRobustCommand{\MDInlineWord}[1]{\hbox{\kern$MD_INLINE_CODE_PAD_X\strut\ttfamily #1\kern$MD_INLINE_CODE_PAD_X}}
 \begin{luacode*}
+ttfglyph = dofile("$LUA_DIR/ttfglyph.lua")
 fx = dofile("$LUA_DIR/fxlib.lua")
 
 
@@ -1115,10 +1119,12 @@ fx = dofile("$LUA_DIR/fxlib.lua")
 local function pt(d) return tex.sp(d) / 65536 end
 do
   local halo_offset = pt("$MD_LINK_HALO_OFFSET")
+  local crown_w = pt("$MD_LINK_HALO_CROWN_WIDTH")
   fx.define("link", {
     underline = { offset = pt("$MD_LINK_UNDERLINE_OFFSET"), w = pt("$MD_LINK_UNDERLINE_THICKNESS"),
-                  color = "$MD_LINK_UNDERLINE_COLOR" },
-    halo = halo_offset > 0 and { offset = halo_offset, color = "$MD_LINK_HALO_COLOR" } or nil,
+                  color = "$MD_LINK_UNDERLINE_COLOR", skip = $([[ "$MD_LINK_UNDERLINE_SKIP" == 1 ]] && echo true || echo false) },
+    halo = halo_offset > 0 and { offset = halo_offset, color = "$MD_LINK_HALO_COLOR",
+      crown = crown_w > 0 and { w = crown_w, color = "$MD_LINK_HALO_CROWN_COLOR" } or nil } or nil,
   })
   -- Contorno del codigo en linea: antes se contraia 1 pt por los lados y por arriba y 2 pt por abajo.
   fx.define("code", { box = {

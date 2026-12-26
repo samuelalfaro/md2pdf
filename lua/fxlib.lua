@@ -1,13 +1,14 @@
--- fxlib.lua: efectos de texto para LuaTeX (laboratorio). Sin dependencias de md2pdf.
+-- fxlib.lua: efectos de texto para LuaTeX (laboratorio). Requiere el módulo global ttfglyph (lab/glyph).
 --
 -- Orden de pintado de cada segmento (una línea de una pasada de texto con el mismo efecto):
---   1 fondo de la caja      2 línea de subrayado     3 halo (texto con trazo)
+--   1 fondo de la caja      2 línea de subrayado     3 halo (contornos de los glifos con trazo)
 --   4 texto normal          5 tachado                6 borde de la caja
 --
 -- Estilo (fx.define): todas las medidas admiten número (pt) o cadena con unidad ("1.5pt", "0.3mm"):
 --   box       = { radius, border_w, border_color, fill, pad_x, pad_y | pad_top, pad_bottom }
 --   underline = { offset, w, color }            offset: distancia de la línea a la línea base
---   halo      = { offset, color }               offset: distancia a la envolvente del glifo
+--   halo      = { offset, color, crown = { w, color } }   offset: distancia a la envolvente del glifo;
+--                                                         crown: anillo exterior de ancho w (doble trazo)
 --   strike    = { w, color, pos }               pos: fracción de la altura de x (0.5 = centro)
 -- Colores: "g" (gris) o "r g b" con valores 0-1. Un campo ausente desactiva el efecto.
 --
@@ -15,10 +16,12 @@
 --   cut = { "box", "underline", "halo", "text", "strike" }   capas inferiores a recortar
 --   cut_margin = n                                            holgura extra alrededor de la parte
 --   color = false                                             la parte no pinta, solo recorta
+-- Subrayado con salto de tinta: underline = { skip = true, skip_margin = n } deja sin línea los tramos
+--   a menos de halo.offset + skip_margin de algún glifo (geometría, sin clips; vale sobre cualquier fondo).
 -- Solo colores sólidos y clips: sin transparencia (válido también en PDF/A-1). El halo no recorta.
 -- Una parte solo puede recortar capas que se pintan antes que ella (orden de arriba).
 
-fx = {}
+local fx = {}
 
 local H, V = node.id("hlist"), node.id("vlist")
 local G, R = node.id("glyph"), node.id("rule")
@@ -55,11 +58,17 @@ function fx.define(name, spec)
   if spec.underline then
     local u = spec.underline
     s.underline = { offset = len(u.offset, tex.sp("1.2pt")), w = len(u.w, tex.sp("0.4pt")), color = color(u.color == nil and "0" or u.color or nil, true),
-                    cut = u.cut, cut_margin = len(u.cut_margin, 0) }
+                    cut = u.cut, cut_margin = len(u.cut_margin, 0), skip = u.skip, skip_margin = len(u.skip_margin, 0) }
   end
   if spec.halo then
     local h = spec.halo
     s.halo = { offset = len(h.offset, tex.sp("1pt")), color = color(h.color or "1", true) }
+    if h.crown then
+      -- corona: segundo anillo de ancho w por fuera del halo (doble trazo, el exterior se pinta antes)
+      s.halo.crown = { w = len(h.crown.w, tex.sp("0.6pt")), color = color(h.crown.color or "0", true) }
+      s.halo.reach = s.halo.offset + s.halo.crown.w
+    end
+    s.halo.reach = s.halo.reach or s.halo.offset
   end
   if spec.strike then
     local t = spec.strike
@@ -117,40 +126,110 @@ local function lit(data)
   local l = node.new("whatsit", "pdf_literal"); l.mode = 0; l.data = data; return l
 end
 
--- Mueve los nodos reales a un formulario y lo coloca dos veces: trazo (halo) y relleno.
--- El relleno (texto normal) queda en el lugar del tramo; la caja de anchura cero con el halo se
--- devuelve suelta, para que apply() decida dónde va. Devuelve nil, nil si el tramo no se puede mover.
-local function halo_pair(box, first, last, st, margin)
-  local lit_sub = node.subtype("pdf_literal")
-  local n = first
+-- Contornos del halo. El texto no se copia ni se mueve: cada glifo del tramo se dibuja como
+-- trazado (sin texto PDF, así no hay nada que duplicar al copiar). La posición de cada glifo sale
+-- de node.dimensions sobre la propia caja, que ya incluye el glue estirado, los kerns y la
+-- expansión de fuente. Requiere ttfglyph (global) y fuentes TrueType con glifos cuadráticos.
+local ttf_cache = {}
+local function ttf_for(f)
+  local file = f.filename
+  if not file then return nil end
+  local t = ttf_cache[file]
+  if t == nil then
+    local ok, res = pcall(ttfglyph.open, file)
+    if not ok then texio.write_nl("log", "fx: sin contornos para " .. file .. ": " .. tostring(res)) end
+    t = ok and res or false
+    ttf_cache[file] = t
+  end
+  return t or nil
+end
+
+local SP_BP = 65781.76
+local function collect(head, gs, gsign, gorder, x0, y0, emit)
+  local n = head
   while n do
-    if n.id == W and n.subtype ~= lit_sub then return nil end
-    if n == last then break end
+    if n.id == G then
+      local f = font.getfont(n.font)
+      local ttf = f and ttf_for(f)
+      if ttf then
+        local x = x0 + node.dimensions(gs, gsign, gorder, head, n)
+        local c = f.characters[n.char]
+        local gid = c and c.index or n.char
+        local s = f.size / SP_BP / ttf.units
+        emit(ttf, gid, s, (x + (n.xoffset or 0)) / SP_BP, (y0 + (n.yoffset or 0)) / SP_BP,
+             1 + (n.expansion_factor or 0) / 1000)
+      end
+    elseif n.id == H and n.list then
+      local x = x0 + node.dimensions(gs, gsign, gorder, head, n)
+      collect(n.list, n.glue_set, n.glue_sign, n.glue_order, x, y0 - n.shift, emit)
+    elseif n.id == D and n.replace then
+      local x = x0 + node.dimensions(gs, gsign, gorder, head, n)
+      collect(n.replace, 0, 0, 0, x, y0, emit)
+    end
     n = n.next
   end
-  local reg = tex.count["FxBoxNum"]
-  local prev, nxt = first.prev, last.next
-  last.next = nil; first.prev = nil
-  local seg = node.new("hlist")
-  seg.head = first
-  seg.width = node.dimensions(box.glue_set, box.glue_sign, box.glue_order, first, nil)
-  seg.height, seg.depth = box.height, box.depth
-  seg.glue_set, seg.glue_sign, seg.glue_order = box.glue_set, box.glue_sign, box.glue_order
-  tex.setbox("global", reg, seg)
-  local idx = tex.saveboxresource(reg, "", "", true, nil, margin)
-  tex.setbox("global", reg, nil)
-  local on  = lit(string.format("/Span <</ActualText <FEFF>>> BDC %s %s w 1 J 1 j 1 Tr", st.halo.color, bp(2 * st.halo.offset)))
-  local off = lit("0 Tr EMC")
-  local use1 = tex.useboxresource(idx)
-  on.next = use1; use1.prev = on; use1.next = off; off.prev = use1
-  local halo = node.new("hlist")
-  halo.head = on
-  halo.width, halo.height, halo.depth = 0, 0, 0
-  local solid = tex.useboxresource(idx)
-  solid.prev = prev; solid.next = nxt
-  if prev then prev.next = solid else box.head = solid end
-  if nxt then nxt.prev = solid end
-  return halo, solid
+end
+
+-- Recorre el tramo [first, last] llamando a emit(ttf, gid, escala, x_bp, y_bp, sx) por cada glifo.
+local function walk(box, first, last, emit)
+  local stop = last.next
+  -- se recorre solo el tramo: se corta la lista temporalmente
+  last.next = nil
+  collect(first, box.glue_set, box.glue_sign, box.glue_order, 0, 0, emit)
+  last.next = stop
+end
+
+local function halo_paths(box, first, last)
+  local out = {}
+  walk(box, first, last, function(ttf, gid, s, x, y, sx) out[#out + 1] = ttf:path(gid, s, x, y, sx) end)
+  return table.concat(out, "\n")
+end
+
+-- Subrayado con salto de tinta: intervalos x (bp) de la línea que quedan a menos de r de algún
+-- glifo. La línea ocupa y en [y0, y1]. Para un punto de tinta a distancia vertical dy de la franja,
+-- la línea queda tapada en x +- sqrt(r^2 - dy^2); en un segmento recto basta con muestrear.
+local function skip_intervals(box, first, last, y0, y1, r)
+  local iv = {}
+  local function seg(ax, ay, bx, by)
+    -- recorta el segmento al rango vertical [y0 - r, y1 + r]
+    local lo, hi = y0 - r, y1 + r
+    local t0, t1 = 0, 1
+    local dy = by - ay
+    if dy == 0 then
+      if ay < lo or ay > hi then return end
+    else
+      local ta, tb = (lo - ay) / dy, (hi - ay) / dy
+      if ta > tb then ta, tb = tb, ta end
+      t0, t1 = math.max(t0, ta), math.min(t1, tb)
+      if t0 > t1 then return end
+    end
+    local N = 4
+    local mn, mx = math.huge, -math.huge
+    for i = 0, N do
+      local t = t0 + (t1 - t0) * i / N
+      local px, py = ax + (bx - ax) * t, ay + dy * t
+      local d = 0
+      if py < y0 then d = y0 - py elseif py > y1 then d = py - y1 end
+      local hw = math.sqrt(math.max(0, r * r - d * d))
+      if px - hw < mn then mn = px - hw end
+      if px + hw > mx then mx = px + hw end
+    end
+    iv[#iv + 1] = { mn, mx }
+  end
+  walk(box, first, last, function(ttf, gid, s, x, y, sx)
+    for _, poly in ipairs(ttf:polylines(gid, s, x, y, sx)) do
+      local n = #poly
+      for i = 1, n - 3, 2 do seg(poly[i], poly[i + 1], poly[i + 2], poly[i + 3]) end
+      seg(poly[n - 1], poly[n], poly[1], poly[2])
+    end
+  end)
+  table.sort(iv, function(a, b) return a[1] < b[1] end)
+  local merged = {}
+  for _, v in ipairs(iv) do
+    local m = merged[#merged]
+    if m and v[1] <= m[2] then if v[2] > m[2] then m[2] = v[2] end else merged[#merged + 1] = { v[1], v[2] } end
+  end
+  return merged
 end
 
 local function xheight(first, last)
@@ -214,7 +293,7 @@ local function apply(box, seg)
   local pad_t = st.box and st.box.pad_top or 0
   local pad_b = st.box and st.box.pad_bottom or 0
   local g = { w = w, h = h, d = d, pad_x = pad_x, pad_t = pad_t, pad_b = pad_b, st = st, xh = xheight(first, last),
-              margin = tex.sp("12pt") + (st.halo and st.halo.offset or 0) + math.abs(pad_x) + math.abs(pad_t) + math.abs(pad_b) }
+              margin = tex.sp("12pt") + (st.halo and st.halo.reach or 0) + math.abs(pad_x) + math.abs(pad_t) + math.abs(pad_b) }
 
   -- recortadores y capas que recortan
   local cutters = {}
@@ -247,10 +326,6 @@ local function apply(box, seg)
     return lit("q " .. clip), lit("Q")
   end
 
-  local halo_node, solid
-  if st.halo then
-    halo_node, solid = halo_pair(box, first, last, st, st.halo.offset + tex.sp("2pt"))
-  end
   local function put(list, layer, ox, body) lit_layer(list, layer, ox, body) end
 
   if st.box and st.box.fill then
@@ -258,17 +333,40 @@ local function apply(box, seg)
       rrect(-pad_x, -d - pad_b, w + pad_x, h + pad_t, st.box.radius)))
   end
   if st.underline and st.underline.color then
-    put(pre, "underline", 0, string.format("%s %s w 0 %s m %s %s l S", st.underline.color,
-      bp(st.underline.w), bp(-st.underline.offset), bp(w), bp(-st.underline.offset)))
+    local u = st.underline
+    local yb = -u.offset / SP_BP
+    local spans = { { 0, w / SP_BP } }
+    if u.skip then
+      -- el halo y el subrayado se reparten el espacio: la línea se interrumpe donde el halo la tocaría
+      local r = ((st.halo and st.halo.reach or 0) + u.skip_margin) / SP_BP
+      local gaps = skip_intervals(box, first, last, yb - u.w / 2 / SP_BP, yb + u.w / 2 / SP_BP, r)
+      local local_x = 0
+      spans = {}
+      for _, gp in ipairs(gaps) do
+        if gp[1] > local_x then spans[#spans + 1] = { local_x, math.min(gp[1], w / SP_BP) } end
+        if gp[2] > local_x then local_x = gp[2] end
+      end
+      if local_x < w / SP_BP then spans[#spans + 1] = { local_x, w / SP_BP } end
+    end
+    local parts = {}
+    for _, sp in ipairs(spans) do
+      if sp[2] - sp[1] > (u.skip and 3 * u.w / SP_BP or 0) then parts[#parts + 1] = string.format("%.4f %.4f m %.4f %.4f l", sp[1], yb, sp[2], yb) end
+    end
+    if #parts > 0 then
+      put(pre, "underline", 0, string.format("%s %s w 0 J %s S", u.color, bp(u.w), table.concat(parts, " ")))
+    end
   end
 
   local text_first, text_last = first, last
-  if halo_node then
-    text_first, text_last = solid, solid
-    local q, Q = wrap_nodes("halo")
-    if q then pre[#pre + 1] = q end
-    pre[#pre + 1] = halo_node
-    if Q then pre[#pre + 1] = Q end
+  if st.halo then
+    local paths = halo_paths(box, first, last)
+    if paths ~= "" then
+      local body = string.format("%s %s w 1 J 1 j\n%s\nS", st.halo.color, bp(2 * st.halo.offset), paths)
+      if st.halo.crown then
+        body = string.format("%s %s w 1 J 1 j\n%s\nS\n", st.halo.crown.color, bp(2 * st.halo.reach), paths) .. body
+      end
+      put(pre, "halo", 0, body)
+    end
   end
   do
     -- q y Q deben quedar en la misma posición horizontal: LuaTeX coloca el origen del literal con
@@ -337,4 +435,5 @@ luatexbase.add_to_callback("pre_output_filter", function(head)
   end
   return head
 end, "fxlib")
+
 return fx
