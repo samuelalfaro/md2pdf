@@ -212,6 +212,7 @@ MD_LINK_UNDERLINE_THICKNESS="${MD_LINK_UNDERLINE_THICKNESS:-0.28pt}"
 MD_LINK_UNDERLINE_COLOR="${MD_LINK_UNDERLINE_COLOR:-0}"            # gris "g" o "r g b" (0-1)
 MD_LINK_HALO_OFFSET="${MD_LINK_HALO_OFFSET:-0.9pt}"                # distancia del halo a la envolvente del glifo; 0pt = sin halo
 MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-1}"                      # color del papel (blanco); "0.95 0.65 0.90" para depurar
+MD_CODE_SHAPE="${MD_CODE_SHAPE:-0}"                                # 1 = los bloques de código se dibujan como formas (sin texto PDF; no se pueden copiar)
 MD_LINK_UNDERLINE_SKIP="${MD_LINK_UNDERLINE_SKIP:-1}"              # 1 = el subrayado se interrumpe donde toca el halo (salto de tinta)
 MD_LINK_HALO_CROWN_WIDTH="${MD_LINK_HALO_CROWN_WIDTH:-0pt}"        # ancho del anillo exterior del halo (corona); 0pt = sin corona
 MD_LINK_HALO_CROWN_COLOR="${MD_LINK_HALO_CROWN_COLOR:-0}"          # color de la corona
@@ -1044,10 +1045,13 @@ generate_header() {
 
 \newcommand{\MDCodeFontSize}{$MD_CODE_FONT_SIZE}
 \newcommand{\MDCodeLineHeight}{$MD_CODE_LINE_HEIGHT}
+% Con MD_CODE_SHAPE=1 los glifos del bloque se dibujan como contornos (fx "codeshape").
+\newcommand{\MDCodeShape}{\ifnum$MD_CODE_SHAPE=1 \directlua{fx.begin("codeshape")}\fi}
 \newcommand{\MDCodeBlockSetup}{%
   \ttfamily
   \ifdefined\setstretch\setstretch{1}\fi
   \fontsize{\MDCodeFontSize}{\MDCodeLineHeight}\selectfont
+  \MDCodeShape
 }
 
 \\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines=true,commandchars=\\\\\\{\\},formatcom=\\MDCodeBlockSetup}
@@ -1063,6 +1067,7 @@ generate_header() {
   \ttfamily
   \ifdefined\setstretch\setstretch{1}\fi
   \fontsize{$MD_GRID_FONT_SIZE}{\MDGridCellHeight}\selectfont
+  \MDCodeShape
 }
 
 \DefineVerbatimEnvironment{MDTerminalBlock}{Verbatim}{%
@@ -1127,6 +1132,7 @@ do
       crown = crown_w > 0 and { w = crown_w, color = "$MD_LINK_HALO_CROWN_COLOR" } or nil } or nil,
   })
   -- Contorno del codigo en linea: antes se contraia 1 pt por los lados y por arriba y 2 pt por abajo.
+  fx.define("codeshape", { shape = true })
   fx.define("code", { box = {
     radius = pt("$MD_INLINE_CODE_RADIUS"), border_w = 0.4, border_color = "$MD_INLINE_CODE_BORDER_GRAY",
     pad_x = -1,

@@ -1,7 +1,7 @@
 -- Uso: texlua test-ttf.lua fuente.ttf salida.pdf ["texto"]
 -- Dibuja el texto como relleno de los contornos de la fuente (sin texto PDF) y, debajo,
 -- el mismo texto como trazo de 4 pt (el halo) y, abajo, un calado con clip par-impar.
-local ttfglyph = dofile((arg[0]:match("^(.*)/[^/]*$") or ".") .. "/ttfglyph.lua")
+local ttfglyph = dofile((arg[0]:match("^(.*)/[^/]*$") or ".") .. "/../../lua/ttfglyph.lua")
 assert(arg[1] and arg[2], "uso: texlua test-ttf.lua fuente.ttf salida.pdf [texto]")
 local font = ttfglyph.open(arg[1])
 local text = arg[3] or "gAé@8&Q Áñ"

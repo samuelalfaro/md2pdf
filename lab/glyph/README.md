@@ -15,7 +15,7 @@ Alternativa si no funciona: leer la tabla `glyf` de los TTF directamente en Lua.
 
 ## Contornos directos de TTF (ttfglyph.lua)
 
-`ttfglyph.lua` lee la tabla `glyf` de un TTF en Lua puro (sin dependencias) y devuelve el contorno
+`lua/ttfglyph.lua` (en la raíz del repositorio) lee la tabla `glyf` de un TTF en Lua puro (sin dependencias) y devuelve el contorno
 de un glifo como operadores de trazado PDF (`m l c h`). No necesita MetaPost ni TFM.
 
     texlua test-ttf.lua RUTA/FiraSans-Medium.ttf salida.pdf ["texto"]

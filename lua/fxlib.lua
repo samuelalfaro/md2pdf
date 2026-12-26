@@ -9,6 +9,7 @@
 --   underline = { offset, w, color }            offset: distancia de la línea a la línea base
 --   halo      = { offset, color, crown = { w, color } }   offset: distancia a la envolvente del glifo;
 --                                                         crown: anillo exterior de ancho w (doble trazo)
+--   shape     = true                          el texto del tramo se dibuja como forma (sin texto PDF)
 --   strike    = { w, color, pos }               pos: fracción de la altura de x (0.5 = centro)
 -- Colores: "g" (gris) o "r g b" con valores 0-1. Un campo ausente desactiva el efecto.
 --
@@ -75,6 +76,7 @@ function fx.define(name, spec)
     s.strike = { w = len(t.w, tex.sp("0.4pt")), color = color(t.color == nil and "0" or t.color or nil, true), pos = t.pos or 0.5,
                 cut = t.cut, cut_margin = len(t.cut_margin, 0) }
   end
+  s.shape = spec.shape and true or nil
   styles[#styles + 1] = s
   styles[name] = #styles
 end
@@ -230,6 +232,37 @@ local function skip_intervals(box, first, last, y0, y1, r)
     if m and v[1] <= m[2] then if v[2] > m[2] then m[2] = v[2] end else merged[#merged + 1] = { v[1], v[2] } end
   end
   return merged
+end
+
+-- Texto como forma: cada glifo cuyo estilo tiene shape = true se sustituye por un literal con su contorno
+-- relleno (con el color de texto activo) y un kern de su mismo ancho. Sin texto PDF no hay nada que
+-- copiar ni duplicar. Es una operación local al glifo, así que se hace en una pasada sobre toda la
+-- página, a cualquier profundidad. Los glifos de fuentes sin contornos TrueType se dejan como texto.
+local function shape_pass(head)
+  local n = head
+  while n do
+    local nxt = n.next
+    if n.id == G then
+      local sid = node.has_attribute(n, attr_style)
+      local f = sid and sid > 0 and styles[sid].shape and font.getfont(n.font)
+      local ttf = f and ttf_for(f)
+      if ttf then
+        local c = f.characters[n.char]
+        local gid = c and c.index or n.char
+        local path = ttf:path(gid, f.size / SP_BP / ttf.units, (n.xoffset or 0) / SP_BP, (n.yoffset or 0) / SP_BP,
+                              1 + (n.expansion_factor or 0) / 1000)
+        local k = node.new("kern"); k.kern = n.width
+        if path ~= "" then head = node.insert_before(head, n, lit(path .. "\nf")) end
+        head = node.insert_before(head, n, k)
+        head = node.remove(head, n)
+        node.free(n)
+      end
+    elseif (n.id == H or n.id == V) and n.list then
+      n.list = shape_pass(n.list)
+    end
+    n = nxt
+  end
+  return head
 end
 
 local function xheight(first, last)
@@ -424,7 +457,9 @@ local function visit(box)
     for i = #segs, 1, -1 do apply(box, segs[i]) end
   end
   for child in node.traverse(box.head) do
-    local atomic = child.id == H and (node.has_attribute(child, attr_run) or 0) > 0
+    -- una caja con efecto dentro de una línea es un elemento más de su segmento; dentro de una caja
+    -- vertical (líneas de un bloque de código) es una línea que se recorre por su cuenta
+    local atomic = box.id == H and child.id == H and (node.has_attribute(child, attr_run) or 0) > 0
     if (child.id == H or child.id == V) and not atomic then visit(child) end
   end
 end
@@ -433,7 +468,7 @@ luatexbase.add_to_callback("pre_output_filter", function(head)
   for n in node.traverse(head) do
     if n.id == H or n.id == V then visit(n) end
   end
-  return head
+  return shape_pass(head)
 end, "fxlib")
 
 return fx

@@ -1,4 +1,4 @@
-This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  26 DEC 2026 07:41
+This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  26 DEC 2026 08:10
 **fx-lab.tex
 (./fx-lab.tex (/usr/share/texlive/texmf-dist/tex/latex/base/ltluatex.tex
 File: ltluatex.tex 2023/08/03 v1.2c LuaTeX support for plain TeX (core) 
@@ -19,7 +19,7 @@ File: ltluatex.tex 2023/08/03 v1.2c LuaTeX support for plain TeX (core)
 \FxBoxNum=\count283
 Inserting `ttffont' in `define_font'.
 Inserting `fxlib' in `pre_output_filter'.
-Underfull \hbox (badness 10000) detected at line 71
+Underfull \hbox (badness 10000) detected at line 73
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -44,7 +44,7 @@ Underfull \hbox (badness 10000) detected at line 71
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 72
+Underfull \hbox (badness 10000) detected at line 74
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -69,7 +69,7 @@ Underfull \hbox (badness 10000) detected at line 72
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 73
+Underfull \hbox (badness 10000) detected at line 75
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -94,7 +94,7 @@ Underfull \hbox (badness 10000) detected at line 73
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 74
+Underfull \hbox (badness 10000) detected at line 76
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -119,7 +119,7 @@ Underfull \hbox (badness 10000) detected at line 74
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 75
+Underfull \hbox (badness 10000) detected at line 77
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -144,7 +144,7 @@ Underfull \hbox (badness 10000) detected at line 75
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 76
+Underfull \hbox (badness 10000) detected at line 78
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -169,7 +169,7 @@ Underfull \hbox (badness 10000) detected at line 76
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 77
+Underfull \hbox (badness 10000) detected at line 79
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -194,7 +194,7 @@ Underfull \hbox (badness 10000) detected at line 77
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 78
+Underfull \hbox (badness 10000) detected at line 80
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -219,7 +219,7 @@ Underfull \hbox (badness 10000) detected at line 78
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 79
+Underfull \hbox (badness 10000) detected at line 81
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -244,7 +244,7 @@ Underfull \hbox (badness 10000) detected at line 79
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 80
+Underfull \hbox (badness 10000) detected at line 82
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -269,7 +269,7 @@ Underfull \hbox (badness 10000) detected at line 80
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 81
+Underfull \hbox (badness 10000) detected at line 83
 [][]
 
 \hbox(32.95+3.29999)x483.69684, direction TLT
@@ -303,7 +303,7 @@ Underfull \hbox (badness 10000) detected at line 81
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 82
+Underfull \hbox (badness 10000) detected at line 84
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -328,7 +328,7 @@ Underfull \hbox (badness 10000) detected at line 82
 ...etc.
 
 [1{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}]
-Underfull \hbox (badness 10000) detected at line 92
+Underfull \hbox (badness 10000) detected at line 94
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -353,7 +353,7 @@ Underfull \hbox (badness 10000) detected at line 92
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 93
+Underfull \hbox (badness 10000) detected at line 95
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -378,7 +378,7 @@ Underfull \hbox (badness 10000) detected at line 93
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 94
+Underfull \hbox (badness 10000) detected at line 96
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -403,7 +403,7 @@ Underfull \hbox (badness 10000) detected at line 94
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 95
+Underfull \hbox (badness 10000) detected at line 97
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -428,7 +428,7 @@ Underfull \hbox (badness 10000) detected at line 95
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 96
+Underfull \hbox (badness 10000) detected at line 98
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -453,7 +453,7 @@ Underfull \hbox (badness 10000) detected at line 96
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 97
+Underfull \hbox (badness 10000) detected at line 99
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -478,7 +478,7 @@ Underfull \hbox (badness 10000) detected at line 97
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 98
+Underfull \hbox (badness 10000) detected at line 100
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -503,7 +503,7 @@ Underfull \hbox (badness 10000) detected at line 98
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 99
+Underfull \hbox (badness 10000) detected at line 101
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -528,7 +528,7 @@ Underfull \hbox (badness 10000) detected at line 99
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 100
+Underfull \hbox (badness 10000) detected at line 102
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -553,7 +553,7 @@ Underfull \hbox (badness 10000) detected at line 100
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 101
+Underfull \hbox (badness 10000) detected at line 103
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -578,7 +578,7 @@ Underfull \hbox (badness 10000) detected at line 101
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 102
+Underfull \hbox (badness 10000) detected at line 104
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -603,7 +603,7 @@ Underfull \hbox (badness 10000) detected at line 102
 ...etc.
 
 
-Underfull \hbox (badness 10000) detected at line 103
+Underfull \hbox (badness 10000) detected at line 105
 [][]
 
 \hbox(10.95+3.29999)x483.69684, direction TLT
@@ -627,8 +627,58 @@ Underfull \hbox (badness 10000) detected at line 103
 ...\body t
 ...etc.
 
+
+Underfull \hbox (badness 10000) detected at line 106
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 46.6015fil, direction TLT
+..\small t
+..\small e
+..\small x
+..\small t
+..\small o
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 44.1203fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
+
+Underfull \hbox (badness 10000) detected at line 107
+[][]
+
+\hbox(10.95+3.29999)x483.69684, direction TLT
+.\hbox(6.56999+1.98)x119.50148, glue set 5.20148fil, direction TLT
+..\small f
+..\small o
+..\small r
+..\small m
+..\small a
+..etc.
+.\vbox(10.95+3.29999)x312.9803, direction TLT
+..\hbox(10.95+3.29999)x312.9803, glue set 149.10533fil, direction TLT
+...\localpar
+....\localinterlinepenalty=0
+....\localbrokenpenalty=0
+....\localleftbox=null
+....\localrightbox=null
+...\body T
+...\body e
+...\body x
+...\body t
+...etc.
+
 [1])</usr/share/fonts/truetype/google-fonts/ofl/firasans/FiraSans-Medium.ttf>
-Output written on fx-lab.pdf (2 pages, 83650 bytes).
+Output written on fx-lab.pdf (2 pages, 90242 bytes).
 
 PDF statistics: 18 PDF objects out of 1000 (max. 8388607)
  10 compressed objects within 1 object stream

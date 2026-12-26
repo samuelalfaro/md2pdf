@@ -4,9 +4,9 @@
 \newattribute\FxStyle \newattribute\FxRun
 \newbox\FxBox \newcount\FxBoxNum \FxBoxNum=\FxBox
 \directlua{
-  ttfglyph = dofile("../glyph/ttfglyph.lua")
+  ttfglyph = dofile("../../lua/ttfglyph.lua")
   dofile("ttffont.lua")
-  fx = dofile("fxlib.lua")
+  fx = dofile("../../lua/fxlib.lua")
 }
 \edef\fxfont{\directlua{tex.print(os.getenv("FXLAB_TTF") or "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}}
 
@@ -61,6 +61,8 @@
   fx.define("corona",   { halo = { offset = 1.2, color = "1", crown = { w = 0.8, color = "0.1 0.2 0.6" } } })
   fx.define("corona2",  { underline = { offset = 2.5, w = 0.8, color = "0.8 0 0", skip = true },
                           halo = { offset = 1.5, color = "1 0.9 0.3", crown = { w = 1, color = "0.5 0.1 0.1" } } })
+  fx.define("forma",    { shape = true })
+  fx.define("forma2",   { shape = true, underline = { offset = 1.5, w = 0.5, color = "0.8 0 0", skip = true }, halo = { offset = 1, color = "1" } })
   fx.define("sub_halo", { underline = { offset = 1.5, w = 0.5, color = "0 0 0" }, halo = { offset = 1.2, color = "1" } })
 }
 
@@ -101,4 +103,6 @@
 \row{salto grande, margen}{Texto \fx{skip_big}{gjpqy Qy jumpy} y fin.}
 \row{corona (doble trazo)}{Texto \fx{corona}{corona jumpy gypsy} y fin.}
 \row{corona con subrayado}{Texto \fx{corona2}{corona dorada jumpy} y fin.}
+\row{texto como forma}{Texto \fx{forma}{def saludar(nombre): jumpy} y fin.}
+\row{forma con subrayado y halo}{Texto \fx{forma2}{gypsy jumpy} y fin.}
 \bye
