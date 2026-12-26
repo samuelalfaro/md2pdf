@@ -1,4 +1,4 @@
-This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  26 DEC 2026 08:10
+This is LuaTeX, Version 1.17.0 (TeX Live 2023/Debian)  (format=luatex 2026.12.3)  26 DEC 2026 08:15
 **fx-lab.tex
 (./fx-lab.tex (/usr/share/texlive/texmf-dist/tex/latex/base/ltluatex.tex
 File: ltluatex.tex 2023/08/03 v1.2c LuaTeX support for plain TeX (core) 
@@ -677,11 +677,125 @@ Underfull \hbox (badness 10000) detected at line 107
 ...\body t
 ...etc.
 
-[1])</usr/share/fonts/truetype/google-fonts/ofl/firasans/FiraSans-Medium.ttf>
-Output written on fx-lab.pdf (2 pages, 90242 bytes).
 
-PDF statistics: 18 PDF objects out of 1000 (max. 8388607)
- 10 compressed objects within 1 object stream
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+
+warning  (pdf backend): bad page direction, assuming TLT, case 4
+
+warning  (pdf backend): bad page direction, assuming TLT, case 5
+
+warning  (pdf backend): forcing bad dir -1 to TLT in synch_pos_with_cur
+[1])</usr/share/fonts/truetype/google-fonts/ofl/firasans/FiraSans-Medium.ttf>
+Output written on fx-lab.pdf (2 pages, 96333 bytes).
+
+PDF statistics: 56 PDF objects out of 1000 (max. 8388607)
+ 29 compressed objects within 1 object stream
  0 named destinations out of 1000 (max. 131072)
- 1 words of extra memory for PDF output out of 10000 (max. 100000000)
+ 191 words of extra memory for PDF output out of 10000 (max. 100000000)
 

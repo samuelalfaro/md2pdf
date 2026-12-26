@@ -234,10 +234,37 @@ local function skip_intervals(box, first, last, y0, y1, r)
   return merged
 end
 
--- Texto como forma: cada glifo cuyo estilo tiene shape = true se sustituye por un literal con su contorno
--- relleno (con el color de texto activo) y un kern de su mismo ancho. Sin texto PDF no hay nada que
--- copiar ni duplicar. Es una operación local al glifo, así que se hace en una pasada sobre toda la
--- página, a cualquier profundidad. Los glifos de fuentes sin contornos TrueType se dejan como texto.
+-- Texto como forma: cada glifo cuyo estilo tiene shape = true se sustituye por su contorno relleno (con el
+-- color de texto activo). Sin texto PDF no hay nada que copiar ni duplicar. Es una operación local al
+-- glifo, así que se hace en una pasada sobre toda la página, a cualquier profundidad. Los glifos de
+-- fuentes sin contornos TrueType se dejan como texto.
+--
+-- Diccionario de glifos: el contorno de cada (fuente, glifo, tamaño, ancho, expansión, desplazamiento)
+-- se guarda una sola vez como formulario PDF (recurso de caja) y cada aparición es un "Do". El formulario
+-- no fija el color, así que hereda el del texto. Necesita un registro de caja libre: \FxBoxNum.
+local glyph_forms = {}
+local function glyph_form(ttf, f, gid, n)
+  local key = table.concat({ f.filename, gid, f.size, n.width, n.expansion_factor or 0, n.xoffset or 0, n.yoffset or 0 }, "|")
+  local form = glyph_forms[key]
+  if form == nil then
+    local path = ttf:path(gid, f.size / SP_BP / ttf.units, (n.xoffset or 0) / SP_BP, (n.yoffset or 0) / SP_BP,
+                          1 + (n.expansion_factor or 0) / 1000)
+    form = false
+    if path ~= "" then
+      local box = node.new(H)
+      box.head = lit(path .. "\nf")
+      box.width, box.height, box.depth = n.width, f.size, 0
+      local reg = tex.count["FxBoxNum"]
+      tex.setbox("global", reg, box)
+      -- margen: el recuadro del formulario debe abarcar el contorno (puede salirse de la caja del glifo)
+      form = { idx = tex.saveboxresource(reg, "", "", true, nil, f.size), w = n.width, h = f.size, d = 0 }
+      tex.setbox("global", reg, nil)
+    end
+    glyph_forms[key] = form
+  end
+  return form
+end
+
 local function shape_pass(head)
   local n = head
   while n do
@@ -248,12 +275,14 @@ local function shape_pass(head)
       local ttf = f and ttf_for(f)
       if ttf then
         local c = f.characters[n.char]
-        local gid = c and c.index or n.char
-        local path = ttf:path(gid, f.size / SP_BP / ttf.units, (n.xoffset or 0) / SP_BP, (n.yoffset or 0) / SP_BP,
-                              1 + (n.expansion_factor or 0) / 1000)
-        local k = node.new("kern"); k.kern = n.width
-        if path ~= "" then head = node.insert_before(head, n, lit(path .. "\nf")) end
-        head = node.insert_before(head, n, k)
+        local form = glyph_form(ttf, f, c and c.index or n.char, n)
+        local r
+        if form then
+          r = tex.useboxresource(form.idx, form.w, form.h, form.d)
+        else
+          r = node.new("kern"); r.kern = n.width
+        end
+        head = node.insert_before(head, n, r)
         head = node.remove(head, n)
         node.free(n)
       end
