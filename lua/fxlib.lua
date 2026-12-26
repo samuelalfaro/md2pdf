@@ -500,4 +500,10 @@ luatexbase.add_to_callback("pre_output_filter", function(head)
   return shape_pass(head)
 end, "fxlib")
 
+-- Cabeceras y pies se añaden dentro de la rutina de salida, después de pre_output_filter: el kernel de
+-- LaTeX ofrece pre_shipout_filter con la página completa. En LuaTeX plano no existe y basta con la pasada anterior.
+if luatexbase.callbacktypes and luatexbase.callbacktypes.pre_shipout_filter then
+  luatexbase.add_to_callback("pre_shipout_filter", function(head) return shape_pass(head) end, "fxlib_shape")
+end
+
 return fx
