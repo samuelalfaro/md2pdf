@@ -259,13 +259,17 @@ local function glyph_form(ttf, f, gid, n)
                           1 + (n.expansion_factor or 0) / 1000)
     form = false
     if path ~= "" then
+      -- Un nodo rule de ancho cero (marcas combinantes) no se emite: se usa 1 sp y se compensa con un kern.
+      local w = n.width
+      local tiny = w <= 0
+      if tiny then w = 1 end
       local box = node.new(H)
       box.head = lit(path .. "\nf")
-      box.width, box.height, box.depth = n.width, f.size, 0
+      box.width, box.height, box.depth = w, f.size, 0
       local reg = tex.count["FxBoxNum"]
       tex.setbox("global", reg, box)
       -- margen: el recuadro del formulario debe abarcar el contorno (puede salirse de la caja del glifo)
-      form = { idx = tex.saveboxresource(reg, "", "", true, nil, f.size), w = n.width, h = f.size, d = 0 }
+      form = { idx = tex.saveboxresource(reg, "", "", true, nil, f.size), w = w, h = f.size, d = 0, tiny = tiny }
       tex.setbox("global", reg, nil)
     end
     glyph_forms[key] = form
@@ -290,6 +294,10 @@ local function shape_pass(head)
           r = node.new("kern"); r.kern = n.width
         end
         head = node.insert_before(head, n, r)
+        if form and form.tiny then
+          local back = node.new("kern"); back.kern = -1
+          head = node.insert_before(head, n, back)
+        end
         head = node.remove(head, n)
         node.free(n)
       end

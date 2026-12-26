@@ -11,10 +11,13 @@ luatexbase.add_to_callback("define_font", function(name, size)
   if size < 0 then size = -size * 65536 / 1000 * 10 end
   local k = size / ttf.units
   local chars = {}
-  for cp = 32, 0x17F do
+  local cps = {}
+  for cp = 32, 0x17F do cps[#cps + 1] = cp end
+  for cp = 0x300, 0x36F do cps[#cps + 1] = cp end   -- marcas combinantes: ancho cero
+  for _, cp in ipairs(cps) do
     local gid = ttf:gid(cp)
     if gid ~= 0 or cp == 32 then
-      chars[cp] = { width = math.floor(ttf:advance(gid) * k + 0.5), height = math.floor(size * 0.73),
+      chars[cp] = { width = (cp >= 0x300 and 0) or math.floor(ttf:advance(gid) * k + 0.5), height = math.floor(size * 0.73),
                     depth = math.floor(size * 0.22), index = gid,
                     tounicode = string.format("%04X", cp) }
     end
