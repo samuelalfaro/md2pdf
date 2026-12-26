@@ -1,0 +1,104 @@
+% Laboratorio de efectos de texto. Compilar con:  luatex fx-lab.tex   (LuaTeX plano; fuente TTF con FXLAB_TTF=ruta, por defecto DejaVu Sans)
+\input ltluatex
+\pagewidth=210mm \pageheight=297mm
+\newattribute\FxStyle \newattribute\FxRun
+\newbox\FxBox \newcount\FxBoxNum \FxBoxNum=\FxBox
+\directlua{
+  ttfglyph = dofile("../glyph/ttfglyph.lua")
+  dofile("ttffont.lua")
+  fx = dofile("fxlib.lua")
+}
+\edef\fxfont{\directlua{tex.print(os.getenv("FXLAB_TTF") or "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}}
+
+\font\body={ttf:\fxfont} at 15pt
+\font\small={ttf:\fxfont} at 9pt
+\font\head={ttf:\fxfont} at 17pt
+\font\code={ttf:\fxfont} at 11pt
+
+\def\fx#1#2{\begingroup\directlua{fx.begin("#1")}#2\endgroup}
+\def\row#1#2{\hbox to \hsize{\hbox to 4.2cm{\small #1\hss}\vbox{\hsize=11cm \noindent\body #2\par}}\vskip 7pt}
+
+\hsize=17cm \parindent=0pt \baselineskip=22pt \tolerance=9000
+\output={\shipout\box255}
+\vsize=275mm
+\hoffset=-1in \advance\hoffset by 2cm \voffset=-1in \advance\voffset by 1cm
+
+\directlua{
+  fx.define("caja",     { box = { radius = 4,  border_w = 0.7, border_color = "0.15 0.25 0.8", fill = "0.88 0.92 1", pad_x = 2.5, pad_y = 2 } })
+  fx.define("caja0",    { box = { radius = 0,  border_w = 0.7, border_color = "0.15 0.25 0.8", fill = "0.88 0.92 1", pad_x = 2.5, pad_y = 2 } })
+  fx.define("cajaR",    { box = { radius = 9,  border_w = 0.7, border_color = "0.15 0.25 0.8", fill = "0.88 0.92 1", pad_x = 2.5, pad_y = 2 } })
+  fx.define("cajaB",    { box = { radius = 4,  border_w = 1.6, border_color = "0.8 0.1 0.1" } })
+  fx.define("sub",      { underline = { offset = 1.5, w = 0.5, color = "0.8 0 0" } })
+  fx.define("sub2",     { underline = { offset = 3.5, w = 1.2, color = "0 0.5 0.1" } })
+  fx.define("halo",     { halo = { offset = 1, color = "0.95 0.65 0.9" } })
+  fx.define("halo2",    { halo = { offset = 2.2, color = "1 0.85 0.2" } })
+  fx.define("tach",     { strike = { w = 0.6, color = "0 0.45 0.1" } })
+  fx.define("tach2",    { strike = { w = 1.4, color = "0.8 0 0", pos = 0.4 } })
+  fx.define("todo",     { box = { radius = 5, border_w = 0.8, border_color = "0.2 0.2 0.2", fill = "0.97 0.95 0.85", pad_x = 3, pad_y = 2.5 },
+                          underline = { offset = 2, w = 0.5, color = "0.8 0 0" },
+                          halo = { offset = 0.9, color = "1 0.6 0.9" },
+                          strike = { w = 0.6, color = "0 0.45 0.1" } })
+  fx.define("c_txt",   { strike = { w = 1.2, color = false, cut = {"text"} } })
+  fx.define("c_txthalo",{ box = { radius = 4, fill = "0.9 0.6 0.2", pad_x = 2.5, pad_y = 2 },
+                          halo = { offset = 1.2, color = "1 1 1" },
+                          strike = { w = 1.4, color = false, cut = {"text", "halo"} } })
+  fx.define("c_todo",  { box = { radius = 4, fill = "0.9 0.6 0.2", pad_x = 2.5, pad_y = 2 },
+                          underline = { offset = 2, w = 0.8, color = "0 0 0" },
+                          halo = { offset = 1.2, color = "1 1 1" },
+                          strike = { w = 1.4, color = false, cut = {"box", "underline", "halo", "text"} } })
+  fx.define("c_marg",  { box = { radius = 4, fill = "0.9 0.6 0.2", pad_x = 2.5, pad_y = 2 },
+                          strike = { w = 0.8, color = "0.7 0 0", cut = {"box", "text"}, cut_margin = 1 } })
+  fx.define("c_sub",   { box = { radius = 4, fill = "0.9 0.6 0.2", pad_x = 2.5, pad_y = 4 },
+                          underline = { offset = 2, w = 1.5, color = false, cut = {"box"} } })
+  fx.define("c_borde", { box = { radius = 6, fill = "0.9 0.6 0.2", border_w = 1.2, border_color = false,
+                                 pad_x = 4, pad_y = 3, cut = {"box", "text"}, cut_margin = 1.5 } })
+  fx.define("c_borde2",{ box = { radius = 6, fill = "0.9 0.6 0.2", border_w = 1.2, border_color = "0 0 0",
+                                 pad_x = 4, pad_y = 3, cut = {"box"}, cut_margin = 1.5 } })
+  fx.define("skip",     { underline = { offset = 1.5, w = 0.6, color = "0.8 0 0", skip = true }, halo = { offset = 1.2, color = "1" } })
+  fx.define("skip_box", { box = { radius = 4, fill = "0.9 0.6 0.2", pad_x = 2.5, pad_y = 4 },
+                          underline = { offset = 2.5, w = 0.8, color = "0 0 0.6", skip = true }, halo = { offset = 1, color = "1" } })
+  fx.define("skip_big", { underline = { offset = 2.5, w = 1.2, color = "0 0.4 0.1", skip = true, skip_margin = 0.6 }, halo = { offset = 1.5, color = "1" } })
+  fx.define("corona",   { halo = { offset = 1.2, color = "1", crown = { w = 0.8, color = "0.1 0.2 0.6" } } })
+  fx.define("corona2",  { underline = { offset = 2.5, w = 0.8, color = "0.8 0 0", skip = true },
+                          halo = { offset = 1.5, color = "1 0.9 0.3", crown = { w = 1, color = "0.5 0.1 0.1" } } })
+  fx.define("sub_halo", { underline = { offset = 1.5, w = 0.5, color = "0 0 0" }, halo = { offset = 1.2, color = "1" } })
+}
+
+{\head Laboratorio de efectos de texto\par}
+\vskip 4pt {\small Orden de pintado: fondo, subrayado, halo, texto, tachado, borde.\par}
+\vskip 12pt
+
+\row{caja, radio 4}{Texto \fx{caja}{con caja redondeada jugosa} y fin.}
+\row{caja, radio 0}{Texto \fx{caja0}{con caja de esquinas rectas} y fin.}
+\row{caja, radio 9}{Texto \fx{cajaR}{con caja muy redondeada} y fin.}
+\row{solo borde, sin relleno}{Texto \fx{cajaB}{solo con borde grueso} y fin.}
+\row{subrayado cerca}{Texto \fx{sub}{con subrayado jugoso} y fin.}
+\row{subrayado lejos y grueso}{Texto \fx{sub2}{con subrayado jugoso} y fin.}
+\row{halo 1 pt rosa}{Texto \fx{halo}{con halo gypsy jumpy} y fin.}
+\row{halo 2,2 pt amarillo}{Texto \fx{halo2}{con halo gypsy jumpy} y fin.}
+\row{tachado centrado}{Texto \fx{tach}{tachado jugoso} y fin.}
+\row{tachado grueso a 0,4 de x}{Texto \fx{tach2}{tachado jugoso} y fin.}
+\row{subrayado + halo blanco}{Texto \fx{sub_halo}{con subrayado cortado jumpy gypsy} y fin.}
+\row{todos a la vez}{Texto \fx{todo}{con todos los efectos jumpy gypsy} y fin.}
+\vskip 6pt
+{\small Un efecto que cruza varias lineas, justificado (cada linea tiene su propio segmento):\par}
+\vskip 4pt
+\vbox{\hsize=12cm \noindent\body Lorem ipsum dolor sit amet, \fx{todo}{consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua jumpy}, ut enim ad minim veniam quis nostrud.\par}
+\vfill\eject
+\pdfextension literal page {q 0.70 0.85 0.95 rg 0 0 595.3 841.9 re f 0.35 0.55 0.75 rg 0 0 595.3 40 re f 0 802 595.3 40 re f Q}
+{\head Recorte (cut): lo que se ve por la ranura\par}
+\vskip 4pt {\small Papel azul claro. Una parte con color = false no pinta, solo recorta capas inferiores.\par}
+\vskip 12pt
+\row{tachado recorta el texto}{Texto \fx{c_txt}{tachado de recorte jumpy} y fin.}
+\row{recorta texto y halo}{Texto \fx{c_txthalo}{caja halo recorte jumpy} y fin.}
+\row{recorta todo}{Texto \fx{c_todo}{todas las capas jumpy} y fin.}
+\row{tachado rojo con margen 1}{Texto \fx{c_marg}{filo alrededor del tachado} y fin.}
+\row{subrayado recorta la caja}{Texto \fx{c_sub}{subrayado calado en la caja} y fin.}
+\row{borde calado (sin pintar)}{Texto \fx{c_borde}{borde que recorta fondo y texto} y fin.}
+\row{borde negro con separacion}{Texto \fx{c_borde2}{borde con separacion del relleno} y fin.}
+\row{subrayado con salto}{Texto \fx{skip}{gjpqy gypsy jumpy yoga} y fin.}
+\row{salto sobre caja}{Texto \fx{skip_box}{gjpqy jumpy ggg} y fin.}
+\row{salto grande, margen}{Texto \fx{skip_big}{gjpqy Qy jumpy} y fin.}
+\row{corona (doble trazo)}{Texto \fx{corona}{corona jumpy gypsy} y fin.}
+\row{corona con subrayado}{Texto \fx{corona2}{corona dorada jumpy} y fin.}
+\bye
