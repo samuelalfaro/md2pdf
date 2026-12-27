@@ -85,6 +85,13 @@ end
 -- Si ya hay un estilo activo (por ejemplo, código en línea dentro de un enlace) se combinan:
 -- cada componente del estilo nuevo sustituye al del activo.
 local merged = {}
+-- Sin estilo activo. Las rutinas de salida (pie de página) se ejecutan con el atributo que haya en ese
+-- momento: si el corte cae dentro de un bloque con shape, el pie lo heredaría.
+function fx.reset()
+  tex.attribute[attr_style] = -0x7FFFFFFF
+  tex.attribute[attr_run] = -0x7FFFFFFF
+end
+
 function fx.begin(name)
   assert(styles[name], "fx: estilo no definido: " .. tostring(name))
   local id, current = styles[name], tex.attribute[attr_style]

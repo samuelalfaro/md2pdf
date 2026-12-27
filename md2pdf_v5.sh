@@ -1062,7 +1062,7 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 \newcommand{\MDCodeShape}{\ifnum$MD_CODE_SHAPE=1 \directlua{fx.begin("shape")}\fi}
 % Pie de página: con MD_FOOTER_SHAPE=1 el número de página se dibuja como forma. \pagemark es el
 % comando de KOMA-Script que imprime el número; el grupo evita que el atributo se escape.
-\newcommand{\MDFooterShape}{\ifnum$MD_FOOTER_SHAPE=1 \directlua{fx.begin("shape")}\fi}
+\newcommand{\MDFooterShape}{\ifnum$MD_FOOTER_SHAPE=1 \directlua{fx.begin("shape")}\else\directlua{fx.reset()}\fi}
 \let\MDPageMarkOriginal\pagemark
 \renewcommand*{\pagemark}{{\MDFooterShape\MDPageMarkOriginal}}
 % Ancla de copia: en el margen de cada línea lógica un glifo discreto (y el número de línea, opcional) con el
