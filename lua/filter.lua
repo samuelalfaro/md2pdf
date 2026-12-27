@@ -1411,6 +1411,9 @@ local function render_grid_block(text, font_context)
   for line in text:gmatch("(.-)\n") do lines[#lines+1] = line end
 
   local smart = (os.getenv("MD_CODE_SMART_BREAKS") or "1") == "1"
+  -- Con ancla de copia, la línea en blanco es una fila más (lleva ancla y número) y no desaparece al
+  -- principio de página: el corte natural pasa de "antes" a "después" del blanco.
+  local blank_rows = (os.getenv("MD_ANCHOR_ON") or "0") == "1"
   local base  = tonumber(os.getenv("MD_BREAK_BASE") or "300") or 300
   local boxp  = tonumber(os.getenv("MD_BREAK_BOX") or "5000") or 5000
 
@@ -1422,13 +1425,23 @@ local function render_grid_block(text, font_context)
   local function gap_penalty(i)
     local a, b = lines[i], lines[i+1]
     if is_blank(a) and is_blank(b) then return 10000 end
-    if is_blank(b) then
-      -- Párrafo de una sola fila o que termina en ":" (rótulo): pegado al siguiente.
-      local single = (i == 1 or is_blank(lines[i-1]))
-      if single or a:match(":%s*$") then return 10000 end
-      return 0                              -- corte natural: antes del blanco
+    if blank_rows then
+      if is_blank(b) then return 10000 end  -- nunca antes del blanco: quedaría arriba de la página
+      if is_blank(a) then
+        if i == 1 then return 10000 end
+        -- Párrafo anterior de una sola fila o que termina en ":" (rótulo): pegado al siguiente.
+        local single = (i == 2 or is_blank(lines[i-2]))
+        if single or lines[i-1]:match(":%s*$") then return 10000 end
+        return 0                            -- corte natural: después del blanco, que queda al pie
+      end
+    else
+      if is_blank(b) then
+        local single = (i == 1 or is_blank(lines[i-1]))
+        if single or a:match(":%s*$") then return 10000 end
+        return 0                            -- corte natural: antes del blanco
+      end
+      if is_blank(a) then return 10000 end  -- no cortar justo después del blanco
     end
-    if is_blank(a) then return 10000 end    -- no cortar justo después del blanco
     local p = base
     -- huérfana: i es la primera fila de su párrafo
     if i == 1 or is_blank(lines[i-1]) then p = 10000 end
@@ -1454,7 +1467,7 @@ local function render_grid_block(text, font_context)
   end
 
   for i, line in ipairs(lines) do
-    if smart and is_blank(line) then
+    if smart and is_blank(line) and not blank_rows then
       table.insert(out, "\\MDGridBlank%")
     else
       local copy = is_blank(line) and "\n" or line

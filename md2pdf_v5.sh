@@ -245,7 +245,7 @@ export MD_GRID_TABSIZE
 MD_CODE_SMART_BREAKS="${MD_CODE_SMART_BREAKS:-1}"
 MD_BREAK_BASE="${MD_BREAK_BASE:-300}"    # entre filas de un mismo párrafo
 MD_BREAK_BOX="${MD_BREAK_BOX:-5000}"     # entre filas con caracteres de caja
-export MD_CODE_SMART_BREAKS MD_BREAK_BASE MD_BREAK_BOX
+export MD_CODE_SMART_BREAKS MD_BREAK_BASE MD_BREAK_BOX MD_ANCHOR_ON
 
 SMART_CODE_AFTER_LINES="${SMART_CODE_AFTER_LINES:-1}"
 # Solo se admiten enteros para el argumento opcional de Needspace.
