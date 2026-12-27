@@ -220,6 +220,9 @@ MD_CODE_LINENUMBER_SIZE="${MD_CODE_LINENUMBER_SIZE:-}"             # vacío = ta
 MD_ATTACH_SOURCE="${MD_ATTACH_SOURCE:-0}"                          # 1 = adjunta el Markdown original (PDF/A-2 solo admite adjuntos PDF/A: usa PDF_A_STANDARD=a-3u)
 [ -n "$MD_CODE_LINENUMBER_SIZE" ] || MD_CODE_LINENUMBER_SIZE='\dimexpr\MDCodeFontSize-2pt\relax'
 MD_ANCHOR_ON=0; [ -n "$MD_CODE_ANCHOR" ] && MD_ANCHOR_ON=1
+if [ "$MD_ATTACH_SOURCE" = 1 ] && [ "$PDF_A_MODE" = 1 ] && [[ "$PDF_A_STANDARD" == a-2* ]]; then
+  echo "Aviso: MD_ATTACH_SOURCE=1 con $PDF_A_STANDARD: PDF/A-2 solo admite adjuntos PDF/A; usa PDF_A_STANDARD=a-3u" >&2
+fi
 MD_CODE_SHAPE="${MD_CODE_SHAPE:-0}"                                # 1 = los bloques de código se dibujan como formas (sin texto PDF; no se pueden copiar)
 MD_LINK_UNDERLINE_SKIP="${MD_LINK_UNDERLINE_SKIP:-1}"              # 1 = el subrayado se interrumpe donde toca el halo (salto de tinta)
 MD_LINK_HALO_CROWN_WIDTH="${MD_LINK_HALO_CROWN_WIDTH:-0pt}"        # ancho del anillo exterior del halo (corona); 0pt = sin corona
@@ -624,7 +627,7 @@ generate_header() {
 \usepackage{accsupp}
 \usepackage{fvextra}
 \usepackage{needspace}
-$([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n' '\usepackage{embedfile}')
+$([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\AtBeginDocument{\\embedfile[desc={Markdown original}]{$(basename "$MD")}}")
 \usepackage{booktabs} % Reglas para tabular y longtable
 \usepackage{array} % Columnas p{} con >{}: pandoc solo lo carga con longtable, no con tabular
 \usepackage{calc} % Expresiones de anchura de columnas generadas por Pandoc
