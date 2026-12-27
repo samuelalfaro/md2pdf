@@ -76,7 +76,8 @@ function fx.define(name, spec)
     s.strike = { w = len(t.w, tex.sp("0.4pt")), color = color(t.color == nil and "0" or t.color or nil, true), pos = t.pos or 0.5,
                 cut = t.cut, cut_margin = len(t.cut_margin, 0) }
   end
-  s.shape = spec.shape and true or nil
+  -- false se conserva: al combinar estilos, un estilo con shape = false desactiva el shape del activo
+  if spec.shape ~= nil then s.shape = spec.shape and true or false end
   styles[#styles + 1] = s
   styles[name] = #styles
 end
