@@ -213,17 +213,20 @@ MD_LINK_UNDERLINE_COLOR="${MD_LINK_UNDERLINE_COLOR:-0}"            # gris "g" o 
 MD_LINK_HALO_OFFSET="${MD_LINK_HALO_OFFSET:-0.9pt}"                # distancia del halo a la envolvente del glifo; 0pt = sin halo
 MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-1}"                      # color del papel (blanco); "0.95 0.65 0.90" para depurar
 MD_FOOTER_SHAPE="${MD_FOOTER_SHAPE:-0}"                            # 1 = el número de página del pie se dibuja como forma (sin texto PDF)
-MD_CODE_ANCHOR="${MD_CODE_ANCHOR-│}"                              # ancla de copia en el margen de cada línea de código (vacío = sin ancla)
+MD_CODE_ANCHOR="${MD_CODE_ANCHOR-│}"                              # ancla de copia en el margen de cada línea de código; solo con MD_CODE_SHAPE=1 (vacío = sin ancla)
 MD_CODE_ANCHOR_COLOR="${MD_CODE_ANCHOR_COLOR:-0.6}"                # gris "g" o "r g b" (0-1) del ancla y de los números de línea
-MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"                    # 1 = números de línea (se copian como parte del ancla: no llegan al texto)
+MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"                    # 1 = números de línea: siempre se dibujan como forma, nunca se copian
 MD_CODE_LINENUMBER_SIZE="${MD_CODE_LINENUMBER_SIZE:-}"             # vacío = tamaño del código menos 2pt
 MD_ATTACH_SOURCE="${MD_ATTACH_SOURCE:-0}"                          # 1 = adjunta el Markdown original (PDF/A-2 solo admite adjuntos PDF/A: usa PDF_A_STANDARD=a-3u)
 [ -n "$MD_CODE_LINENUMBER_SIZE" ] || MD_CODE_LINENUMBER_SIZE='\dimexpr\MDCodeFontSize-2pt\relax'
-MD_ANCHOR_ON=0; [ -n "$MD_CODE_ANCHOR" ] && MD_ANCHOR_ON=1
 if [ "$MD_ATTACH_SOURCE" = 1 ] && [ "$PDF_A_MODE" = 1 ] && [[ "$PDF_A_STANDARD" == a-2* ]]; then
   echo "Aviso: MD_ATTACH_SOURCE=1 con $PDF_A_STANDARD: PDF/A-2 solo admite adjuntos PDF/A; usa PDF_A_STANDARD=a-3u" >&2
 fi
-MD_CODE_SHAPE="${MD_CODE_SHAPE:-0}"                                # 1 = los bloques de código se dibujan como formas (sin texto PDF; no se pueden copiar)
+MD_CODE_SHAPE="${MD_CODE_SHAPE:-0}"                                # 1 = los bloques de código se dibujan como formas (sin texto PDF; se copian por el ancla)
+# ActualText y ancla solo con el código como forma: como texto, el código ya se copia solo.
+# Con ancla o con números hay margen (gutter) y las líneas en blanco son filas numeradas.
+MD_ANCHOR_ON=0; [ "$MD_CODE_SHAPE" = 1 ] && [ -n "$MD_CODE_ANCHOR" ] && MD_ANCHOR_ON=1
+MD_GUTTER_ON=$MD_ANCHOR_ON; [ "$MD_CODE_LINENUMBERS" = 1 ] && MD_GUTTER_ON=1
 MD_LINK_UNDERLINE_SKIP="${MD_LINK_UNDERLINE_SKIP:-1}"              # 1 = el subrayado se interrumpe donde toca el halo (salto de tinta)
 MD_LINK_HALO_CROWN_WIDTH="${MD_LINK_HALO_CROWN_WIDTH:-0pt}"        # ancho del anillo exterior del halo (corona); 0pt = sin corona
 MD_LINK_HALO_CROWN_COLOR="${MD_LINK_HALO_CROWN_COLOR:-0}"          # color de la corona
@@ -245,7 +248,7 @@ export MD_GRID_TABSIZE
 MD_CODE_SMART_BREAKS="${MD_CODE_SMART_BREAKS:-1}"
 MD_BREAK_BASE="${MD_BREAK_BASE:-300}"    # entre filas de un mismo párrafo
 MD_BREAK_BOX="${MD_BREAK_BOX:-5000}"     # entre filas con caracteres de caja
-export MD_CODE_SMART_BREAKS MD_BREAK_BASE MD_BREAK_BOX MD_ANCHOR_ON
+export MD_CODE_SMART_BREAKS MD_BREAK_BASE MD_BREAK_BOX MD_ANCHOR_ON MD_GUTTER_ON
 
 SMART_CODE_AFTER_LINES="${SMART_CODE_AFTER_LINES:-1}"
 # Solo se admiten enteros para el argumento opcional de Needspace.
@@ -1080,30 +1083,27 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
     \global\MDNumW=\MDNumW
     \global\MDNumSizeL=\MDNumSizeL
   \endgroup
-  \ifnum$MD_ANCHOR_ON=1
-    \global\MDGutterW=\dimexpr 2\MDCodeCell\ifnum$MD_CODE_LINENUMBERS=1 +\MDNumW+\MDCodeCell\fi\relax
-  \fi
+  \global\MDGutterW=\dimexpr 0pt\ifnum$MD_ANCHOR_ON=1 +2\MDCodeCell\fi\ifnum$MD_CODE_LINENUMBERS=1 +\MDNumW+\MDCodeCell\fi\relax
 }
-\newcommand{\MDAnchorGlyph}{{\ifnum$MD_CODE_SHAPE=1 \directlua{fx.begin("plain")}\fi\MDCodeAnchorChar}}
+\newcommand{\MDAnchorGlyph}{{\directlua{fx.begin("plain")}\MDCodeAnchorChar}}
 \newcounter{MDGridLine}
 % \MDGutterBox{texto en hexadecimal UTF-16 o vacío}{número}: vacío = el texto se recoge de la propia línea
 \newcommand{\MDGutterBox}[2]{%
   \hbox to \MDGutterW{%
-    \directlua{codecopy.gutter_open("#1")}%
+    \ifnum$MD_ANCHOR_ON=1 \directlua{codecopy.gutter_open("#1")}\else\directlua{codecopy.tint()}\fi
     \ifnum$MD_CODE_LINENUMBERS=1
-      \hbox to \MDNumW{\hss{\fontsize{\MDNumSizeL}{\MDNumSizeL}\selectfont #2}}\kern\MDCodeCell
+      \hbox to \MDNumW{\hss{\directlua{fx.begin("shape")}\fontsize{\MDNumSizeL}{\MDNumSizeL}\selectfont #2}}\kern\MDCodeCell
     \fi
-    \MDAnchorGlyph
-    \directlua{codecopy.gutter_close()}%
+    \ifnum$MD_ANCHOR_ON=1 \MDAnchorGlyph\directlua{codecopy.gutter_close()}\else\directlua{codecopy.untint()}\fi
     \hss}%
 }
-\newcommand{\MDCodeLineFormat}[1]{\directlua{codecopy.line()}\MDGutterBox{}{\arabic{FancyVerbLine}} #1}
+\newcommand{\MDCodeLineFormat}[1]{\ifnum$MD_ANCHOR_ON=1 \directlua{codecopy.line()}\fi\MDGutterBox{}{\arabic{FancyVerbLine}} #1}
 \newcommand{\MDCodeBlockSetup}{%
   \ttfamily
   \ifdefined\setstretch\setstretch{1}\fi
   \fontsize{\MDCodeFontSize}{\MDCodeLineHeight}\selectfont
   \MDCodeShape
-  \ifnum$MD_ANCHOR_ON=1 \let\FancyVerbFormatLine\MDCodeLineFormat\fi
+  \ifnum$MD_GUTTER_ON=1 \let\FancyVerbFormatLine\MDCodeLineFormat\fi
 }
 
 \\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines=true,breakindent=\\MDGutterW,commandchars=\\\\\\{\\},formatcom=\\MDCodeBlockSetup}
@@ -1152,7 +1152,7 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
   \stepcounter{MDGridLine}%
   \noindent\hbox{%
     \rule[-0.2\MDGridCellHeight]{0pt}{\MDGridCellHeight}%
-    \ifnum$MD_ANCHOR_ON=1 \MDGutterBox{#1}{\arabic{MDGridLine}}\fi
+    \ifnum$MD_GUTTER_ON=1 \MDGutterBox{#1}{\arabic{MDGridLine}}\fi
     #2%
   }\par\nointerlineskip%
 }

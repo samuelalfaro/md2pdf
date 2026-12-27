@@ -77,6 +77,10 @@ end
 
 function codecopy.gutter_close() emit("0 g EMC") end
 
+-- Sin ancla (código como texto) solo se tiñen los números de línea, que van como forma y no se copian.
+function codecopy.tint() emit(fill(color)) end
+function codecopy.untint() emit("0 g") end
+
 -- Recoge el texto de cada línea lógica antes de partirla. Los espacios son huecos (glue o kern) sin glifo.
 local function has_glyph(list)
   for n in node.traverse(list) do

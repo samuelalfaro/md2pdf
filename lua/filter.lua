@@ -1411,9 +1411,11 @@ local function render_grid_block(text, font_context)
   for line in text:gmatch("(.-)\n") do lines[#lines+1] = line end
 
   local smart = (os.getenv("MD_CODE_SMART_BREAKS") or "1") == "1"
-  -- Con ancla de copia, la línea en blanco es una fila más (lleva ancla y número) y no desaparece al
+  -- Con margen (ancla de copia o números de línea) la línea en blanco es una fila más y no desaparece al
   -- principio de página: el corte natural pasa de "antes" a "después" del blanco.
-  local blank_rows = (os.getenv("MD_ANCHOR_ON") or "0") == "1"
+  local blank_rows = (os.getenv("MD_GUTTER_ON") or "0") == "1"
+  -- El texto de copia (ActualText) solo existe con ancla, es decir, con el código como forma.
+  local anchor_on = (os.getenv("MD_ANCHOR_ON") or "0") == "1"
   local base  = tonumber(os.getenv("MD_BREAK_BASE") or "300") or 300
   local boxp  = tonumber(os.getenv("MD_BREAK_BOX") or "5000") or 5000
 
@@ -1474,7 +1476,7 @@ local function render_grid_block(text, font_context)
       -- blanco van vacías: los visores no seleccionan una ancla cuyo texto es solo un salto, y los
       -- blancos seguidos se perdían. Medido: poppler da 1, 2 y 4 blancos para rachas de 1, 2 y 3.
       local copy = ""
-      if not is_blank(line) then
+      if anchor_on and not is_blank(line) then
         local following, j = 0, i + 1
         while is_blank(lines[j]) do following, j = following + 1, j + 1 end
         copy = line .. string.rep("\n", following)
