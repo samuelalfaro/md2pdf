@@ -1470,9 +1470,15 @@ local function render_grid_block(text, font_context)
     if smart and is_blank(line) and not blank_rows then
       table.insert(out, "\\MDGridBlank%")
     else
-      local copy = is_blank(line) and "\n" or line
-      -- solo la fila con texto lleva el salto previo a un blanco; los blancos seguidos llevan uno cada uno
-      if not is_blank(line) and is_blank(lines[i + 1]) then copy = copy .. "\n" end
+      -- La fila con texto lleva un salto por cada línea en blanco que le sigue; las anclas de las líneas en
+      -- blanco van vacías: los visores no seleccionan una ancla cuyo texto es solo un salto, y los
+      -- blancos seguidos se perdían. Medido: poppler da 1, 2 y 4 blancos para rachas de 1, 2 y 3.
+      local copy = ""
+      if not is_blank(line) then
+        local following, j = 0, i + 1
+        while is_blank(lines[j]) do following, j = following + 1, j + 1 end
+        copy = line .. string.rep("\n", following)
+      end
       table.insert(
         out,
         "\\MDGridRow[" .. utf16_hex(copy) .. "]{" .. line_to_grid_cells(line, tabstop, font_context) .. "}%"

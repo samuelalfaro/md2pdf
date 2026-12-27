@@ -16,22 +16,6 @@ dofile("capa.lua")}
 \def\bloque#1#2{{\head\noindent #1\par\vskip 3pt}{\mono\directlua{copy_variant("#2")}}\vskip 14pt}
 \head\noindent MATRIZ DE COPIA: selecciona todo (Ctrl+A), copia y pega en un editor que muestre los espacios y tabuladores.\par\vskip 3pt
 \noindent Cada bloque debe pegarse EXACTO como Copia-esperado.txt (el marcador V1..V2 abre cada uno).\par\vskip 10pt
-\bloque{=== V1 modo 000 ===}{a_p:0,0,0}
-\bloque{=== V2 modo 001 ===}{a_p:0,0,1}
-\bloque{=== V3 modo 002 ===}{a_p:0,0,2}
-\bloque{=== V4 modo 010 ===}{a_p:0,1,0}
-\bloque{=== V5 modo 011 ===}{a_p:0,1,1}
-\bloque{=== V6 modo 012 ===}{a_p:0,1,2}
-\bloque{=== V7 modo 020 ===}{a_p:0,2,0}
-\bloque{=== V8 modo 021 ===}{a_p:0,2,1}
-\bloque{=== V9 modo 022 ===}{a_p:0,2,2}
-\bloque{=== V10 modo 100 ===}{a_p:1,0,0}
-\bloque{=== V11 modo 101 ===}{a_p:1,0,1}
-\bloque{=== V12 modo 102 ===}{a_p:1,0,2}
-\bloque{=== V13 modo 110 ===}{a_p:1,1,0}
-\bloque{=== V14 modo 111 ===}{a_p:1,1,1}
-\bloque{=== V15 modo 112 ===}{a_p:1,1,2}
-\bloque{=== V16 modo 120 ===}{a_p:1,2,0}
-\bloque{=== V17 modo 121 ===}{a_p:1,2,1}
-\bloque{=== V18 modo 122 ===}{a_p:1,2,2}
+\bloque{=== V1 modo cnt ===}{a_cnt}
+\bloque{=== V2 modo cnt1 ===}{a_cnt1}
 \bye

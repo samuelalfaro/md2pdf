@@ -75,7 +75,15 @@ function copy_variant(mode)
         for _, g in ipairs(glyph_line(string.format("%3d ", i), true)) do list[#list + 1] = g end
       end
       local at = line
-      if P then
+      if mode == "a_cnt" or mode == "a_cnt1" then
+        -- la fila previa lleva un salto por cada blanco que le sigue; los blancos llevan ancla vacia (a_cnt) o salto (a_cnt1)
+        if line == "" then at = (mode == "a_cnt1") and "\n" or ""
+        else
+          local k, j = 0, i + 1
+          while lines[j] == "" do k = k + 1; j = j + 1 end
+          at = line .. string.rep("\n", k)
+        end
+      elseif P then
         if line == "" then at = string.rep("\n", (i > 1 and lines[i - 1] == "") and B2 or B1)
         elseif lines[i + 1] == "" then at = line .. string.rep("\n", P) end
       elseif line == "" then at = (mode == "a_nl" or mode == "a_both" or mode == "a_num") and "\n" or (mode == "a_sp") and " " or ""
