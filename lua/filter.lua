@@ -1438,13 +1438,30 @@ local function render_grid_block(text, font_context)
     return p
   end
 
+  -- Texto de la fila para el ancla de copia (UTF-16 BE en hexadecimal). El salto de línea que antecede
+  -- a una línea en blanco va en la fila anterior; una fila en blanco con ancla propia lleva el suyo.
+  local function utf16_hex(str)
+    local h = { "FEFF" }
+    for _, cp in utf8.codes(str) do
+      if cp >= 0x10000 then
+        cp = cp - 0x10000
+        h[#h + 1] = string.format("%04X%04X", 0xD800 + (cp >> 10), 0xDC00 + (cp & 0x3FF))
+      else
+        h[#h + 1] = string.format("%04X", cp)
+      end
+    end
+    return table.concat(h)
+  end
+
   for i, line in ipairs(lines) do
     if smart and is_blank(line) then
       table.insert(out, "\\MDGridBlank%")
     else
+      local copy = is_blank(line) and "\n" or line
+      if is_blank(lines[i + 1]) then copy = copy .. "\n" end
       table.insert(
         out,
-        "\\MDGridRow{" .. line_to_grid_cells(line, tabstop, font_context) .. "}%"
+        "\\MDGridRow[" .. utf16_hex(copy) .. "]{" .. line_to_grid_cells(line, tabstop, font_context) .. "}%"
       )
     end
     if smart and i < #lines then

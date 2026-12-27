@@ -1085,17 +1085,19 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
   \fi
 }
 \newcommand{\MDAnchorGlyph}{{\ifnum$MD_CODE_SHAPE=1 \directlua{fx.begin("plain")}\fi\MDCodeAnchorChar}}
-\newcommand{\MDGutter}{%
+\newcounter{MDGridLine}
+% \MDGutterBox{texto en hexadecimal UTF-16 o vacío}{número}: vacío = el texto se recoge de la propia línea
+\newcommand{\MDGutterBox}[2]{%
   \hbox to \MDGutterW{%
-    \directlua{codecopy.gutter_open()}%
+    \directlua{codecopy.gutter_open("#1")}%
     \ifnum$MD_CODE_LINENUMBERS=1
-      \hbox to \MDNumW{\hss{\fontsize{\MDNumSizeL}{\MDNumSizeL}\selectfont\arabic{FancyVerbLine}}}\kern\MDCodeCell
+      \hbox to \MDNumW{\hss{\fontsize{\MDNumSizeL}{\MDNumSizeL}\selectfont #2}}\kern\MDCodeCell
     \fi
     \MDAnchorGlyph
     \directlua{codecopy.gutter_close()}%
     \hss}%
 }
-\newcommand{\MDCodeLineFormat}[1]{\directlua{codecopy.line()}\MDGutter #1}
+\newcommand{\MDCodeLineFormat}[1]{\directlua{codecopy.line()}\MDGutterBox{}{\arabic{FancyVerbLine}} #1}
 \newcommand{\MDCodeBlockSetup}{%
   \ttfamily
   \ifdefined\setstretch\setstretch{1}\fi
@@ -1131,6 +1133,7 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 
 \newenvironment{MDTextGrid}{%
   \par\begingroup
+  \setcounter{MDGridLine}{0}%
   \MDGridFontSetup
   \parindent=0pt
   \parskip=0pt
@@ -1144,14 +1147,18 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 \newcommand{\MDGridCell}[2][1]{%
   \makebox[\dimexpr #1\MDGridCellWidth\relax][\MDGridCellAlign]{#2}%
 }
-\newcommand{\MDGridRow}[1]{%
+% [texto de la fila en hexadecimal UTF-16, para el ancla de copia]
+\newcommand{\MDGridRow}[2][]{%
+  \stepcounter{MDGridLine}%
   \noindent\hbox{%
     \rule[-0.2\MDGridCellHeight]{0pt}{\MDGridCellHeight}%
-    #1%
+    \ifnum$MD_ANCHOR_ON=1 \MDGutterBox{#1}{\arabic{MDGridLine}}\fi
+    #2%
   }\par\nointerlineskip%
 }
-% Línea en blanco como pegamento: desaparece si cae al principio de página.
-\newcommand{\MDGridBlank}{\par\vskip\MDGridCellHeight\relax}
+% Línea en blanco como pegamento: desaparece si cae al principio de página. No lleva ancla: el salto
+% de línea va en el texto de la fila anterior.
+\newcommand{\MDGridBlank}{\stepcounter{MDGridLine}\par\vskip\MDGridCellHeight\relax}
 
 % Inline code: borde por fragmento de linea; delimitadores sin espacios artificiales.
 \usepackage{luacode}

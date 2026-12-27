@@ -58,7 +58,13 @@ local function emit(data)
 end
 
 -- El número y el ancla no forman parte del texto de la línea
-function codecopy.gutter_open()
+-- hex: texto ya codificado (UTF-16 BE con FEFF) cuando el llamador lo conoce, como las filas de la rejilla;
+-- vacío: el texto se recoge de la línea en pre_linebreak_filter y se resuelve al volcar la página.
+function codecopy.gutter_open(hex)
+  if hex and hex ~= "" then
+    emit("/Span << /ActualText <" .. hex .. "> >> BDC " .. fill(color))
+    return
+  end
   local id = tex.attribute[attr_line]
   tex.attribute[attr_line] = UNSET
   local w = node.new(W, late_lua)
