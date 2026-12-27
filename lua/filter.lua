@@ -1471,7 +1471,8 @@ local function render_grid_block(text, font_context)
       table.insert(out, "\\MDGridBlank%")
     else
       local copy = is_blank(line) and "\n" or line
-      if is_blank(lines[i + 1]) then copy = copy .. "\n" end
+      -- solo la fila con texto lleva el salto previo a un blanco; los blancos seguidos llevan uno cada uno
+      if not is_blank(line) and is_blank(lines[i + 1]) then copy = copy .. "\n" end
       table.insert(
         out,
         "\\MDGridRow[" .. utf16_hex(copy) .. "]{" .. line_to_grid_cells(line, tabstop, font_context) .. "}%"

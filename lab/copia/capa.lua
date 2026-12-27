@@ -65,6 +65,9 @@ function copy_variant(mode)
   local vis = {}
   local first = true
   local anch = mode:match("^a_")
+  -- a_p:P,B1,B2: saltos de linea (en ActualText) de la fila previa a un blanco, del primer blanco y de los siguientes
+  local P, B1, B2 = mode:match("^a_p:(%d),(%d),(%d)")
+  P, B1, B2 = tonumber(P), tonumber(B1), tonumber(B2)
   for i, line in ipairs(lines) do
     local list = {}
     if anch then
@@ -72,7 +75,10 @@ function copy_variant(mode)
         for _, g in ipairs(glyph_line(string.format("%3d ", i), true)) do list[#list + 1] = g end
       end
       local at = line
-      if line == "" then at = (mode == "a_nl" or mode == "a_both" or mode == "a_num") and "\n" or (mode == "a_sp") and " " or ""
+      if P then
+        if line == "" then at = string.rep("\n", (i > 1 and lines[i - 1] == "") and B2 or B1)
+        elseif lines[i + 1] == "" then at = line .. string.rep("\n", P) end
+      elseif line == "" then at = (mode == "a_nl" or mode == "a_both" or mode == "a_num") and "\n" or (mode == "a_sp") and " " or ""
       elseif lines[i + 1] == "" and (mode == "a_both" or mode == "a_prev" or mode == "a_num") then at = line .. "\n" end
       for _, n in ipairs(anchor(ANCHOR, at, true)) do list[#list + 1] = n end
       list[#list + 1] = gap()
