@@ -1177,6 +1177,8 @@ ttfglyph = dofile("$LUA_DIR/ttfglyph.lua")
 fx = dofile("$LUA_DIR/fxlib.lua")
 codecopy = dofile("$LUA_DIR/codecopy.lua")
 codecopy.color("$MD_CODE_ANCHOR_COLOR")
+-- LuaTeX escribe un /CIDSet que no incluye el CID 0 y veraPDF lo rechaza (ISO 19005-2, 6.2.11.4.2). Es opcional: se omite.
+pdf.setomitcidset(1)
 fx.define("plain", { shape = false })
 
 
