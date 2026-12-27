@@ -23,3 +23,16 @@ Compilar: `OCR_TAB=1 OCR_SRC=Copia-esperado.txt luatex matriz.tex` (con `FXLAB_T
 - ActualText del bloque (V3): poppler exacto; MuPDF lo trocea; PDFium junta todas las líneas en una.
 - Un glifo no basta para dos caracteres: dos entradas con el mismo índice de glifo y distinto ToUnicode se pisan.
 - Una línea en blanco sin glifos no deja rastro; con un espacio, los visores la descartan igualmente.
+
+## Ancla visible (V3-V8)
+
+El ancla es un glifo real y discreto (gris, `OCR_ANCHOR`, por defecto `|`) dentro de la caja de cada linea,
+con `/ActualText` de la linea; el codigo y los numeros de linea son forma. Todas las lineas tienen ancla, tambien las vacias.
+
+| Blanco | poppler | MuPDF | PDFium |
+|---|---|---|---|
+| V3 ActualText vacio | pierde la linea | pierde la linea | pierde la linea |
+| V4 `\n` solo en el blanco | pierde la linea | exacto | pierde la linea |
+| V7 `\n` solo en la linea previa | exacto | pierde la linea | pierde la linea |
+| V8 `\n` en la previa y en el blanco | exacto | exacto | conserva lineas, colapsa espacios, pierde el blanco |
+| V6 = V8 con numeros como forma | exacto | exacto | igual que V8 |

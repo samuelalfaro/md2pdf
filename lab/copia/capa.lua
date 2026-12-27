@@ -45,27 +45,43 @@ local function vstack(boxes)
   return (node.vpack(head))
 end
 
--- ancla: un glifo invisible (3 Tr) dentro de la propia caja de la linea visible, con su ActualText.
-local function anchor(ch, actual)
+-- ancla: un glifo (3 Tr invisible, o visible y discreto) dentro de la propia caja de la linea, con su ActualText.
+local ANCHOR = utf8.codepoint(os.getenv("OCR_ANCHOR") or "|", 1)
+local function anchor(ch, actual, visible)
   local f = font.current(); local fd = font.getfont(f)
   local g = node.new("glyph"); g.font = f; g.char = ch; g.subtype = 0
-  local w = fd.characters[ch] and fd.characters[ch].width or 0
-  g.width = w
-  local k = node.new("kern"); k.kern = -w
-  return { lit("/Span << /ActualText <" .. hex16(actual) .. "> >> BDC 3 Tr"), g, lit("0 Tr EMC") }
+  g.width = fd.characters[ch] and fd.characters[ch].width or 0
+  local open = "/Span << /ActualText <" .. hex16(actual) .. "> >> BDC " .. (visible and "0.6 g" or "3 Tr")
+  local close = (visible and "0 g" or "0 Tr") .. " EMC"
+  return { lit(open), g, lit(close) }
+end
+local function gap()
+  local f = font.current(); local fd = font.getfont(f)
+  local k = node.new("kern"); k.kern = fd.characters[32] and fd.characters[32].width or 0
+  return k
 end
 
 function copy_variant(mode)
   local vis = {}
   local first = true
+  local anch = mode:match("^a_")
   for i, line in ipairs(lines) do
     local list = {}
-    if line ~= "" then
+    if anch then
+      if mode == "a_num" then
+        for _, g in ipairs(glyph_line(string.format("%3d ", i), true)) do list[#list + 1] = g end
+      end
+      local at = line
+      if line == "" then at = (mode == "a_nl" or mode == "a_both" or mode == "a_num") and "\n" or (mode == "a_sp") and " " or ""
+      elseif lines[i + 1] == "" and (mode == "a_both" or mode == "a_prev" or mode == "a_num") then at = line .. "\n" end
+      for _, n in ipairs(anchor(ANCHOR, at, true)) do list[#list + 1] = n end
+      list[#list + 1] = gap()
+    elseif line ~= "" then
       local at
       if mode == "line" then at = line .. ((lines[i + 1] == "") and "\n" or "")
       elseif mode == "block" and first then at = txt end
       if at then
-        for _, n in ipairs(anchor(utf8.codepoint(line, 1), at)) do list[#list + 1] = n end
+        for _, n in ipairs(anchor(utf8.codepoint(line, 1), at, false)) do list[#list + 1] = n end
       end
       first = false
     end

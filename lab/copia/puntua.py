@@ -5,12 +5,13 @@ pdf=sys.argv[1]; exp=open(sys.argv[2],encoding='utf-8').read().rstrip('\n')
 engines={
  "poppler -raw": lambda: subprocess.run(["pdftotext","-raw",pdf,"-"],capture_output=True,text=True).stdout,
  "poppler (defecto)": lambda: subprocess.run(["pdftotext",pdf,"-"],capture_output=True,text=True).stdout,
- "MuPDF (Sumatra)": lambda: pymupdf.open(pdf)[0].get_text("text"),
- "PDFium (Edge/Chrome)": lambda: pdfium.PdfDocument(pdf)[0].get_textpage().get_text_range().replace('\r\n','\n'),
+ "MuPDF (Sumatra)": lambda: "\f".join(pg.get_text("text") for pg in pymupdf.open(pdf)),
+ "PDFium (Edge/Chrome)": lambda: "\f".join(pg.get_textpage().get_text_range().replace('\r\n','\n') for pg in pdfium.PdfDocument(pdf)),
 }
-marks=["=== V1","=== V2"]
+marks=["=== V%d"%i for i in range(1,9)]
 for name,fn in engines.items():
     t=fn().replace('\r\n','\n')
+    t="\n".join(re.sub(r'\n\d+\s*$','',pg) for pg in t.split('\f'))
     res=[]
     for i,m in enumerate(marks):
         a=t.find(m)
