@@ -219,9 +219,12 @@ MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"                    # 1 = número
 MD_CODE_LINENUMBER_SIZE="${MD_CODE_LINENUMBER_SIZE:-}"             # vacío = tamaño del código menos 2pt
 MD_ATTACH_SOURCE="${MD_ATTACH_SOURCE:-0}"                          # 1 = adjunta el Markdown original (PDF/A-2 solo admite adjuntos PDF/A: usa PDF_A_STANDARD=a-3u)
 [ -n "$MD_CODE_LINENUMBER_SIZE" ] || MD_CODE_LINENUMBER_SIZE='\dimexpr\MDCodeFontSize-2pt\relax'
-if [ "$MD_ATTACH_SOURCE" = 1 ] && [ "$PDF_A_MODE" = 1 ] && [[ "$PDF_A_STANDARD" == a-2* ]]; then
-  echo "Aviso: MD_ATTACH_SOURCE=1 con $PDF_A_STANDARD: PDF/A-2 solo admite adjuntos PDF/A; usa PDF_A_STANDARD=a-3u" >&2
+if [ "$MD_ATTACH_SOURCE" = 1 ] && [ "$PDF_A_MODE" = 1 ] && [[ "$PDF_A_STANDARD" == a-1* || "$PDF_A_STANDARD" == a-2* ]]; then
+  echo "Aviso: MD_ATTACH_SOURCE=1 con $PDF_A_STANDARD: PDF/A-1 no admite adjuntos y PDF/A-2 solo PDF/A; usa PDF_A_STANDARD=a-3u" >&2
 fi
+# /CIDSet: LuaTeX lo escribe sin el CID 0 y veraPDF lo rechaza en PDF/A-2 y -3, donde es opcional: se omite.
+# En PDF/A-1 se deja: allí es obligatorio para los subconjuntos CID (si veraPDF aún lo rechaza, es el fallo de LuaTeX).
+MD_OMIT_CIDSET=1; [ "$PDF_A_MODE" = 1 ] && [[ "$PDF_A_STANDARD" == a-1* ]] && MD_OMIT_CIDSET=0
 MD_CODE_SHAPE="${MD_CODE_SHAPE:-0}"                                # 1 = los bloques de código se dibujan como formas (sin texto PDF; se copian por el ancla)
 # ActualText y ancla solo con el código como forma: como texto, el código ya se copia solo.
 # Con ancla o con números hay margen (gutter) y las líneas en blanco son filas numeradas.
@@ -1177,8 +1180,8 @@ ttfglyph = dofile("$LUA_DIR/ttfglyph.lua")
 fx = dofile("$LUA_DIR/fxlib.lua")
 codecopy = dofile("$LUA_DIR/codecopy.lua")
 codecopy.color("$MD_CODE_ANCHOR_COLOR")
--- LuaTeX escribe un /CIDSet que no incluye el CID 0 y veraPDF lo rechaza (ISO 19005-2, 6.2.11.4.2). Es opcional: se omite.
-pdf.setomitcidset(1)
+-- /CIDSet: ver MD_OMIT_CIDSET en la cabecera del script.
+if $MD_OMIT_CIDSET == 1 then pdf.setomitcidset(1) end
 fx.define("plain", { shape = false })
 
 
