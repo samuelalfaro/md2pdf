@@ -42,33 +42,35 @@ local function line_box(list, extra_before, extra_after)
 end
 local function vstack(boxes)
   local head = chain(boxes)
-  return node.vpack(head)
+  return (node.vpack(head))
+end
+
+-- ancla: un glifo invisible (3 Tr) dentro de la propia caja de la linea visible, con su ActualText.
+local function anchor(ch, actual)
+  local f = font.current(); local fd = font.getfont(f)
+  local g = node.new("glyph"); g.font = f; g.char = ch; g.subtype = 0
+  local w = fd.characters[ch] and fd.characters[ch].width or 0
+  g.width = w
+  local k = node.new("kern"); k.kern = -w
+  return { lit("/Span << /ActualText <" .. hex16(actual) .. "> >> BDC 3 Tr"), g, lit("0 Tr EMC") }
 end
 
 function copy_variant(mode)
-  -- visible
   local vis = {}
-  for _, line in ipairs(lines) do vis[#vis + 1] = line_box(glyph_line(line, true)) end
-  local visible = vstack(vis)
-  -- invisible
-  local inv = {}
+  local first = true
   for i, line in ipairs(lines) do
-    local before, after
-    local shown = line
-    if line == "" then shown = "" end
-    if mode == "line" and line ~= "" then
-      -- la linea que precede a una linea en blanco lleva el salto en su ActualText: el visor pone el suyo detras
-      local at = line .. ((lines[i + 1] == "") and "\n" or "")
-      before = lit("/Span << /ActualText <" .. hex16(at) .. "> >> BDC"); after = lit("EMC")
+    local list = {}
+    if line ~= "" then
+      local at
+      if mode == "line" then at = line .. ((lines[i + 1] == "") and "\n" or "")
+      elseif mode == "block" and first then at = txt end
+      if at then
+        for _, n in ipairs(anchor(utf8.codepoint(line, 1), at)) do list[#list + 1] = n end
+      end
+      first = false
     end
-    inv[#inv + 1] = line_box(glyph_line(shown, false), before, after)
+    for _, g in ipairs(glyph_line(line, true)) do list[#list + 1] = g end
+    vis[#vis + 1] = line_box(list)
   end
-  local layer = vstack(inv)
-  local a, b = lit("3 Tr"), lit("0 Tr")
-  if mode == "block" then a = lit("/Span << /ActualText <" .. hex16(txt) .. "> >> BDC 3 Tr"); b = lit("0 Tr EMC") end
-  local seq = chain({ a, layer, b })
-  local overlay = node.hpack(seq); overlay.width = 0; overlay.height = 0; overlay.depth = 0
-  -- la capa va dentro de un hbox de ancho cero antes del bloque visible: mismas lineas base
-  local z = node.vpack(chain({ overlay, visible })); 
-  node.write(z)
+  node.write(vstack(vis))
 end
