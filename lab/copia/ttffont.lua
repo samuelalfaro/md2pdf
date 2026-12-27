@@ -14,6 +14,7 @@ luatexbase.add_to_callback("define_font", function(name, size)
   local cps = {}
   for cp = 32, 0x17F do cps[#cps + 1] = cp end
   for cp = 0x300, 0x36F do cps[#cps + 1] = cp end   -- marcas combinantes: ancho cero
+  for cp = 0x2500, 0x257F do cps[#cps + 1] = cp end   -- cajas (ancla)
   for _, cp in ipairs(cps) do
     local gid = ttf:gid(cp)
     if gid ~= 0 or cp == 32 then

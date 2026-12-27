@@ -46,7 +46,7 @@ local function vstack(boxes)
 end
 
 -- ancla: un glifo (3 Tr invisible, o visible y discreto) dentro de la propia caja de la linea, con su ActualText.
-local ANCHOR = utf8.codepoint(os.getenv("OCR_ANCHOR") or "|", 1)
+local ANCHOR = utf8.codepoint(os.getenv("OCR_ANCHOR") or "│", 1)
 local function anchor(ch, actual, visible)
   local f = font.current(); local fd = font.getfont(f)
   local g = node.new("glyph"); g.font = f; g.char = ch; g.subtype = 0

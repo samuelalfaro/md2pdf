@@ -8,7 +8,7 @@ engines={
  "MuPDF (Sumatra)": lambda: "\f".join(pg.get_text("text") for pg in pymupdf.open(pdf)),
  "PDFium (Edge/Chrome)": lambda: "\f".join(pg.get_textpage().get_text_range().replace('\r\n','\n') for pg in pdfium.PdfDocument(pdf)),
 }
-marks=["=== V%d"%i for i in range(1,9)]
+marks=["=== V%d"%i for i in range(1,3)]
 for name,fn in engines.items():
     t=fn().replace('\r\n','\n')
     t="\n".join(re.sub(r'\n\d+\s*$','',pg) for pg in t.split('\f'))

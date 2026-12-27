@@ -15,13 +15,7 @@ dofile("capa.lua")}
 \hsize=170mm \advance\hoffset by 20mm \advance\voffset by 20mm
 \def\bloque#1#2{{\head\noindent #1\par\vskip 3pt}{\mono\directlua{copy_variant("#2")}}\vskip 14pt}
 \head\noindent MATRIZ DE COPIA: selecciona todo (Ctrl+A), copia y pega en un editor que muestre los espacios y tabuladores.\par\vskip 3pt
-\noindent Cada bloque debe pegarse EXACTO como Copia-esperado.txt (el marcador V1..V8 abre cada uno).\par\vskip 10pt
-\bloque{=== V1 ancla por linea + ActualText por linea ===}{line}
-\bloque{=== V2 un ancla + ActualText del bloque entero ===}{block}
-\bloque{=== V3 ancla visible, linea en blanco: ActualText vacio ===}{a_empty}
-\bloque{=== V4 ancla visible, linea en blanco: ActualText salto ===}{a_nl}
-\bloque{=== V5 ancla visible, linea en blanco: ActualText espacio ===}{a_sp}
-\bloque{=== V6 ancla visible + numeros como forma (saltos como V8) ===}{a_num}
-\bloque{=== V7 ancla visible: salto en la linea previa y blanco vacio ===}{a_prev}
-\bloque{=== V8 ancla visible: salto en la linea previa y en el blanco ===}{a_both}
+\noindent Cada bloque debe pegarse EXACTO como Copia-esperado.txt (el marcador V1..V2 abre cada uno).\par\vskip 10pt
+\bloque{=== V1 ancla discreta, sin numeros ===}{a_both}
+\bloque{=== V2 ancla discreta, con numeros como forma ===}{a_num}
 \bye
