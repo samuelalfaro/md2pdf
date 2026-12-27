@@ -213,6 +213,13 @@ MD_LINK_UNDERLINE_COLOR="${MD_LINK_UNDERLINE_COLOR:-0}"            # gris "g" o 
 MD_LINK_HALO_OFFSET="${MD_LINK_HALO_OFFSET:-0.9pt}"                # distancia del halo a la envolvente del glifo; 0pt = sin halo
 MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-1}"                      # color del papel (blanco); "0.95 0.65 0.90" para depurar
 MD_FOOTER_SHAPE="${MD_FOOTER_SHAPE:-0}"                            # 1 = el número de página del pie se dibuja como forma (sin texto PDF)
+MD_CODE_ANCHOR="${MD_CODE_ANCHOR-│}"                              # ancla de copia en el margen de cada línea de código (vacío = sin ancla)
+MD_CODE_ANCHOR_COLOR="${MD_CODE_ANCHOR_COLOR:-0.6}"                # gris "g" o "r g b" (0-1) del ancla y de los números de línea
+MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"                    # 1 = números de línea (se copian como parte del ancla: no llegan al texto)
+MD_CODE_LINENUMBER_SIZE="${MD_CODE_LINENUMBER_SIZE:-}"             # vacío = tamaño del código menos 2pt
+MD_ATTACH_SOURCE="${MD_ATTACH_SOURCE:-0}"                          # 1 = adjunta el Markdown original (PDF/A-2 solo admite adjuntos PDF/A: usa PDF_A_STANDARD=a-3u)
+[ -n "$MD_CODE_LINENUMBER_SIZE" ] || MD_CODE_LINENUMBER_SIZE='\dimexpr\MDCodeFontSize-2pt\relax'
+MD_ANCHOR_ON=0; [ -n "$MD_CODE_ANCHOR" ] && MD_ANCHOR_ON=1
 MD_CODE_SHAPE="${MD_CODE_SHAPE:-0}"                                # 1 = los bloques de código se dibujan como formas (sin texto PDF; no se pueden copiar)
 MD_LINK_UNDERLINE_SKIP="${MD_LINK_UNDERLINE_SKIP:-1}"              # 1 = el subrayado se interrumpe donde toca el halo (salto de tinta)
 MD_LINK_HALO_CROWN_WIDTH="${MD_LINK_HALO_CROWN_WIDTH:-0pt}"        # ancho del anillo exterior del halo (corona); 0pt = sin corona
@@ -478,7 +485,7 @@ trap cleanup EXIT
 # Código Lua (filtro de pandoc y librería fx) en ficheros aparte, junto al script.
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 LUA_DIR="${MD2PDF_LUA_DIR:-$(dirname "$SCRIPT_PATH")/lua}"
-[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, fxlib.lua, ttfglyph.lua)"
+[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" && -f "$LUA_DIR/codecopy.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, fxlib.lua, ttfglyph.lua, codecopy.lua)"
 
 MD="$TMPDIR/${BASE}.md"
 PREAMBLE="$TMPDIR/preamble-md2pdf.tex"
@@ -617,6 +624,7 @@ generate_header() {
 \usepackage{accsupp}
 \usepackage{fvextra}
 \usepackage{needspace}
+$([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n' '\usepackage{embedfile}')
 \usepackage{booktabs} % Reglas para tabular y longtable
 \usepackage{array} % Columnas p{} con >{}: pandoc solo lo carga con longtable, no con tabular
 \usepackage{calc} % Expresiones de anchura de columnas generadas por Pandoc
@@ -1054,15 +1062,47 @@ generate_header() {
 \newcommand{\MDFooterShape}{\ifnum$MD_FOOTER_SHAPE=1 \directlua{fx.begin("shape")}\fi}
 \let\MDPageMarkOriginal\pagemark
 \renewcommand*{\pagemark}{{\MDFooterShape\MDPageMarkOriginal}}
+% Ancla de copia: en el margen de cada línea lógica un glifo discreto (y el número de línea, opcional) con el
+% texto de la línea como /ActualText. El código es forma; al copiar, el visor pone el texto en lugar del ancla.
+\newlength{\MDGutterW}\newlength{\MDCodeCell}\newlength{\MDNumW}\newlength{\MDNumSizeL}
+\newcommand{\MDCodeAnchorChar}{$MD_CODE_ANCHOR}
+\AtBeginDocument{%
+  \begingroup
+    \ttfamily\fontsize{\MDCodeFontSize}{\MDCodeLineHeight}\selectfont
+    \settowidth{\MDCodeCell}{0}%
+    \setlength{\MDNumSizeL}{$MD_CODE_LINENUMBER_SIZE}%
+    \fontsize{\MDNumSizeL}{\MDNumSizeL}\selectfont
+    \settowidth{\MDNumW}{000}%
+    \global\MDCodeCell=\MDCodeCell
+    \global\MDNumW=\MDNumW
+    \global\MDNumSizeL=\MDNumSizeL
+  \endgroup
+  \ifnum$MD_ANCHOR_ON=1
+    \global\MDGutterW=\dimexpr 2\MDCodeCell\ifnum$MD_CODE_LINENUMBERS=1 +\MDNumW+\MDCodeCell\fi\relax
+  \fi
+}
+\newcommand{\MDAnchorGlyph}{{\ifnum$MD_CODE_SHAPE=1 \directlua{fx.begin("plain")}\fi\MDCodeAnchorChar}}
+\newcommand{\MDGutter}{%
+  \hbox to \MDGutterW{%
+    \directlua{codecopy.gutter_open()}%
+    \ifnum$MD_CODE_LINENUMBERS=1
+      \hbox to \MDNumW{\hss{\fontsize{\MDNumSizeL}{\MDNumSizeL}\selectfont\arabic{FancyVerbLine}}}\kern\MDCodeCell
+    \fi
+    \MDAnchorGlyph
+    \directlua{codecopy.gutter_close()}%
+    \hss}%
+}
+\newcommand{\MDCodeLineFormat}[1]{\directlua{codecopy.line()}\MDGutter #1}
 \newcommand{\MDCodeBlockSetup}{%
   \ttfamily
   \ifdefined\setstretch\setstretch{1}\fi
   \fontsize{\MDCodeFontSize}{\MDCodeLineHeight}\selectfont
   \MDCodeShape
+  \ifnum$MD_ANCHOR_ON=1 \let\FancyVerbFormatLine\MDCodeLineFormat\fi
 }
 
-\\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines=true,commandchars=\\\\\\{\\},formatcom=\\MDCodeBlockSetup}
-\\RecustomVerbatimEnvironment{Verbatim}{Verbatim}{breaklines=true,obeytabs=true,tabsize=$MD_GRID_TABSIZE,formatcom=\\MDCodeBlockSetup}
+\\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines=true,breakindent=\\MDGutterW,commandchars=\\\\\\{\\},formatcom=\\MDCodeBlockSetup}
+\\RecustomVerbatimEnvironment{Verbatim}{Verbatim}{breaklines=true,breakindent=\\MDGutterW,obeytabs=true,tabsize=$MD_GRID_TABSIZE,formatcom=\\MDCodeBlockSetup}
 
 \newlength{\MDGridCellWidth}
 \setlength{\MDGridCellWidth}{$MD_GRID_CELL_WIDTH}
@@ -1125,6 +1165,9 @@ generate_header() {
 \begin{luacode*}
 ttfglyph = dofile("$LUA_DIR/ttfglyph.lua")
 fx = dofile("$LUA_DIR/fxlib.lua")
+codecopy = dofile("$LUA_DIR/codecopy.lua")
+codecopy.color("$MD_CODE_ANCHOR_COLOR")
+fx.define("plain", { shape = false })
 
 
 -- Estilos de md2pdf. pt(): dimensión TeX -> puntos (número) para fx.define.
