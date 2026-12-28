@@ -33,9 +33,11 @@ RUN FONTS_UNPINNED="$FONTS_UNPINNED" bash /tmp/docker/get-fonts.sh /tmp/docker/f
 # Emojis de OpenMoji ya convertidos a PDF (docker/openmoji/rgb), generados fuera de la imagen.
 COPY docker/openmoji/rgb/ /usr/local/share/md2pdf/openmoji-pdf-rgb/
 COPY md2pdf_v5.sh /usr/local/bin/md2pdf
+COPY lua/ /usr/local/share/md2pdf/lua/
 RUN chmod +x /usr/local/bin/md2pdf
 
-ENV MD_USER_FONTS_PATH=/usr/local/share/md2pdf/fonts \
+ENV MD2PDF_LUA_DIR=/usr/local/share/md2pdf/lua \
+    MD_USER_FONTS_PATH=/usr/local/share/md2pdf/fonts \
     OPENMOJI_IMG_DIR=/usr/local/share/md2pdf/openmoji-pdf-rgb \
     MD_TMP_ROOT=/tmp \
     HOME=/tmp \

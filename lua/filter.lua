@@ -581,17 +581,6 @@ local function has_class(el, name)
   return false
 end
 
-local function is_terminal_block(el)
-  return has_class(el, "terminal") or has_class(el, "console")
-      or has_class(el, "output") or has_class(el, "shell")
-      or has_class(el, "session")
-end
-
-local function is_grid_block(el)
-  return has_class(el, "grid") or has_class(el, "textgrid")
-      or has_class(el, "screen")
-end
-
 local function normalize_newlines(text)
   return text:gsub("\r\n", "\n"):gsub("\r", "\n")
 end
@@ -1364,8 +1353,10 @@ local function line_to_grid_cells(line, tabstop, font_context)
   end
 
   local out = {}
+  local indent, leading = 0, true
 
   for _, cell in ipairs(cells) do
+    if leading and cell.text == " " then indent = indent + 1 else leading = false end
     table.insert(
       out,
       "\\MDGridCell[" .. tostring(cell.width) .. "]{" ..
@@ -1374,23 +1365,8 @@ local function line_to_grid_cells(line, tabstop, font_context)
     )
   end
 
-  return table.concat(out)
-end
-
-local function render_terminal_block(text)
-  text = normalize_newlines(text)
-
-  if text:find("\\end", 1, true) then
-    return nil
-  end
-
-  return table.concat({
-    "\\SmartBeforeCodeBlock",
-    "\\begin{MDTerminalBlock}",
-    text,
-    "\\end{MDTerminalBlock}",
-    "\\SmartAfterCodeBlock"
-  }, "\n")
+  -- La sangría es el número de columnas en blanco al principio: ahí se alinea la marca de continuación.
+  return table.concat(out), indent
 end
 
 local function render_grid_block(text, font_context)
@@ -1406,6 +1382,11 @@ local function render_grid_block(text, font_context)
   end
 
   local out = {"\\SmartBeforeCodeBlock", "\\begin{MDTextGrid}"}
+  -- Marca de continuación de las líneas largas, con la misma selección de fuente que el resto del bloque.
+  local mark = os.getenv("MD_CODE_WRAP_MARK") or "↳"
+  if mark ~= "" then
+    table.insert(out, "\\renewcommand{\\MDContCell}{\\MDGridCell[1]{" .. render_text_with_policy(mark, font_context) .. "}}%")
+  end
 
   local lines = {}
   for line in text:gmatch("(.-)\n") do lines[#lines+1] = line end
@@ -1481,10 +1462,8 @@ local function render_grid_block(text, font_context)
         while is_blank(lines[j]) do following, j = following + 1, j + 1 end
         copy = line .. string.rep("\n", following)
       end
-      table.insert(
-        out,
-        "\\MDGridRow[" .. utf16_hex(copy) .. "]{" .. line_to_grid_cells(line, tabstop, font_context) .. "}%"
-      )
+      local cells, indent = line_to_grid_cells(line, tabstop, font_context)
+      table.insert(out, "\\MDGridRow[" .. utf16_hex(copy) .. "]{" .. indent .. "}{" .. cells .. "}%")
     end
     if smart and i < #lines then
       -- El pegamento fil tras la penalización hace que TeX vea la página como
@@ -1523,30 +1502,9 @@ function Code(el)
 end
 
 function CodeBlock(el)
-  -- Terminal/grid/code-block son presentaciones distintas,
-  -- pero la selección de fuente para texto de código debe ser siempre "code".
-
-  if is_terminal_block(el) then
-    if fallback_policy == "off" then
-      local rendered = render_terminal_block(el.text)
-
-      if rendered then
-        return pandoc.RawBlock("latex", rendered)
-      end
-    end
-
-    return pandoc.RawBlock("latex", render_grid_block(el.text, "code"))
-  end
-
-  if is_grid_block(el) then
-    return pandoc.RawBlock("latex", render_grid_block(el.text, "code"))
-  end
-
-  if fallback_policy ~= "off" then
-    return pandoc.RawBlock("latex", render_grid_block(el.text, "code"))
-  end
-
-  return { pandoc.RawBlock("latex", "\\SmartBeforeCodeBlock"), el, pandoc.RawBlock("latex", "\\SmartAfterCodeBlock") }
+  -- Todo bloque de código va por la rejilla, sea cual sea su clase (terminal, grid, screen…) y la política
+  -- de fuentes: una sola presentación, con margen, ancla de copia y partido de líneas largas.
+  return pandoc.RawBlock("latex", render_grid_block(el.text, "code"))
 end
 
 -- Salto de pagina editorial: solo div vacio con clase pagebreak.
