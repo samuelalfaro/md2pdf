@@ -581,7 +581,15 @@ copy_emoji_assets() {
       continue
     fi
 
-    cp "$src" "$out"
+    if [[ "$PDF_A_STANDARD" == a-1* ]]; then
+      # PARCHE (deuda técnica). PDF/A-1 prohíbe grupos de transparencia en los XObject de formulario y LuaTeX
+      # copia el /Group de la página incluida; los PDF de OpenMoji lo traen (resto del generador) aunque sean
+      # rellenos planos. Aquí se renombra la clave, con la misma longitud, y el PDF sigue siendo válido.
+      # Solución buena: regenerar la carpeta openmoji-pdf-rgb sin grupo de página y quitar este parche.
+      LC_ALL=C sed 's#/Group#/Grxxp#g' "$src" > "$out"
+    else
+      cp "$src" "$out"
+    fi
     echo "Asset emoji copiado: $out_name desde ${asset_hex}.pdf"
   done < "$EMOJI_LIST"
 }
