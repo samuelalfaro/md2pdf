@@ -1,0 +1,21 @@
+% Banco de copia. Compilar:  OCR_TAB=1 OCR_SRC=Copia-esperado.txt luatex matriz.tex   (FXLAB_TTF=fuente monoespaciada TTF)
+\input ltluatex
+\pagewidth=210mm \pageheight=297mm
+\newattribute\FxStyle \newattribute\FxRun
+\newbox\FxBox \newcount\FxBoxNum \FxBoxNum=\FxBox
+\directlua{ttfglyph = dofile("../../lua/ttfglyph.lua")
+dofile("ttffont.lua")
+fx = dofile("../../lua/fxlib.lua")
+fx.define("shape", { shape = true })
+dofile("capa.lua")}
+\edef\fxfont{\directlua{tex.print(os.getenv("FXLAB_TTF") or "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")}}
+\font\mono={ttf:\fxfont} at 11pt
+\font\head={ttf:\fxfont} at 9pt
+\parindent=0pt \baselineskip=14pt \hoffset=-1in \voffset=-1in
+\hsize=170mm \advance\hoffset by 20mm \advance\voffset by 20mm
+\def\bloque#1#2{{\head\noindent #1\par\vskip 3pt}{\mono\directlua{copy_variant("#2")}}\vskip 14pt}
+\head\noindent MATRIZ DE COPIA: selecciona todo (Ctrl+A), copia y pega en un editor que muestre los espacios y tabuladores.\par\vskip 3pt
+\noindent Cada bloque debe pegarse EXACTO como Copia-esperado.txt (el marcador V1..V2 abre cada uno).\par\vskip 10pt
+\bloque{=== V1 ancla discreta, sin numeros ===}{a_both}
+\bloque{=== V2 ancla discreta, con numeros como forma ===}{a_num}
+\bye
