@@ -216,7 +216,7 @@ MD_LINK_UNDERLINE_COLOR="${MD_LINK_UNDERLINE_COLOR:-0}"            # gris "g" o 
 MD_LINK_HALO_OFFSET="${MD_LINK_HALO_OFFSET:-0.9pt}"                # distancia del halo a la envolvente del glifo; 0pt = sin halo
 MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-1}"                      # color del papel (blanco); "0.95 0.65 0.90" para depurar
 MD_FOOTER_SHAPE="${MD_FOOTER_SHAPE:-0}"                            # 1 = el número de página del pie se dibuja como forma (sin texto PDF)
-MD_CODE_ANCHOR="${MD_CODE_ANCHOR-│}"                              # ancla de copia en el margen de cada línea de código; solo con MD_CODE_SHAPE=1 (vacío = sin ancla)
+MD_CODE_ANCHOR="${MD_CODE_ANCHOR-│}"                              # ancla en el margen de cada línea de código; vacío o 0 = sin ancla. Con MD_CODE_SHAPE=1 es texto y lleva el ActualText de la línea (se copia); con MD_CODE_SHAPE=0 se dibuja como forma, no seleccionable
 MD_CODE_ANCHOR_COLOR="${MD_CODE_ANCHOR_COLOR:-0.6}"                # gris "g" o "r g b" (0-1) del ancla y de los números de línea
 MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"                    # 1 = números de línea: siempre se dibujan como forma, nunca se copian
 MD_CODE_LINENUMBER_SIZE="${MD_CODE_LINENUMBER_SIZE:-}"             # vacío = tamaño del código menos 2pt
@@ -226,13 +226,18 @@ if [ "$MD_ATTACH_SOURCE" = 1 ] && [ "$PDF_A_MODE" = 1 ] && [[ "$PDF_A_STANDARD" 
   echo "Aviso: MD_ATTACH_SOURCE=1 con $PDF_A_STANDARD: PDF/A-1 no admite adjuntos y PDF/A-2 solo PDF/A; usa PDF_A_STANDARD=a-3u" >&2
 fi
 # /CIDSet: LuaTeX lo escribe sin el CID 0 y veraPDF lo rechaza en PDF/A-2 y -3, donde es opcional: se omite.
-# En PDF/A-1 se deja: allí es obligatorio para los subconjuntos CID (si veraPDF aún lo rechaza, es el fallo de LuaTeX).
+# En PDF/A-1 se deja: allí es obligatorio para los subconjuntos CID (veraPDF 1.30 lo da por bueno).
 MD_OMIT_CIDSET=1; [ "$PDF_A_MODE" = 1 ] && [[ "$PDF_A_STANDARD" == a-1* ]] && MD_OMIT_CIDSET=0
 MD_CODE_SHAPE="${MD_CODE_SHAPE:-0}"                                # 1 = los bloques de código se dibujan como formas (sin texto PDF; se copian por el ancla)
-# ActualText y ancla solo con el código como forma: como texto, el código ya se copia solo.
+# Ancla (glifo del margen): se dibuja siempre salvo MD_CODE_ANCHOR vacío o 0. MD_CODE_SHAPE decide su función:
+# forma -> ancla de texto con ActualText (MD_ANCHOR_ON=1); texto -> ancla como forma, sin ActualText.
 # Con ancla o con números hay margen (gutter) y las líneas en blanco son filas numeradas.
-MD_ANCHOR_ON=0; [ "$MD_CODE_SHAPE" = 1 ] && [ -n "$MD_CODE_ANCHOR" ] && MD_ANCHOR_ON=1
-MD_GUTTER_ON=$MD_ANCHOR_ON; [ "$MD_CODE_LINENUMBERS" = 1 ] && MD_GUTTER_ON=1
+MD_ANCHOR_SHOW=1; { [ -z "$MD_CODE_ANCHOR" ] || [ "$MD_CODE_ANCHOR" = 0 ]; } && MD_ANCHOR_SHOW=0
+MD_ANCHOR_ON=0; [ "$MD_CODE_SHAPE" = 1 ] && [ "$MD_ANCHOR_SHOW" = 1 ] && MD_ANCHOR_ON=1
+MD_GUTTER_ON=$MD_ANCHOR_SHOW; [ "$MD_CODE_LINENUMBERS" = 1 ] && MD_GUTTER_ON=1
+if [ "$MD_CODE_SHAPE" = 1 ] && [ "$MD_ANCHOR_SHOW" = 0 ] && [ "$MD_ATTACH_SOURCE" != 1 ]; then
+  echo "Aviso: MD_CODE_SHAPE=1 sin ancla: el código no se podrá copiar (sin texto ni ActualText)" >&2
+fi
 MD_LINK_UNDERLINE_SKIP="${MD_LINK_UNDERLINE_SKIP:-1}"              # 1 = el subrayado se interrumpe donde toca el halo (salto de tinta)
 MD_LINK_HALO_CROWN_WIDTH="${MD_LINK_HALO_CROWN_WIDTH:-0pt}"        # ancho del anillo exterior del halo (corona); 0pt = sin corona
 MD_LINK_HALO_CROWN_COLOR="${MD_LINK_HALO_CROWN_COLOR:-0}"          # color de la corona
@@ -1089,9 +1094,10 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
     \global\MDNumW=\MDNumW
     \global\MDNumSizeL=\MDNumSizeL
   \endgroup
-  \global\MDGutterW=\dimexpr 0pt\ifnum$MD_ANCHOR_ON=1 +2\MDCodeCell\fi\ifnum$MD_CODE_LINENUMBERS=1 +\MDNumW+\MDCodeCell\fi\relax
+  \global\MDGutterW=\dimexpr 0pt\ifnum$MD_ANCHOR_SHOW=1 +2\MDCodeCell\fi\ifnum$MD_CODE_LINENUMBERS=1 +\MDNumW+\MDCodeCell\fi\relax
 }
-\newcommand{\MDAnchorGlyph}{{\directlua{fx.begin("plain")}\MDCodeAnchorChar}}
+% Con MD_CODE_SHAPE=1 el ancla es texto (lleva el ActualText); con 0 es forma, como los números.
+\newcommand{\MDAnchorGlyph}{{\ifnum$MD_ANCHOR_ON=1 \directlua{fx.begin("plain")}\else\directlua{fx.begin("shape")}\fi\MDCodeAnchorChar}}
 \newcounter{MDGridLine}
 % \MDGutterBox{texto en hexadecimal UTF-16 o vacío}{número}: vacío = el texto se recoge de la propia línea
 \newcommand{\MDGutterBox}[2]{%
@@ -1100,7 +1106,8 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
     \ifnum$MD_CODE_LINENUMBERS=1
       \hbox to \MDNumW{\hss{\directlua{fx.begin("shape")}\fontsize{\MDNumSizeL}{\MDNumSizeL}\selectfont #2}}\kern\MDCodeCell
     \fi
-    \ifnum$MD_ANCHOR_ON=1 \MDAnchorGlyph\directlua{codecopy.gutter_close()}\else\directlua{codecopy.untint()}\fi
+    \ifnum$MD_ANCHOR_SHOW=1 \MDAnchorGlyph\fi
+    \ifnum$MD_ANCHOR_ON=1 \directlua{codecopy.gutter_close()}\else\directlua{codecopy.untint()}\fi
     \hss}%
 }
 \newcommand{\MDCodeLineFormat}[1]{\ifnum$MD_ANCHOR_ON=1 \directlua{codecopy.line()}\fi\MDGutterBox{}{\arabic{FancyVerbLine}} #1}
