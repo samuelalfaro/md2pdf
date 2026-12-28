@@ -13,8 +13,8 @@
 #   MD_CODE_SMART_BREAKS=1     cortes de página en .grid por línea en blanco (0 = como v2).
 #   MD_BREAK_BASE=300          penalización entre filas de un mismo párrafo.
 #   MD_BREAK_BOX=5000          penalización entre filas con trazos de caja.
-#   PDF_A_MODE=1               activa pdfx PDF/A-2u; por defecto 1.
-#   PDF_A_STANDARD=a-2u        estándar pdfx; por defecto a-2u.
+#   PDF_A_MODE=1               genera PDF/A; por defecto 1.
+#   PDF_A_STANDARD=a-2u        a-1b (PDF 1.4), a-2u, a-3u (PDF 1.7); por defecto a-2u.
 #   PDF_A_LANG=es-ES           idioma XMP; por defecto es-ES.
 #   PANDOC_GEOMETRY=margin=2.5cm
 #   PANDOC_PAPERSIZE=a4
@@ -69,6 +69,9 @@ VERBOSE="${VERBOSE:-0}"
 
 PDF_A_MODE="${PDF_A_MODE:-1}"
 PDF_A_STANDARD="${PDF_A_STANDARD:-a-2u}"
+[[ "$PDF_A_STANDARD" =~ ^a-(1[ab]|2[abu]|3[abu])$ ]] || { echo "PDF_A_STANDARD=$PDF_A_STANDARD no válido (a-1a a-1b a-2a a-2b a-2u a-3a a-3b a-3u)" >&2; exit 1; }
+PDFA_LABEL="PDF/A-${PDF_A_STANDARD#a-}"                           # PDF/A-2u
+PDFA_VERSION=1.7; [[ "$PDF_A_STANDARD" == a-1* ]] && PDFA_VERSION=1.4
 PDF_A_LANG="${PDF_A_LANG:-es-ES}"
 
 PANDOC_GEOMETRY="${PANDOC_GEOMETRY:-margin=2.5cm}"
@@ -531,7 +534,7 @@ create_pdfa_xmpdata() {
   [ -n "$author" ] || author="Unknown"
   [ -n "$lang" ] || lang="$PDF_A_LANG"
 
-  keywords="Markdown\\sep Pandoc\\sep LuaLaTeX\\sep PDF/A-2u"
+  keywords="Markdown\\sep Pandoc\\sep LuaLaTeX\\sep $PDFA_LABEL"
   creator="LaTeX via pandoc"
   producer="LuaTeX-1.24.0"
 
@@ -583,8 +586,8 @@ generate_preamble() {
 % preambulo.tex — generado por md2pdf.sh ------------------------------------
 \DocumentMetadata{
   lang=es,
-  pdfstandard=A-2u,
-  pdfversion=1.7
+  pdfstandard=A${PDF_A_STANDARD#a},
+  pdfversion=$PDFA_VERSION
 }
 EOF_PREAMBLE
 }
