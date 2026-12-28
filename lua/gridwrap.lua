@@ -1,14 +1,14 @@
 -- gridwrap.lua: parte una fila de la rejilla de código en varias filas visuales.
 --
 -- La fila llega como una caja horizontal de celdas de ancho fijo (una por columna, o dos para los caracteres
--- anchos). Se corta por celdas, nunca dentro de una; la primera fila lleva el margen y las siguientes una sangría:
--- la marca de continuación queda en la columna del primer carácter que no es espacio de la línea, y el texto
--- continúa 8 celdas (configurable) más a la derecha.
+-- anchos). Se corta por celdas, nunca dentro de una; la primera fila lleva el margen (número y ancla) y las
+-- siguientes llevan la marca de continuación en el margen (\MDWrapGutter) y el texto sangrado: la sangría de la
+-- línea más 8 celdas (configurable).
 --
 -- Uso desde TeX:
 --   \directlua{gridwrap.begin(caja, ancho_disponible_sp, ancho_celda_sp, sangria_celdas, extra_celdas)}
 --   \directlua{gridwrap.next(caja_destino)}      deja en caja_destino la siguiente fila; \MDWrapMore dice si quedan más
--- Deja en \MDWrapMarkKern el hueco hasta la marca y en \MDWrapTextKern el hueco entre la marca y el texto.
+-- Deja en \MDWrapTextKern la sangría de las filas de continuación.
 
 local gridwrap = {}
 
@@ -33,9 +33,7 @@ function gridwrap.begin(boxnum, avail, cell, indent, extra)
   end
   -- sangría de las filas siguientes, sin dejar menos de 8 columnas para el texto
   local cont = math.max(0, math.min(indent + extra, ncols - 8))
-  local mark = math.max(0, math.min(indent, cont - 1))
-  tex.setdimen("global", "MDWrapMarkKern", mark * cell)
-  tex.setdimen("global", "MDWrapTextKern", math.max(0, cont - mark - 1) * cell)
+  tex.setdimen("global", "MDWrapTextKern", cont * cell)
 
   -- reparto por ancho acumulado; la primera fila tiene ncols columnas, las demás ncols - cont
   local limit, start = ncols * cell, 1

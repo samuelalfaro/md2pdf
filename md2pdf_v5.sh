@@ -220,8 +220,8 @@ MD_CODE_ANCHOR="${MD_CODE_ANCHOR-│}"                              # ancla en e
 MD_CODE_ANCHOR_COLOR="${MD_CODE_ANCHOR_COLOR:-0.6}"                # gris "g" o "r g b" (0-1) del ancla y de los números de línea
 MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"                    # 1 = números de línea: siempre se dibujan como forma, nunca se copian
 MD_CODE_LINENUMBER_SIZE="${MD_CODE_LINENUMBER_SIZE:-}"             # vacío = tamaño del código menos 2pt
-MD_CODE_WRAP_INDENT="${MD_CODE_WRAP_INDENT:-8}"                    # celdas de sangría de las filas de continuación, respecto al primer carácter que no es espacio
-MD_CODE_WRAP_MARK="${MD_CODE_WRAP_MARK-↳}"                        # marca de continuación (forma, no seleccionable, color del ancla); vacío = sin marca
+MD_CODE_WRAP_INDENT="${MD_CODE_WRAP_INDENT:-8}"                    # celdas que sangran el texto de las filas de continuación, además de la sangría de la propia línea
+MD_CODE_WRAP_MARK="${MD_CODE_WRAP_MARK-↳}"                        # marca de continuación en el margen, junto a los números (forma, no seleccionable, color del ancla); vacío = sin marca; sin margen (sin ancla ni números) no se dibuja
 MD_ATTACH_SOURCE="${MD_ATTACH_SOURCE:-0}"                          # 1 = adjunta el Markdown original (PDF/A-2 solo admite adjuntos PDF/A: usa PDF_A_STANDARD=a-3u)
 [ -n "$MD_CODE_LINENUMBER_SIZE" ] || MD_CODE_LINENUMBER_SIZE='\dimexpr\MDCodeFontSize-2pt\relax'
 if [ "$MD_ATTACH_SOURCE" = 1 ] && [ "$PDF_A_MODE" = 1 ] && [[ "$PDF_A_STANDARD" == a-1* || "$PDF_A_STANDARD" == a-2* ]]; then
@@ -1153,16 +1153,27 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 }
 % Fila de código: [texto de la línea en hexadecimal UTF-16, para el ancla de copia]{sangría de la línea en columnas}{celdas}.
 % Si no cabe se parte en filas visuales (gridwrap.lua): la primera lleva el margen (número y ancla) y cada
-% continuación una marca en la columna del primer carácter que no es espacio y el texto más a la derecha.
-\newbox\MDRowBox\newbox\MDChunkBox\newcount\MDWrapMore\newdimen\MDWrapMarkKern\newdimen\MDWrapTextKern
+% continuación una marca en el margen, en la columna del número de línea (o en la del ancla si no hay números),
+% y el texto sangrado.
+\newbox\MDRowBox\newbox\MDChunkBox\newcount\MDWrapMore\newdimen\MDWrapTextKern
 \newcommand{\MDContCell}{\hbox to \MDGridCellWidth{}}
-\newcommand{\MDWrapMarker}{\hbox{\directlua{codecopy.tint()}{\directlua{fx.begin("shape")}\MDContCell}\directlua{codecopy.untint()}}}
+% Margen de una fila de continuación: la marca, como forma y con el tamaño y el gris de los números.
+\newcommand{\MDWrapGutter}{%
+  \hbox to \MDGutterW{%
+    \ifnum$MD_GUTTER_ON=1
+      \directlua{codecopy.tint()}%
+      {\directlua{fx.begin("shape")}\fontsize{\MDNumSizeL}{\MDNumSizeL}\selectfont
+       \ifnum$MD_CODE_LINENUMBERS=1 \hbox to \MDNumW{\hss\MDContCell}\else\MDContCell\fi}%
+      \directlua{codecopy.untint()}%
+    \fi
+    \hss}%
+}
 \newcommand{\MDGridRowStrut}{\rule[-0.2\MDGridCellHeight]{0pt}{\MDGridCellHeight}}
 \def\MDGridRowRest{%
   \ifnum\MDWrapMore=1
     \penalty7000
     \directlua{gridwrap.next(\number\MDChunkBox)}%
-    \noindent\hbox{\MDGridRowStrut\hbox to \MDGutterW{}\kern\MDWrapMarkKern\MDWrapMarker\kern\MDWrapTextKern\box\MDChunkBox}\par\nointerlineskip
+    \noindent\hbox{\MDGridRowStrut\MDWrapGutter\kern\MDWrapTextKern\box\MDChunkBox}\par\nointerlineskip
     \expandafter\MDGridRowRest
   \fi
 }
