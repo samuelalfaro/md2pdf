@@ -581,7 +581,13 @@ copy_emoji_assets() {
       continue
     fi
 
-    cp "$src" "$out"
+    if [[ "$PDF_A_STANDARD" == a-1* ]]; then
+      # PDF/A-1 prohíbe grupos de transparencia en los XObject de formulario y LuaTeX copia el /Group de la
+      # página incluida. Los emoji son rellenos planos: se renombra la clave (misma longitud, el PDF sigue válido).
+      LC_ALL=C sed 's#/Group#/Grxxp#g' "$src" > "$out"
+    else
+      cp "$src" "$out"
+    fi
     echo "Asset emoji copiado: $out_name desde ${asset_hex}.pdf"
   done < "$EMOJI_LIST"
 }
