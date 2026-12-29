@@ -68,7 +68,7 @@ Cada visor interpreta el texto a su manera; no es un defecto del PDF. Lo observa
 - Firefox, Ghostscript y versiones antiguas de `mutool` pegan el ancla en lugar del texto.
 - Las líneas en blanco al final de página varían según el visor.
 - Los tabuladores se expanden a espacios en el texto de copia. Para el texto exacto,
-  `MD_ATTACH_SOURCE=1` adjunta el Markdown original (requiere `PDF_A_STANDARD=a-3u`; sin validar con veraPDF).
+  `MD_ATTACH_SOURCE=1` adjunta el Markdown original (experimental, ver la tabla de variables).
 
 ### PDF/A
 
@@ -76,7 +76,7 @@ Cada visor interpreta el texto a su manera; no es un defecto del PDF. Lo observa
 |---|---|---|
 | `a-2u` (por defecto) | 1.7 | se omite el `/CIDSet` que escribe LuaTeX, que veraPDF rechaza |
 | `a-1b` | 1.4 | conserva el `/CIDSet` (en PDF/A-1 es obligatorio); ver abajo los emoji |
-| `a-3u` | 1.7 | admite adjuntos (`MD_ATTACH_SOURCE`) |
+| `a-3u` | 1.7 | el único que admite adjuntos; solo se usa con `MD_ATTACH_SOURCE` (experimental) |
 
 Validados con veraPDF 1.30.4 (perfiles 1b y 2u): sin fallos en `tests/UTF-8-demo.md` (con y sin código como formas)
 y en `tests/enlaces_stress.md` (1b).
@@ -114,7 +114,7 @@ técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 | `MD_CODE_LINENUMBER_SIZE` | código − 2 pt | tamaño de los números |
 | `MD_CODE_WRAP_INDENT` | `8` | celdas que sangran el texto de las filas de continuación |
 | `MD_CODE_WRAP_MARK` | `↳` | marca de continuación en el margen; vacío = sin marca |
-| `MD_ATTACH_SOURCE` | `0` | `1` = adjunta el Markdown original (con `PDF_A_STANDARD=a-3u`) |
+| `MD_ATTACH_SOURCE` | `0` | **Experimental, sin validar.** `1` = adjunta el Markdown original; no se ha comprobado qué nivel de conformidad PDF/A exige ni se ha pasado por veraPDF |
 | `MD_FOOTER_SHAPE` | `0` | `1` = el número de página se dibuja como forma (no se copia) |
 | `MD2PDF_LUA_DIR` | `lua/` junto al script | módulos Lua |
 | `MD_CODE_SMART_BREAKS` | `1` | cortes de página inteligentes en el código |
