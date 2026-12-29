@@ -1603,7 +1603,74 @@ local function render_grid_block(text, font_context, original_text)
   return table.concat(out, "\n")
 end
 
+-- MD_LINK_COPY=1: al copiar el enlace se pega [texto](url). /ActualText en la primera y la ultima palabra
+-- (cajas indivisibles: no cruzan linea ni pagina); lo visible y seleccionable es solo el texto.
+-- Fuera quedan los autoenlaces (texto igual al destino), los correos y los enlaces internos (#...).
+local link_copy = os.getenv("MD_LINK_COPY") == "1"
+
+local function utf16_hex(text)
+  local h = {"FEFF"}
+  for _, cp in utf8.codes(text) do
+    if cp >= 0x10000 then
+      cp = cp - 0x10000
+      h[#h + 1] = string.format("%04X%04X", 0xD800 + (cp >> 10), 0xDC00 + (cp & 0x3FF))
+    else
+      h[#h + 1] = string.format("%04X", cp)
+    end
+  end
+  return table.concat(h)
+end
+
+local function is_word_break(inline)
+  return inline.t == "Space" or inline.t == "SoftBreak" or inline.t == "LineBreak"
+end
+
+local function copy_wrapped_content(el)
+  local target = el.target
+  if target == "" or target:sub(1, 1) == "#" then return nil end
+  if el.classes:includes("uri") or el.classes:includes("email") then return nil end
+  local plain = pandoc.utils.stringify(el.content)
+  if plain == "" or plain == target or "mailto:" .. plain == target then return nil end
+
+  local first_break, last_break
+  for i, inline in ipairs(el.content) do
+    if is_word_break(inline) then
+      first_break = first_break or i
+      last_break = i
+    end
+  end
+
+  local function slice(a, b)
+    local part = {}
+    for i = a, b do part[#part + 1] = el.content[i] end
+    return part
+  end
+  local function word(inlines, pre, post)
+    local text = pre .. pandoc.utils.stringify(inlines) .. post
+    local out = {pandoc.RawInline("latex", "\\MDLinkWordBegin{" .. utf16_hex(text) .. "}")}
+    for _, inline in ipairs(inlines) do out[#out + 1] = inline end
+    out[#out + 1] = pandoc.RawInline("latex", "\\MDLinkWordEnd{}")
+    return out
+  end
+
+  local close = "](" .. target .. ")"
+  local content = {}
+  local function append(list) for _, inline in ipairs(list) do content[#content + 1] = inline end end
+  if not first_break then
+    append(word(el.content, "[", close))
+  else
+    append(word(slice(1, first_break - 1), "[", ""))
+    append(slice(first_break, last_break))
+    append(word(slice(last_break + 1, #el.content), "", close))
+  end
+  return content
+end
+
 function Link(el)
+  if link_copy then
+    local content = copy_wrapped_content(el)
+    if content then el.content = content end
+  end
   return {pandoc.RawInline("latex", "\\MDLinkBegin{}"), el,
           pandoc.RawInline("latex", "\\MDLinkEnd{}")}
 end
