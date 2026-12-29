@@ -31,9 +31,14 @@
 #   MD_FALLBACK_FONT_NAME=Unifont
 #   MD_FALLBACK_FONT_FILE=unifont-17.0.04.otf
 #
-# Bloques:
-#   ```{.terminal}  aliases: console/output/shell/session
-#   ```{.grid}      aliases: textgrid/screen
+# Código (ver README.md):
+#   MD_CODE_COPY=0|1           1 = código como formas y copia por el ancla (ActualText).
+#   MD_CODE_ANCHOR=│           ancla del margen; vacío o 0 = sin ancla.
+#   MD_CODE_LINENUMBERS=0|1    números de línea (siempre forma, nunca se copian).
+#   MD_CODE_WRAP_INDENT=8      sangría de las filas de continuación; MD_CODE_WRAP_MARK=↳ marca en el margen.
+#
+# Bloques: todos los bloques de código van por la rejilla; las clases terminal, console, output, shell, session,
+#   grid, textgrid y screen se aceptan pero no cambian el resultado.
 #
 # Nota: emoji color vectorial OpenMoji/PDF opcional con ActualText;
 # sólo promociona clusters seleccionados por emojifont y nunca code/grid.

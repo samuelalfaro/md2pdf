@@ -39,3 +39,9 @@ con emojis de OpenMoji.
 
 `tests/UTF-8-demo.md` envuelve el texto «UTF-8 encoded sample plain-text file» de
 Markus Kuhn (2002-07-25, CC BY, según indica el propio fichero).
+
+`tests/CopiaCodigo.md` incluye código de terceros como texto de prueba: la implementación de
+referencia de *Improved Noise* de Ken Perlin (la cabecera del fichero indica «COPYRIGHT 2002 KEN PERLIN»)
+y un fragmento de `math.js` del repositorio `kenperlin/bici` (github.com/kenperlin/bici). Las licencias de
+ambos están **pendientes de contrastar** con sus fuentes; hasta entonces, la autoría es de sus autores y
+el fragmento está ahí solo para probar la copia de código.
