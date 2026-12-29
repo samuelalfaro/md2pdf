@@ -1369,7 +1369,119 @@ local function line_to_grid_cells(line, tabstop, font_context)
   return table.concat(out), indent
 end
 
-local function render_grid_block(text, font_context)
+-- Extrae los bloques de código cercados del Markdown original para obtener
+-- el texto exacto (con tabs y espacios sin normalizar) para el ActualText.
+local original_code_blocks = {}
+
+local function parse_fence(line)
+  local spaces = line:match("^( *)")
+  if #spaces > 3 then return nil end
+  local rest = line:sub(#spaces + 1)
+  local char = rest:sub(1, 1)
+  if char ~= "`" and char ~= "~" then return nil end
+  local count = 0
+  for i = 1, #rest do
+    if rest:sub(i, i) == char then count = count + 1 else break end
+  end
+  if count < 3 then return nil end
+  return { char = char, len = count, indent = #spaces }
+end
+
+local function is_closing_fence(line, fence)
+  local trimmed = line:match("^%s*(.-)%s*$")
+  if #trimmed < fence.len then return false end
+  local count = 0
+  for i = 1, #trimmed do
+    if trimmed:sub(i, i) == fence.char then count = count + 1 else break end
+  end
+  if count < fence.len then return false end
+  return trimmed:sub(count + 1):match("^[ \t]*$") ~= nil
+end
+
+local function drop_fence_indent(line, amount)
+  local i = 1
+  while i <= #line and amount > 0 and line:sub(i, i) == " " do
+    i = i + 1
+    amount = amount - 1
+  end
+  return line:sub(i)
+end
+
+local function load_original_code_blocks()
+  local path = os.getenv("MD_SOURCE_MD")
+  if not path or path == "" then return end
+  local file = io.open(path, "rb")
+  if not file then return end
+  local content = file:read("*a")
+  file:close()
+  content = content:gsub("\r\n", "\n"):gsub("\r", "\n")
+  local lines = {}
+  for line in (content .. "\n"):gmatch("(.-)\n") do
+    lines[#lines + 1] = line
+  end
+  local i = 1
+  while i <= #lines do
+    local fence = parse_fence(lines[i])
+    if fence then
+      local raw_lines = {}
+      local stripped_lines = {}
+      i = i + 1
+      while i <= #lines and not is_closing_fence(lines[i], fence) do
+        raw_lines[#raw_lines + 1] = lines[i]
+        stripped_lines[#stripped_lines + 1] = drop_fence_indent(lines[i], fence.indent)
+        i = i + 1
+      end
+      if i <= #lines then
+        original_code_blocks[#original_code_blocks + 1] = {
+          raw = table.concat(raw_lines, "\n"),
+          stripped = table.concat(stripped_lines, "\n"),
+          used = false,
+        }
+      end
+    end
+    i = i + 1
+  end
+end
+
+if os.getenv("MD_CODE_COPY") == "1" then
+  load_original_code_blocks()
+end
+
+local function expand_tabs(text, tabstop)
+  local out = {}
+  local col = 0
+  for _, cp in utf8.codes(text) do
+    if cp == 9 then
+      local n = tabstop - (col % tabstop)
+      for _ = 1, n do out[#out + 1] = " " end
+      col = col + n
+    else
+      out[#out + 1] = utf8.char(cp)
+      if cp == 10 then col = 0 else col = col + 1 end
+    end
+  end
+  return table.concat(out)
+end
+
+local function take_original_code_block(el)
+  local normalized = normalize_newlines(el.text)
+  for _, block in ipairs(original_code_blocks) do
+    if not block.used then
+      local raw = normalize_newlines(block.raw)
+      local stripped = normalize_newlines(block.stripped)
+      if normalized == raw
+          or normalized == stripped
+          or normalized == expand_tabs(raw, 4)
+          or normalized == expand_tabs(stripped, 4) then
+        block.used = true
+        return block.raw
+      end
+    end
+  end
+  return nil
+end
+
+local function render_grid_block(text, font_context, original_text)
   -- font_context controla selección de fuente.
   -- MDTextGrid solo controla presentación.
   font_context = font_context or "code"
@@ -1390,6 +1502,16 @@ local function render_grid_block(text, font_context)
 
   local lines = {}
   for line in text:gmatch("(.-)\n") do lines[#lines+1] = line end
+
+  -- Si se proporciona el texto original del .md, se usa para el ActualText
+  -- (conserva tabs y espacios exactos, sin normalizar por Pandoc).
+  local original_lines = nil
+  if original_text then
+    original_text = normalize_newlines(original_text)
+    if original_text:sub(-1) ~= "\n" then original_text = original_text .. "\n" end
+    original_lines = {}
+    for line in original_text:gmatch("(.-)\n") do original_lines[#original_lines+1] = line end
+  end
 
   local smart = (os.getenv("MD_CODE_SMART_BREAKS") or "1") == "1"
   -- Con margen (ancla de copia o números de línea) la línea en blanco es una fila más y no desaparece al
@@ -1458,9 +1580,11 @@ local function render_grid_block(text, font_context)
       -- blancos seguidos se perdían. Medido: poppler da 1, 2 y 4 blancos para rachas de 1, 2 y 3.
       local copy = ""
       if anchor_on and not is_blank(line) then
+        local source_line = line
+        if original_lines and original_lines[i] then source_line = original_lines[i] end
         local following, j = 0, i + 1
         while is_blank(lines[j]) do following, j = following + 1, j + 1 end
-        copy = line .. string.rep("\n", following)
+        copy = source_line .. string.rep("\n", following)
       end
       local cells, indent = line_to_grid_cells(line, tabstop, font_context)
       table.insert(out, "\\MDGridRow[" .. utf16_hex(copy) .. "]{" .. indent .. "}{" .. cells .. "}%")
@@ -1504,7 +1628,8 @@ end
 function CodeBlock(el)
   -- Todo bloque de código va por la rejilla, sea cual sea su clase (terminal, grid, screen…) y la política
   -- de fuentes: una sola presentación, con margen, ancla de copia y partido de líneas largas.
-  return pandoc.RawBlock("latex", render_grid_block(el.text, "code"))
+  local original = take_original_code_block(el)
+  return pandoc.RawBlock("latex", render_grid_block(el.text, "code", original))
 end
 
 -- Salto de pagina editorial: solo div vacio con clase pagebreak.
