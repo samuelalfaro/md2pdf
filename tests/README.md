@@ -2,6 +2,25 @@
 
 | Fichero | Qué comprueba |
 |---|---|
-| `UTF-8-demo.md` | El UTF-8-demo de Markus Kuhn dentro de un bloque `{.grid}`: matemáticas, IPA, APL, cajas, griego politónico, georgiano, ruso, tailandés, amárico, runas, braille y tablas de trazos. Origen del modo rejilla. Sirve también para revisar los cortes de página (en los cuatro saltos debe caer en línea en blanco). |
+| `UTF-8-demo.md` | El UTF-8-demo de Markus Kuhn dentro de un bloque de código: matemáticas, IPA, APL, cajas, griego politónico, georgiano, ruso, tailandés, amárico, runas, braille y tablas de trazos. Origen del modo rejilla; sirve también para revisar los cortes de página (deben caer en línea en blanco). |
+| `CopiaCodigo.md` | Código de varios lenguajes (Python con tabuladores, YAML, Java, JavaScript) con líneas largas y líneas en blanco: ajuste de línea, margen, números y copia con Ctrl+A / Ctrl+C. |
+| `enlaces_stress.md` | Enlaces largos, en negrita, en listas y cerca de los márgenes: subrayado, halo y corona. |
+| `Encabezados.md` | Encabezados con comillas, signos y emoji. |
+| `Herramientas.md` | Emoji y escrituras mezcladas en encabezados. |
+| `Listas.md` | Listas con código en línea, énfasis y párrafos largos. |
 
-Pendientes de subir: `Herramientas.md`, `logro.md` y el resto de los «chunguillos».
+## Nombre de los PDF
+
+Cada `.md` tiene sus PDF junto a él:
+
+- `<nombre>_v3.pdf`: generado con `md2pdf_v3.sh` (Chromium).
+- `<nombre>_v5.pdf`: generado con `md2pdf_v5.sh` (LuaLaTeX).
+- `<nombre>_v5_A1b.pdf`: lo mismo con `PDF_A_STANDARD=a-1b`.
+- `CopiaCodigo_v5_<A1b|A2u>_<Default|ON>.pdf`: el estándar PDF/A y, con `ON`, la copia de código activada
+  (`MD_CODE_COPY=1`); `Default` es el valor por defecto. Todos con números de línea.
+
+## Validación
+
+veraPDF 1.30.4: `UTF-8-demo` (normal y con código como formas) pasa PDF/A-2u y PDF/A-1b;
+`enlaces_stress` pasa PDF/A-1b. Los demás documentos no se han validado todavía.
+La copia de código se ha probado a mano en varios visores (ver el README de la raíz).
