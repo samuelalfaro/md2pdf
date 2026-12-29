@@ -3,7 +3,7 @@
 set -uo pipefail
 missing=()
 for f in scrartcl.cls accsupp.sty babel.sty spanish.ldf booktabs.sty enumitem.sty fontspec.sty \
-         fvextra.sty graphicx.sty hyperref.sty luacode.sty needspace.sty selnolig.sty tikz.sty xcolor.sty \
+         graphicx.sty hyperref.sty luacode.sty needspace.sty selnolig.sty tikz.sty xcolor.sty \
          amsmath.sty unicode-math.sty lualatex-math.sty lmodern.sty iftex.sty longtable.sty array.sty \
          calc.sty footnotehyper.sty xurl.sty bookmark.sty setspace.sty microtype.sty upquote.sty \
          geometry.sty colorprofiles.sty; do

@@ -220,6 +220,8 @@ MD_CODE_ANCHOR="${MD_CODE_ANCHOR-│}"                              # ancla en e
 MD_CODE_ANCHOR_COLOR="${MD_CODE_ANCHOR_COLOR:-0.6}"                # gris "g" o "r g b" (0-1) del ancla y de los números de línea
 MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"                    # 1 = números de línea: siempre se dibujan como forma, nunca se copian
 MD_CODE_LINENUMBER_SIZE="${MD_CODE_LINENUMBER_SIZE:-}"             # vacío = tamaño del código menos 2pt
+MD_CODE_WRAP_INDENT="${MD_CODE_WRAP_INDENT:-8}"                    # celdas que sangran el texto de las filas de continuación, además de la sangría de la propia línea
+MD_CODE_WRAP_MARK="${MD_CODE_WRAP_MARK-↳}"                        # marca de continuación en el margen, junto a los números (forma, no seleccionable, color del ancla); vacío = sin marca; sin margen (sin ancla ni números) no se dibuja
 MD_ATTACH_SOURCE="${MD_ATTACH_SOURCE:-0}"                          # 1 = adjunta el Markdown original (PDF/A-2 solo admite adjuntos PDF/A: usa PDF_A_STANDARD=a-3u)
 [ -n "$MD_CODE_LINENUMBER_SIZE" ] || MD_CODE_LINENUMBER_SIZE='\dimexpr\MDCodeFontSize-2pt\relax'
 if [ "$MD_ATTACH_SOURCE" = 1 ] && [ "$PDF_A_MODE" = 1 ] && [[ "$PDF_A_STANDARD" == a-1* || "$PDF_A_STANDARD" == a-2* ]]; then
@@ -259,7 +261,7 @@ export MD_GRID_TABSIZE
 MD_CODE_SMART_BREAKS="${MD_CODE_SMART_BREAKS:-1}"
 MD_BREAK_BASE="${MD_BREAK_BASE:-300}"    # entre filas de un mismo párrafo
 MD_BREAK_BOX="${MD_BREAK_BOX:-5000}"     # entre filas con caracteres de caja
-export MD_CODE_SMART_BREAKS MD_BREAK_BASE MD_BREAK_BOX MD_ANCHOR_ON MD_GUTTER_ON
+export MD_CODE_SMART_BREAKS MD_BREAK_BASE MD_BREAK_BOX MD_ANCHOR_ON MD_GUTTER_ON MD_CODE_WRAP_MARK
 
 SMART_CODE_AFTER_LINES="${SMART_CODE_AFTER_LINES:-1}"
 # Solo se admiten enteros para el argumento opcional de Needspace.
@@ -502,7 +504,7 @@ trap cleanup EXIT
 # Código Lua (filtro de pandoc y librería fx) en ficheros aparte, junto al script.
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 LUA_DIR="${MD2PDF_LUA_DIR:-$(dirname "$SCRIPT_PATH")/lua}"
-[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" && -f "$LUA_DIR/codecopy.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, fxlib.lua, ttfglyph.lua, codecopy.lua)"
+[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" && -f "$LUA_DIR/codecopy.lua" && -f "$LUA_DIR/gridwrap.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, fxlib.lua, ttfglyph.lua, codecopy.lua, gridwrap.lua)"
 
 MD="$TMPDIR/${BASE}.md"
 PREAMBLE="$TMPDIR/preamble-md2pdf.tex"
@@ -650,7 +652,6 @@ generate_header() {
 \usepackage{graphicx}
 \usepackage{tikz}
 \usepackage{accsupp}
-\usepackage{fvextra}
 \usepackage{needspace}
 $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\AtBeginDocument{\\embedfile[desc={Markdown original}]{$(basename "$MD")}}")
 \usepackage{booktabs} % Reglas para tabular y longtable
@@ -1110,7 +1111,7 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 % Con MD_CODE_COPY=1 el ancla es texto (lleva el ActualText); con 0 es forma, como los números.
 \newcommand{\MDAnchorGlyph}{{\ifnum$MD_ANCHOR_ON=1 \directlua{fx.begin("plain")}\else\directlua{fx.begin("shape")}\fi\MDCodeAnchorChar}}
 \newcounter{MDGridLine}
-% \MDGutterBox{texto en hexadecimal UTF-16 o vacío}{número}: vacío = el texto se recoge de la propia línea
+% \MDGutterBox{texto en hexadecimal UTF-16 del ActualText}{número de línea}
 \newcommand{\MDGutterBox}[2]{%
   \hbox to \MDGutterW{%
     \ifnum$MD_ANCHOR_ON=1 \directlua{codecopy.gutter_open("#1")}\else\directlua{codecopy.tint()}\fi
@@ -1121,18 +1122,6 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
     \ifnum$MD_ANCHOR_ON=1 \directlua{codecopy.gutter_close()}\else\directlua{codecopy.untint()}\fi
     \hss}%
 }
-\newcommand{\MDCodeLineFormat}[1]{\ifnum$MD_ANCHOR_ON=1 \directlua{codecopy.line()}\fi\MDGutterBox{}{\arabic{FancyVerbLine}} #1}
-\newcommand{\MDCodeBlockSetup}{%
-  \ttfamily
-  \ifdefined\setstretch\setstretch{1}\fi
-  \fontsize{\MDCodeFontSize}{\MDCodeLineHeight}\selectfont
-  \MDCodeShape
-  \ifnum$MD_GUTTER_ON=1 \let\FancyVerbFormatLine\MDCodeLineFormat\fi
-}
-
-\\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines=true,breakindent=\\MDGutterW,commandchars=\\\\\\{\\},formatcom=\\MDCodeBlockSetup}
-\\RecustomVerbatimEnvironment{Verbatim}{Verbatim}{breaklines=true,breakindent=\\MDGutterW,obeytabs=true,tabsize=$MD_GRID_TABSIZE,formatcom=\\MDCodeBlockSetup}
-
 \newlength{\MDGridCellWidth}
 \setlength{\MDGridCellWidth}{$MD_GRID_CELL_WIDTH}
 \newlength{\MDGridCellHeight}
@@ -1144,15 +1133,6 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
   \ifdefined\setstretch\setstretch{1}\fi
   \fontsize{$MD_GRID_FONT_SIZE}{\MDGridCellHeight}\selectfont
   \MDCodeShape
-}
-
-\DefineVerbatimEnvironment{MDTerminalBlock}{Verbatim}{%
-  breaklines=false,
-  breakanywhere=false,
-  obeytabs=true,
-  tabsize=$MD_GRID_TABSIZE,
-  xleftmargin=$MD_CODE_INDENT,
-  formatcom=\MDGridFontSetup
 }
 
 \newenvironment{MDTextGrid}{%
@@ -1171,14 +1151,43 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 \newcommand{\MDGridCell}[2][1]{%
   \makebox[\dimexpr #1\MDGridCellWidth\relax][\MDGridCellAlign]{#2}%
 }
-% [texto de la fila en hexadecimal UTF-16, para el ancla de copia]
-\newcommand{\MDGridRow}[2][]{%
+% Fila de código: [texto de la línea en hexadecimal UTF-16, para el ancla de copia]{sangría de la línea en columnas}{celdas}.
+% Si no cabe se parte en filas visuales (gridwrap.lua): la primera lleva el margen (número y ancla) y cada
+% continuación una marca en el margen, en la columna del número de línea (o en la del ancla si no hay números),
+% y el texto sangrado.
+\newbox\MDRowBox\newbox\MDChunkBox\newcount\MDWrapMore\newdimen\MDWrapTextKern
+\newcommand{\MDContCell}{\hbox to \MDGridCellWidth{}}
+% Margen de una fila de continuación: la marca, como forma y con el tamaño y el gris de los números.
+\newcommand{\MDWrapGutter}{%
+  \hbox to \MDGutterW{%
+    \ifnum$MD_GUTTER_ON=1
+      \directlua{codecopy.tint()}%
+      {\directlua{fx.begin("shape")}\fontsize{\MDNumSizeL}{\MDNumSizeL}\selectfont
+       \ifnum$MD_CODE_LINENUMBERS=1 \hbox to \MDNumW{\hss\MDContCell}\else\MDContCell\fi}%
+      \directlua{codecopy.untint()}%
+    \fi
+    \hss}%
+}
+\newcommand{\MDGridRowStrut}{\rule[-0.2\MDGridCellHeight]{0pt}{\MDGridCellHeight}}
+\def\MDGridRowRest{%
+  \ifnum\MDWrapMore=1
+    \penalty7000
+    \directlua{gridwrap.next(\number\MDChunkBox)}%
+    \noindent\hbox{\MDGridRowStrut\MDWrapGutter\kern\MDWrapTextKern\box\MDChunkBox}\par\nointerlineskip
+    \expandafter\MDGridRowRest
+  \fi
+}
+\newcommand{\MDGridRow}[3][]{%
   \stepcounter{MDGridLine}%
+  \setbox\MDRowBox\hbox{#3}%
+  \directlua{gridwrap.begin(\number\MDRowBox, \number\dimexpr\hsize-\leftskip-\MDGutterW\relax, \number\MDGridCellWidth, #2, $MD_CODE_WRAP_INDENT)}%
+  \directlua{gridwrap.next(\number\MDChunkBox)}%
   \noindent\hbox{%
-    \rule[-0.2\MDGridCellHeight]{0pt}{\MDGridCellHeight}%
+    \MDGridRowStrut
     \ifnum$MD_GUTTER_ON=1 \MDGutterBox{#1}{\arabic{MDGridLine}}\fi
-    #2%
-  }\par\nointerlineskip%
+    \box\MDChunkBox
+  }\par\nointerlineskip
+  \MDGridRowRest
 }
 % Línea en blanco como pegamento: desaparece si cae al principio de página. No lleva ancla: el salto
 % de línea va en el texto de la fila anterior.
@@ -1200,6 +1209,7 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 ttfglyph = dofile("$LUA_DIR/ttfglyph.lua")
 fx = dofile("$LUA_DIR/fxlib.lua")
 codecopy = dofile("$LUA_DIR/codecopy.lua")
+gridwrap = dofile("$LUA_DIR/gridwrap.lua")
 codecopy.color("$MD_CODE_ANCHOR_COLOR")
 -- /CIDSet: ver MD_OMIT_CIDSET en la cabecera del script.
 if $MD_OMIT_CIDSET == 1 then pdf.setomitcidset(1) end
