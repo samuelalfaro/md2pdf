@@ -1425,7 +1425,9 @@ run_pandoc() {
   if [ -z "$(yaml_scalar title)" ]; then
     title_args=(-M "title-meta=$(derive_title_meta)")
   fi
-  MD_SOURCE_MD="$MD" pandoc -s "$MD" \
+  local source_env=()
+  [ "$MD_CODE_COPY" = 1 ] && source_env=(MD_SOURCE_MD="$MD")
+  "${source_env[@]+"${source_env[@]}"}" pandoc -s "$MD" \
     ${title_args[@]+"${title_args[@]}"} \
     -f markdown+definition_lists+fenced_code_blocks+backtick_code_blocks+smart \
     -t latex \

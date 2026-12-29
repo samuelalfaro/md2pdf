@@ -1443,7 +1443,9 @@ local function load_original_code_blocks()
   end
 end
 
-load_original_code_blocks()
+if os.getenv("MD_CODE_COPY") == "1" then
+  load_original_code_blocks()
+end
 
 local function expand_tabs(text, tabstop)
   local out = {}
