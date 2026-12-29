@@ -10,9 +10,19 @@ dofile("enlaces.lua")}
 \font\tiny={ttf:\ttfreg} at 0.3pt \directlua{TINY_ID=font.id("tiny")}
 \hyphenchar\reg=-1 \hyphenchar\bld=-1 \reg \parindent=0pt \baselineskip=14pt \hoffset=-1in \voffset=-1in
 \advance\hoffset by 20mm \advance\voffset by 15mm
-\hsize=80mm \vsize=60mm \parskip=6pt \tolerance=10000 \pretolerance=-1
-% enlace externo con texto distinto del destino: lleva [ ] ( )
-\def\lnk#1#2{\directlua{link_open()}\pdfextension startlink attr{/Border [0 0 0]} user{/Subtype /Link /A << /Type /Action /S /URI /URI (\directlua{link_uri(#1)}) >>}#2\pdfextension endlink\directlua{link_close(#1)}}
+\overfullrule=0pt \hsize=80mm \vsize=60mm \parskip=6pt \tolerance=10000 \pretolerance=-1
+% enlace externo con texto distinto del destino: #1 = n, #2 = primera palabra, #3 = resto intermedio (con sus espacios), #4 = ultima palabra
+\newbox\wa \newbox\wb
+\def\empty{}
+\def\lnk#1#2#3#4{\pdfextension startlink attr{/Border [0 0 0]} user{/Subtype /Link /A << /Type /Action /S /URI /URI (\directlua{link_uri(#1)}) >>}%
+  \def\tmp{#4}\ifx\tmp\empty
+    \setbox\wa\hbox{#2}\directlua{wrap_word(\the\wa, "[", #1)}\box\wa
+  \else
+    \setbox\wa\hbox{#2}\directlua{wrap_word(\the\wa, "[", 0)}\box\wa
+    #3%
+    \setbox\wb\hbox{#4}\directlua{wrap_word(\the\wb, "", #1)}\box\wb
+  \fi
+  \pdfextension endlink}
 % enlace sin envoltorio (autoenlace, correo, interno)
 \def\raw#1#2{\pdfextension startlink attr{/Border [0 0 0]} user{/Subtype /Link /A << /Type /Action /S /URI /URI (#1) >>}#2\pdfextension endlink}
 \input cuerpo.tex

@@ -1,25 +1,37 @@
 # Banco de copia de enlaces
 
-Objetivo: que al copiar un enlace del PDF se pegue `[texto](url)` y no solo `texto`, sin cambiar lo que se ve.
+Objetivo: que al seleccionar y copiar un enlace del PDF se pegue `[texto](url)`, y que lo seleccionable y visible sea solo el texto.
 Solo enlaces `[texto](url)` externos; no los autoenlaces (URL o correo con texto igual al destino) ni los internos.
-El título (`"título"`) no se copia, y el formato interno del texto (negrita, código) se pega como texto plano.
+El título (`"título"`) no se copia, y el formato interno (negrita, código) se pega como texto plano.
 
-Mecanismo: dos piezas de texto invisible (`3 Tr`) con glifos reales y ToUnicode, cada una en una caja de ancho 0:
-`[` justo antes del texto del enlace y `](url)` justo después. No usa `/ActualText`.
+## Mecanismo
 
-Compilar y medir: `LNK_VAR=a luatex enlaces.tex` (FXLAB_TTF / FXLAB_BOLD = otras fuentes TTF) y
-`python3 puntua.py enl_a.pdf` (poppler, MuPDF y PDFium frente a `esperado.txt`; necesita pymupdf y pypdfium2).
-`cuerpo.tex` tiene el texto de prueba: enlace simple, partido en varias líneas, entre paréntesis y comas,
-con fuente en negrita dentro, autoenlace y correo sin envoltorio, y un enlace que cruza de página (`enl_pagina.pdf`,
-con `\vsize=47mm`).
+`/ActualText` en dos palabras del enlace, cada una dentro de una caja indivisible (así un `BDC…EMC` no puede cruzar
+una línea ni una página):
+
+| Palabra | Se pega |
+|---|---|
+| primera | `[palabra` |
+| última | `palabra](url)` |
+| única | `[palabra](url)` |
+| intermedias | sin cambios |
+
+Los visores que ignoran `/ActualText` (Firefox, Ghostscript) pegan solo el título: se pierde el destino, pero no sobra nada.
+
+Compilar y medir: `luatex enlaces.tex` (`FXLAB_TTF` / `FXLAB_BOLD` = otras fuentes TTF) y
+`python3 puntua.py enl_w.pdf` (poppler, MuPDF y PDFium frente a `esperado.txt`; necesita pymupdf y pypdfium2).
+`cuerpo.tex` contiene: enlace simple, enlace de una palabra, partido en varias líneas, entre paréntesis y comas,
+con negrita dentro, autoenlace y correo sin envoltorio, y enlaces que cruzan de página (`enl_pagina.pdf`, con `\vsize=47mm`).
 
 ## Resultados (sandbox; no hay Firefox, Chrome, xreader ni pdf.js)
 
-| Variante (`LNK_VAR`) | Resultado |
-|---|---|
-| `a` caja de ancho 0, glifos a tamaño normal | Elegida. El contenido llega íntegro en los tres motores, también con el enlace partido en líneas y en páginas. Solo cambia el espaciado: un espacio entre `)` de `](url)` y la puntuación siguiente (`) ,` `) .`), y en `pdftotext -raw` otro tras `[` |
-| `b` `Tz 1` (texto comprimido) | Descartada: poppler y MuPDF pierden letras de la URL (LuaTeX no sabe que el avance cambió) |
-| `c` fuente diminuta (0,3 / 1 / 3 pt) | Descartada: poppler (modo por defecto) pierde o reordena las piezas |
+- poppler (normal y `-raw`) y PDFium: texto exacto, también con enlaces partidos entre líneas y páginas.
+- MuPDF: aplica el `/ActualText` pero recorta el reemplazo cuando coincide con el texto original en los bordes
+  (pierde el `[` de la primera palabra y un `)` pegado al final del enlace). Con un espacio final se arregla lo primero
+  pero se duplica el espacio en los demás visores; se deja sin parche.
 
-Los espacios sobrantes junto a la puntuación vienen de que la pieza invisible se solapa con el texto que le sigue;
-no se han podido evitar sin romper otra cosa. Queda por comprobar a mano en los visores y con veraPDF.
+## Descartado
+
+Primer intento: texto invisible (`3 Tr`) con `[` y `](url)` en cajas de ancho 0. Copiaba bien, pero:
+`\overfullrule` dibujaba un recuadro negro al final de cada pieza, y la selección resaltaba texto fuera de la mancha
+(las piezas invisibles se desbordan por la derecha). Variantes con `Tz` y con fuente diminuta fallaban en poppler o MuPDF.
