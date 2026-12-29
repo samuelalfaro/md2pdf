@@ -1,0 +1,4 @@
+Texto antes de [un enlace sencillo](https://example.org/uno) y después.
+Un enlace [que se parte entre varias líneas porque es largo para el ancho](https://example.org/dos?x=1&y=2) seguido de punto.
+Pegado a paréntesis ([entre paréntesis](https://example.org/a_b/c~d#frag)) y coma, [otra](https://example.org/cuatro), y [negrita con fuente distinta](https://example.org/cinco(con)parentesis).
+Autoenlace https://example.org y correo a@b.org, sin envoltorio.

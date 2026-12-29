@@ -1,0 +1,19 @@
+% Compilar:  LNK_VAR=b luatex enlaces.tex   (FXLAB_TTF=fuente TTF)
+\input ltluatex
+\pagewidth=210mm \pageheight=120mm
+\directlua{ttfglyph = dofile("../../lua/ttfglyph.lua")
+dofile("ttffont.lua")
+dofile("enlaces.lua")}
+\edef\ttfreg{\directlua{tex.print(os.getenv("FXLAB_TTF") or "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}}
+\edef\ttfbold{\directlua{tex.print(os.getenv("FXLAB_BOLD") or "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")}}
+\font\reg={ttf:\ttfreg} at 11pt \font\bld={ttf:\ttfbold} at 11pt
+\font\tiny={ttf:\ttfreg} at 0.3pt \directlua{TINY_ID=font.id("tiny")}
+\hyphenchar\reg=-1 \hyphenchar\bld=-1 \reg \parindent=0pt \baselineskip=14pt \hoffset=-1in \voffset=-1in
+\advance\hoffset by 20mm \advance\voffset by 15mm
+\hsize=80mm \vsize=60mm \parskip=6pt \tolerance=10000 \pretolerance=-1
+% enlace externo con texto distinto del destino: lleva [ ] ( )
+\def\lnk#1#2{\directlua{link_open()}\pdfextension startlink attr{/Border [0 0 0]} user{/Subtype /Link /A << /Type /Action /S /URI /URI (\directlua{link_uri(#1)}) >>}#2\pdfextension endlink\directlua{link_close(#1)}}
+% enlace sin envoltorio (autoenlace, correo, interno)
+\def\raw#1#2{\pdfextension startlink attr{/Border [0 0 0]} user{/Subtype /Link /A << /Type /Action /S /URI /URI (#1) >>}#2\pdfextension endlink}
+\input cuerpo.tex
+\bye
