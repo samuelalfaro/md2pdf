@@ -30,6 +30,12 @@ con negrita dentro, autoenlace y correo sin envoltorio, y enlaces que cruzan de 
   (pierde el `[` de la primera palabra y un `)` pegado al final del enlace). Con un espacio final se arregla lo primero
   pero se duplica el espacio en los demás visores; se deja sin parche.
 
+## Pegado medido por Samuel (`enl_w.pdf`, fuentes reales)
+
+Chromium, xreader, `pdftotext` y `mutool` (versión reciente) pegan `[texto](url)` como se espera, incluidos los enlaces
+partidos entre líneas y entre páginas. Ghostscript ignora `/ActualText` y pega solo el texto. El MuPDF del sandbox
+(más antiguo) recortaba el reemplazo; el reciente no.
+
 ## Descartado
 
 Primer intento: texto invisible (`3 Tr`) con `[` y `](url)` en cajas de ancho 0. Copiaba bien, pero:
