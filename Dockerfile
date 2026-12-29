@@ -6,7 +6,6 @@
 FROM debian:trixie-slim
 
 ARG PANDOC_VERSION=3.15
-ARG TARGETARCH
 ARG FONTS_UNPINNED=0
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -18,9 +17,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/*
 
 # Pandoc: binario oficial de la release (el de Debian es más antiguo que el 3.8 requerido).
-RUN case "$TARGETARCH" in amd64|arm64) ;; *) echo "Arquitectura no soportada: $TARGETARCH" >&2; exit 1;; esac \
+RUN ARCH=$(dpkg --print-architecture) \
+ && case "$ARCH" in amd64|arm64) ;; *) echo "Arquitectura no soportada: $ARCH" >&2; exit 1;; esac \
  && curl -fsSL -o /tmp/pandoc.tgz \
-      "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-${TARGETARCH}.tar.gz" \
+      "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-${ARCH}.tar.gz" \
  && tar -xzf /tmp/pandoc.tgz -C /usr/local --strip-components=1 "pandoc-${PANDOC_VERSION}/bin/pandoc" \
  && rm /tmp/pandoc.tgz && pandoc --version | head -n1
 
