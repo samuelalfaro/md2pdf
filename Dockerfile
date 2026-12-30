@@ -1,16 +1,19 @@
 # syntax=docker/dockerfile:1
-# md2pdf (backends v3: Chromium + v5: Pandoc + LuaLaTeX). Base Debian trixie.
-# Multi-stage: el stage builder descarga Pandoc y fuentes; el stage final
-# instala los paquetes de sistema y copia solo los artefactos.
+# md2pdf (backends v3: Chromium + v4: iText/Java + v5: Pandoc + LuaLaTeX). Base Debian trixie.
+# Multi-stage: el stage builder descarga Pandoc, fuentes, iText y veraPDF;
+# el stage final instala los paquetes de sistema y copia solo los artefactos.
 #
 # Construir:  docker build -t md2pdf .
 # Usar v5:    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" md2pdf documento.md [salida.pdf]
 # Usar v3:    docker run --rm --user "$(id -u):$(id -g)" -e MD2PDF_BACKEND=v3 -v "$PWD:/work" md2pdf documento.md [salida.pdf]
+# Usar v4:    docker run --rm --user "$(id -u):$(id -g)" -e MD2PDF_BACKEND=v4 -v "$PWD:/work" md2pdf documento.md [salida.pdf]
+# Validar:    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" md2pdf-validate documento.pdf
 
-# --- Stage builder: descarga Pandoc y fuentes -------------------------------
+# --- Stage builder: descarga Pandoc, fuentes, iText y veraPDF ---------------
 FROM debian:trixie-slim AS builder
 
 ARG PANDOC_VERSION=3.15
+ARG ITAL_VERSION=9.0.0
 ARG FONTS_UNPINNED=0
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -32,6 +35,18 @@ COPY docker/fonts.txt docker/get-fonts.sh /tmp/docker/
 RUN FONTS_UNPINNED="$FONTS_UNPINNED" bash /tmp/docker/get-fonts.sh /tmp/docker/fonts.txt /fonts \
  && rm -rf /tmp/docker
 
+# iText Core 9 (Java) desde Maven Central.
+RUN mkdir -p /itext && cd /itext \
+ && for artifact in kernel layout io; do \
+      curl -fsSL -o "${artifact}-${ITAL_VERSION}.jar" \
+        "https://repo1.maven.org/maven2/com/itextpdf/${artifact}/${ITAL_VERSION}/${artifact}-${ITAL_VERSION}.jar"; \
+    done
+
+# veraPDF CLI (placeholder — URL a confirmar cuando se publique v4).
+# RUN mkdir -p /verapdf && cd /verapdf \
+#  && curl -fsSL -o verapdf-cli.zip "URL_A_CONFIRMAR" \
+#  && unzip -q verapdf-cli.zip && rm verapdf-cli.zip
+
 # --- Stage final: imagen de ejecución ---------------------------------------
 FROM debian:trixie-slim
 
@@ -39,14 +54,17 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl unzip perl poppler-utils chromium qpdf \
+      openjdk-21-jre-headless \
       texlive-luatex texlive-latex-base texlive-latex-recommended texlive-latex-extra \
       texlive-pictures texlive-fonts-recommended texlive-lang-spanish texlive-plain-generic \
       texlive-science lmodern \
  && rm -rf /var/lib/apt/lists/*
 
-# Copiar Pandoc y fuentes desde el stage builder.
+# Copiar Pandoc, fuentes, iText y veraPDF desde el stage builder.
 COPY --from=builder /pandoc/ /usr/local/
 COPY --from=builder /fonts/ /usr/local/share/md2pdf/fonts/
+COPY --from=builder /itext/ /usr/local/share/md2pdf/itext/
+# COPY --from=builder /verapdf/ /usr/local/share/md2pdf/verapdf/
 
 COPY docker/check-tex.sh /usr/local/bin/check-tex.sh
 RUN check-tex.sh
@@ -60,8 +78,16 @@ COPY lua/ /usr/local/share/md2pdf/lua/
 COPY docker/licenses/ /usr/local/share/md2pdf/licenses/
 RUN chmod +x /usr/local/bin/md2pdf-v5 /usr/local/bin/md2pdf-v3
 
-# Wrapper: elige backend por MD2PDF_BACKEND (v5 por defecto, v3 para Chromium).
-RUN printf '#!/usr/bin/env bash\nset -e\nif [ "${MD2PDF_BACKEND:-v5}" = "v3" ]; then\n  exec /usr/local/bin/md2pdf-v3 "$@"\nelse\n  exec /usr/local/bin/md2pdf-v5 "$@"\nfi\n' > /usr/local/bin/md2pdf \
+# Placeholder para v4 (iText/Java) — se añade cuando se publique el código.
+# COPY md2pdf_v4.sh /usr/local/bin/md2pdf-v4
+# RUN chmod +x /usr/local/bin/md2pdf-v4
+
+# Wrapper de validación PDF/A con veraPDF.
+RUN printf '#!/usr/bin/env bash\nset -e\nPDF="$1"\njava -jar /usr/local/share/md2pdf/verapdf/veraPDF-cli.jar --format text "$PDF"\n' > /usr/local/bin/md2pdf-validate \
+ && chmod +x /usr/local/bin/md2pdf-validate
+
+# Wrapper: elige backend por MD2PDF_BACKEND (v5 por defecto, v3/v4 opcionales).
+RUN printf '#!/usr/bin/env bash\nset -e\ncase "${MD2PDF_BACKEND:-v5}" in\n  v3) exec /usr/local/bin/md2pdf-v3 "$@" ;;\n  v4) exec /usr/local/bin/md2pdf-v4 "$@" ;;\n  *) exec /usr/local/bin/md2pdf-v5 "$@" ;;\nesac\n' > /usr/local/bin/md2pdf \
  && chmod +x /usr/local/bin/md2pdf
 
 ENV MD2PDF_LUA_DIR=/usr/local/share/md2pdf/lua \
