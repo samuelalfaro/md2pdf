@@ -1421,7 +1421,10 @@ local function line_to_grid_cells(line, tabstop, font_context, styles, line_offs
     if leading and cell.text == " " then indent = indent + 1 else leading = false end
     local visual = render_text_with_policy(cell.text, font_context)
     if cell.style == "b" then visual = "\\textbf{" .. visual .. "}" end
-    if cell.style == "i" then visual = "\\textit{" .. visual .. "}" end
+    -- La rejilla reserva el avance del glifo, no la corrección itálica de LaTeX.
+    -- \textit añade esa corrección a cada celda; con alineado a la derecha
+    -- adelanta el glifo (p. ej. V junto a A). Un grupo con \itshape no la añade.
+    if cell.style == "i" then visual = "{\\itshape " .. visual .. "}" end
     table.insert(out, "\\MDGridCell[" .. tostring(cell.width) .. "]{" .. visual .. "}")
   end
 
