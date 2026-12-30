@@ -9,6 +9,7 @@
 # MD_CODE_WRAP_INDENT=8      sobreescrituras opcionales del CSS (unidades explícitas).
 # MD_CODE_TRACKING=-0.25pt    espaciado entre caracteres; 0pt lo desactiva.
 # MD_CODE_EXTRA_WIDTH=0pt    anchura extra hacia el margen derecho (solo bloques).
+# MD_CODE_WRAP_MARK=↳         0 o vacío oculta la marca visual de continuación.
 
 set -euo pipefail
 export LANG="${LANG:-C.UTF-8}"
@@ -184,6 +185,9 @@ cp "$MD_CHROMIUM_CSS_SOURCE" "$CHROMIUM_CSS"
 # No cambian el Markdown ni el fichero CSS de origen.
 if [[ "$MD_CODE_LINENUMBERS" == 1 ]]; then
   printf '\n:root { --code-number-content: counter(md-source-line); --code-number-gutter: 19pt; --code-rule-width: 0.35pt; --code-rule-gap: 7pt; }\n' >> "$CHROMIUM_CSS"
+fi
+if [[ "${MD_CODE_WRAP_MARK-↳}" == 0 || -z "${MD_CODE_WRAP_MARK-↳}" ]]; then
+  printf '\n:root { --code-wrap-mark-image: none; }\n' >> "$CHROMIUM_CSS"
 fi
 for setting in MD_CODE_FONT_SIZE:code-size MD_CODE_LINE_HEIGHT:code-leading MD_CODE_INDENT:code-indent MD_CODE_EXTRA_WIDTH:code-extra-width; do
   name="${setting%%:*}"; property="${setting#*:}"; value="${!name:-}"
