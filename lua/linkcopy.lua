@@ -32,8 +32,13 @@ local function carrier(box)
   c.font, c.char, c.lang = g.font, g.char, g.lang
   local skip = luatexbase and luatexbase.attributes and luatexbase.attributes.FxSkip
   if skip then node.set_attribute(c, skip, 1) end
+  -- El glifo retrocede su propio ancho: queda encima del final de la palabra y no sobresale. Si sobresaliese, el visor
+  -- veria el tramo mas ancho que la palabra y no pondria el espacio con la palabra siguiente.
+  local back = node.new("kern", 1)
+  back.kern = -c.width
   local on, off = literal("3 Tr"), literal("0 Tr")
-  on.next, c.prev = c, on
+  on.next, back.prev = back, on
+  back.next, c.prev = c, back
   c.next, off.prev = off, c
   local hb = node.hpack(on)
   hb.width = 0
