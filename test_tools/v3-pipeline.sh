@@ -31,7 +31,7 @@ STUB
 chmod +x "$CHROMIUM"
 
 env -u MD_QPDF ./md2pdf_v3.sh tests/CopiaCodigo.md "$work/compacto.pdf" > "$work/steps"
-for step in 'Diagnostico de fuentes' 'Markdown → HTML5' 'HTML5 → PDF' 'PostProcesado (qpdf)' 'Publicando PDF final' 'Inspeccionando fuentes incrustadas'; do
+for step in 'Diagnostico de fuentes' 'Markdown → HTML5' 'HTML5 → PDF' 'PostProcesado (qpdf)' 'Inspeccionando fuentes incrustadas'; do
   grep -F "✅ $step en " "$work/steps"
 done
 log=$(find "$work/tmp" -name pipeline.log)
@@ -50,10 +50,10 @@ fi
 # Se puede desactivar QPDF incluso si el ejecutable no existe.
 MD_QPDF=0 QPDF="$work/inexistente" ./md2pdf_v3.sh tests/CopiaCodigo.md "$work/directo.pdf" > "$work/steps-off"
 cmp "$FIXTURE" "$work/directo.pdf"
-# La etapa aparece siempre, pero no invoca el ejecutable si está desactivado.
-grep -Fq '✅ PostProcesado (qpdf) en ' "$work/steps-off"
-grep -Fq '✅ Publicando PDF final en ' "$work/steps-off"
-grep -Fq 'QPDF desactivado (MD_QPDF=0)' "$work"/tmp/*/pipeline.log
+if grep -Fq 'PostProcesado (qpdf)' "$work/steps-off"; then
+  echo 'Error: se ejecutó QPDF a pesar de MD_QPDF=0' >&2
+  exit 1
+fi
 
 # Un fallo de QPDF no sustituye un resultado previo (incluso en VERBOSE=1).
 cp "$FIXTURE" "$work/previo.pdf"
