@@ -41,14 +41,23 @@ Uno más: café́😀fin
 5 café́s ☕
 
 
-# H1 ☮︎ *Paz*: ሰላም y **amor** ❤️ ***negritaCursiva***
+# H1 ☮️ *Paz*: ሰላም y **amor** ❤️ ***negritaCursiva***
 
-## H2 ☮︎ *Paz*: ሰላም y **amor** ❤️ ***negritaCursiva***
+## H2 ☮️ *Paz*: ሰላም y **amor** ❤️ ***negritaCursiva***
 
-### H3 ☮︎ *Paz*: ሰላም y **amor** ❤️ ***negritaCursiva***
+### H3 ☮️ *Paz*: ሰላም y **amor** ❤️ ***negritaCursiva***
 
-#### H4 ☮︎ *Paz*: ሰላም y **amor** ❤️ ***negritaCursiva***
+#### H4 ☮️ *Paz*: ሰላም y **amor** ❤️ ***negritaCursiva***
 
-##### H5 ☮︎ *Paz*: ሰላም y **amor** ❤️ ***negritaCursiva***
+##### H5 ☮️ *Paz*: ሰላም y **amor** ❤️ ***negritaCursiva***
 
-###### H6 ☮︎ *Paz*: ሰላም y **amor** ❤️ ***negritaCursiva***
+###### H6 ☮️ *Paz*: ሰላም y **amor** ❤️ ***negritaCursiva***
+
+---
+
+Combinaciones problemáticas:
+
+- 262E solo — ☮ 
+- 262E FE0E, texto — ☮︎ 
+- 262E FE0F, emoji — ☮️ 
+
