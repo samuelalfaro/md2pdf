@@ -149,4 +149,48 @@ Abyssinica SIL es Allison, OpenMoji es Claire y Ubuntu Mono es Bender.
 
 ## Licencia
 
-El código, bajo [WTFPL](LICENSE). Las fuentes, los emojis y los textos de prueba conservan las suyas.
+La licencia [WTFPL v2](LICENSE) se aplica **únicamente al código original de md2pdf
+publicado en este repositorio**, salvo indicación expresa de otra licencia en un componente.
+No se extiende a las obras, recursos ni dependencias de terceros.
+
+- Las tipografías ([Fira Sans](https://github.com/bBoxType/FiraSans),
+  [Abyssinica SIL](https://github.com/silnrsi/font-abyssinica),
+  [Ubuntu Mono](https://canonical.com/legal/font-licence) y
+  [UnifontEx](https://github.com/stgiga/UnifontEX)) conservan las licencias y
+  derechos de sus respectivos titulares. Lo mismo se aplica a los gráficos y fuentes
+  de [OpenMoji](https://github.com/hfg-gmuend/openmoji), bajo CC BY-SA 4.0,
+  incluidas sus versiones convertidas a PDF. Véase [NOTICE.md](NOTICE.md).
+- Los Markdown de ejemplo y sus PDF pueden contener obras ajenas, utilizadas como
+  material de prueba. Se mantiene la atribución y la licencia de cada obra:
+  [UTF-8-demo](https://www.cl.cam.ac.uk/~mgk25/ucs/examples/UTF-8-demo.txt) de
+  Markus Kuhn (CC BY, versión no indicada en el original);
+  [math.js de bici](https://github.com/kenperlin/bici/blob/main/core/js/math.js)
+  de Ken Perlin (MIT según el
+  [package.json del proyecto](https://github.com/kenperlin/bici/blob/main/package.json));
+  e [Improved Noise](https://mrl.cs.nyu.edu/~perlin/noise/) de Ken Perlin
+  (copyright 2002; no se ha localizado una licencia explícita de redistribución
+  para esa implementación concreta). La atribución no sustituye al permiso:
+  los materiales cuya licencia no esté acreditada quedan fuera de WTFPL y
+  no deben redistribuirse sin verificar la autorización correspondiente.
+
+### Distribución de la imagen Docker
+
+La imagen reúne programas y recursos independientes; no se ofrece su contenido
+íntegro bajo WTFPL. El hecho de empaquetarlos juntos no cambia las licencias
+individuales (véase, por ejemplo, la [sección 5 de GPLv3](https://www.gnu.org/licenses/gpl-3.0.html#section5)
+y las [FAQ de Creative Commons sobre colecciones](https://creativecommons.org/faq/#if-i-create-a-collection-that-includes-a-work-offered-under-a-cc-license-which-licenses-may-i-choose-for-the-collection)).
+
+Antes de publicar una imagen binaria se deberán incluir las licencias completas,
+los avisos de copyright y las atribuciones de los componentes distribuidos
+(incluidas las fuentes y OpenMoji), además de facilitar el código fuente
+correspondiente cuando lo exijan sus licencias. Publicar un Dockerfile no
+equivale a cumplir todas las obligaciones de redistribución de una imagen.
+Los documentos de prueba no forman parte de la imagen.
+
+Si se incorpora iText Core Community como biblioteca de un futuro motor Java,
+el módulo que lo utilice deberá distribuirse conforme a
+[AGPLv3 y las condiciones de iText](https://itextpdf.com/how-buy/AGPLv3-license)
+(o con una licencia comercial adecuada). Esto no implica relicenciar los
+otros motores independientes por compartir la misma imagen. VeraPDF puede
+ejecutarse como herramienta CLI independiente, bajo su propia licencia
+[GPLv3+ o MPLv2+](https://github.com/veraPDF/veraPDF-apps).
