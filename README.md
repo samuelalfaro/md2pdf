@@ -144,9 +144,114 @@ Los `.md` de [tests/](tests/) cubren casos difíciles; el detalle está en [test
 
 ## The Breakfast Club
 
-Cada tipografía hace de personaje de *The Breakfast Club*: Fira Sans es Brian, UnifontEx es Andrew,
-Abyssinica SIL es Allison, OpenMoji es Claire y Ubuntu Mono es Bender.
+Cinco arquetipos claros:
+
+- **El deportista**  
+  Fuerte, competitivo, acostumbrado a ganar.  
+  Lleva el peso de las expectativas ajenas y apenas
+  se permite mostrar debilidad.
+
+- **La princesa**  
+  Popular, cuidadosa de su imagen, siempre en el centro.  
+  Sabe moverse entre las apariencias, aunque por dentro
+  también carga con sus propias dudas.
+
+- **El cerebrito**  
+  Inteligente, responsable, el que siempre tiene la respuesta.  
+  Se esconde detrás del conocimiento porque le resulta
+  más seguro que arriesgarse a fallar.
+
+- **La rara**  
+  Silenciosa, impredecible, difícil de catalogar.  
+  Observa más de lo que habla y guarda un mundo
+  propio al que casi nadie tiene acceso.
+
+- **El rebelde**  
+  Provocador, desafiante, el que se niega a encajar.  
+  Usa la confrontación como escudo y esconde,
+  detrás de la actitud, una vulnerabilidad real.
+
+La combinación de tipografías es deliberadamente ecléctica, al estilo
+más ochentero de Cyndi Lauper: tutú de bailarina, mallas de colores
+y botas de seguridad, todo a la vez. Ninguna pertenece a un grupo
+homogéneo ni pretende completar a las demás; cada una aporta lo suyo
+y carga con sus propias carencias.
+
+- **Abyssinica SIL**  
+  Diseñada originalmente para traducir la Biblia al etíope (geʽez).  
+  Sin negrita ni cursiva. Curiosamente, una de las serif latinas más
+  hermosas y equilibradas que existen.
+
+- **Fira Sans**  
+  Grotesca humanista creada para el desaparecido Firefox OS.  
+  Amplia gama de pesos. Soporta sin destacar, sin caer nunca en lo
+  corporativo soso.
+
+- **OpenMoji**  
+  Diseño plano extremadamente cuidado, con una paleta de colores
+  especialmente bien elegida. Aporta el color y el gesto donde las
+  tipografías de texto no llegan.
+
+- **Ubuntu Mono**  
+  Una de las monoespaciadas más características y con personalidad.  
+  Casi nunca se usa para programar (otras están más de moda), pero
+  en un documento de texto destaca e identifica de inmediato.
+
+- **UnifontEx**  
+  La pixelada. Cubre prácticamente todo Unicode y aparece justo
+  donde las demás no alcanzan.
+
+Asignar cada arquetipo a una tipografía (o al revés) sería hacer lo mismo
+que el subdirector Richard Vernon. Mejor describirlos y dejar que cada 
+uno los asocie como quiera.
+
+[Simple Minds: Don't You (Forget About Me)](https://www.youtube.com/watch?v=4gLVqjIvokc)
 
 ## Licencia
 
-El código, bajo [WTFPL](LICENSE). Las fuentes, los emojis y los textos de prueba conservan las suyas.
+La licencia [WTFPL v2](LICENSE) se aplica **únicamente al código original de md2pdf
+publicado en este repositorio**, salvo indicación expresa de otra licencia en un componente.
+No se extiende a las obras, recursos ni dependencias de terceros.
+
+### Tipografías
+
+| Fuente            | Archivo                     | Licencia                                                      | Autor                     |
+|-------------------|-----------------------------|---------------------------------------------------------------|---------------------------|
+| Abyssinica SIL    | `AbyssinicaSIL-Regular.ttf` | [SIL OFL 1.1](AbyssinicaSIL-OFL.txt)                          | SIL International         |
+| Fira Sans         | `FiraSans-*.ttf`            | [SIL OFL 1.1](FiraSans-OFL.txt)                               | bBoxType / Carrousel      |
+| OpenMoji          | `OpenMoji-*.ttf` y PDFs     | [CC BY-SA 4.0](OpenMoji-CC-BY-SA.txt)                         | HfG Schwäbisch Gmünd      |
+| Ubuntu Mono       | `UbuntuMono-*.ttf`          | [Ubuntu Font License 1.0](UbuntuMono-License.txt)             | Dalton Maag / Canonical   |
+| UnifontExMono     | `UnifontExMono.ttf`         | [GPL-2.0+ con excepción de fuente](UnifontExMono-License.txt) | Proyecto Unifont / stgiga |
+
+### Materiales de ejemplo
+
+Los Markdown de ejemplo y sus PDF incluyen obras ajenas elegidas
+conscientemente, tanto por su valor técnico como por la calidad de
+su escritura. Se mantiene la atribución y la licencia de cada una:
+
+- [UTF-8-demo](https://www.cl.cam.ac.uk/~mgk25/ucs/examples/UTF-8-demo.txt) de
+  Markus Kuhn (CC BY, versión exacta no indicada en el original).
+
+- [math.js del proyecto bici](https://github.com/kenperlin/bici/blob/main/core/js/math.js)
+  de Ken Perlin (MIT según el
+  [package.json del proyecto](https://github.com/kenperlin/bici/blob/main/package.json)).
+
+- [Improved Noise](https://mrl.cs.nyu.edu/~perlin/noise/) de Ken Perlin 
+  (copyright 2002). Se incluye la implementación de referencia original 
+  tal como la publicó el autor (incluidos los tabuladores de 3 espacios 
+  y el formato original), como homenaje a uno de los algoritmos más 
+  influyentes y elegantemente escritos de la historia de los gráficos 
+  por ordenador. 
+
+  **No se ha localizado ninguna licencia explícita de redistribución** 
+  para ese código concreto. Por tanto, ese archivo **no está cubierto 
+  por la WTFPL** ni por ninguna otra licencia de este repositorio. 
+  Se proporciona únicamente como material de prueba y referencia 
+  histórica. Quien desee redistribuirlo debe verificar por sí mismo 
+  la situación de derechos o sustituirlo por una reimplementación 
+  propia o de terceros ya licenciada.
+
+La atribución no sustituye al permiso. Todos los materiales de terceros
+se incluyen solo como prueba y homenaje; en ningún caso se pretende
+relicenciarlos ni modificar sus términos originales.
+
