@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
 # md2pdf_v3.sh — backend HTML5 / Chromium.
-# Bash conserva la orquestación; Node actúa únicamente como puente hacia Chromium.
+# Bash conserva la orquestación; Chromium imprime HTML5 directamente.
 # Uso: md2pdf_v3.sh fichero.md [salida.pdf]
+# MD_CHROMIUM_HIGHLIGHT=monochrome|none|nombre|ruta.theme
+#   por defecto: tema editorial junto al script, si existe.
+# MD_CODE_LINENUMBERS=0|1     numeración CSS para bloques reconocidos por Pandoc.
+# MD_CODE_FONT_SIZE=10pt, MD_CODE_LINE_HEIGHT=10.25pt, MD_CODE_INDENT=15pt,
+# MD_CODE_WRAP_INDENT=8      sobreescrituras opcionales del CSS (unidades explícitas).
+# MD_CODE_TRACKING=-0.25pt    espaciado entre caracteres; 0pt lo desactiva.
+# MD_CODE_EXTRA_WIDTH=0pt    anchura extra hacia el margen derecho (solo bloques).
+# MD_CODE_WRAP_MARK=↳         0 o vacío oculta la marca visual de continuación.
+# MD_QPDF=0|1                postprocesado estructural (1 por defecto).
+# QPDF=qpdf                  ejecutable alternativo de QPDF.
 
 set -euo pipefail
 export LANG="${LANG:-C.UTF-8}"
@@ -30,6 +40,18 @@ VERBOSE="${VERBOSE:-0}"
 SPINNER="${SPINNER:-1}"
 PANDOC="${PANDOC:-pandoc}"
 CHROMIUM="${CHROMIUM:-chromium}"
+QPDF="${QPDF:-qpdf}"
+MD_QPDF="${MD_QPDF:-1}"
+DEFAULT_HIGHLIGHT=monochrome
+CSS_DIR="$(dirname "$MD_CHROMIUM_CSS_SOURCE")"
+if [[ -f "$CSS_DIR/md2pdf-monochrome.theme" ]]; then
+  DEFAULT_HIGHLIGHT="$CSS_DIR/md2pdf-monochrome.theme"
+elif [[ -f "$SCRIPT_DIR/md2pdf-monochrome.theme" ]]; then
+  DEFAULT_HIGHLIGHT="$SCRIPT_DIR/md2pdf-monochrome.theme"
+fi
+MD_CHROMIUM_HIGHLIGHT="${MD_CHROMIUM_HIGHLIGHT:-$DEFAULT_HIGHLIGHT}"
+MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"
+[[ "$MD_CODE_LINENUMBERS" == 0 || "$MD_CODE_LINENUMBERS" == 1 ]] || { echo "MD_CODE_LINENUMBERS debe ser 0 o 1" >&2; exit 1; }
 
 fail() { echo "❌ $*" >&2; exit 1; }
 need_cmd() { command -v "$1" >/dev/null 2>&1 || fail "No encuentro el comando requerido: $1"; }
@@ -87,6 +109,10 @@ INPUT="${1:-}"
 need_cmd "$PANDOC"
 need_cmd perl
 need_cmd "$CHROMIUM"
+[[ "$MD_QPDF" == 0 || "$MD_QPDF" == 1 ]] || fail "MD_QPDF debe ser 0 o 1"
+if [[ "$MD_QPDF" == 1 ]]; then
+  need_cmd "$QPDF"
+fi
 [[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS: $MD_CHROMIUM_CSS_SOURCE"
 
 INPUT_ABS="$(cd "$(dirname "$INPUT")" && pwd)/$(basename "$INPUT")"
@@ -102,6 +128,7 @@ mkdir -p "$TMPDIR/fonts"
 LOG_FILE="$TMPDIR/pipeline.log"
 HTML="$TMPDIR/${BASE}.html"
 GENERATED_PDF="$TMPDIR/${BASE}.pdf"
+POSTPROCESSED_PDF="$TMPDIR/${BASE}.qpdf.pdf"
 OUT_PDF="$OUT_DIR/${BASE}.pdf"
 
 # Segundo parámetro opcional: nombre (o ruta) del PDF resultante.
@@ -131,19 +158,6 @@ trap cleanup EXIT
 # para que la lista de recursos no tenga una segunda fuente de verdad.
 mapfile -t FONT_FILES < <(sed -nE 's/.*url\("fonts\/([^"]+)"\).*/\1/p' "$MD_CHROMIUM_CSS_SOURCE" | sort -u)
 ((${#FONT_FILES[@]} > 0)) || fail "El CSS no declara fuentes locales: $MD_CHROMIUM_CSS_SOURCE"
-MISSING=()
-for file in "${FONT_FILES[@]}"; do
-  if [[ -f "$MD_USER_FONTS_PATH$file" ]]; then
-    cp "$MD_USER_FONTS_PATH$file" "$TMPDIR/fonts/$file"
-  else
-    MISSING+=("$MD_USER_FONTS_PATH$file")
-  fi
-done
-if ((${#MISSING[@]})); then
-  printf '❌ Faltan fuentes requeridas por el CSS:\n' >&2
-  printf '   %s\n' "${MISSING[@]}" >&2
-  exit 1
-fi
 # Chromium en Linux resuelve las fuentes con fontconfig. Se le da una configuración
 # que solo ve las fuentes copiadas arriba: lo que no cubran sale como glifo vacío
 # en vez de resolverse en silencio con una fuente del sistema (p. ej. emojis de
@@ -163,6 +177,29 @@ EOF_FONTCONF
   FONTCONFIG_ISOLATED="$TMPDIR/fonts.conf"
 fi
 cp "$MD_CHROMIUM_CSS_SOURCE" "$CHROMIUM_CSS"
+# Los parámetros sólo sobreescriben variables CSS de la copia temporal.
+# No cambian el Markdown ni el fichero CSS de origen.
+if [[ "$MD_CODE_LINENUMBERS" == 1 ]]; then
+  printf '\n:root { --code-number-content: counter(md-source-line); --code-number-gutter: 19pt; --code-rule-width: 0.35pt; --code-rule-gap: 7pt; }\n' >> "$CHROMIUM_CSS"
+fi
+if [[ "${MD_CODE_WRAP_MARK-↳}" == 0 || -z "${MD_CODE_WRAP_MARK-↳}" ]]; then
+  printf '\n:root { --code-wrap-mark-image: none; }\n' >> "$CHROMIUM_CSS"
+fi
+for setting in MD_CODE_FONT_SIZE:code-size MD_CODE_LINE_HEIGHT:code-leading MD_CODE_INDENT:code-indent MD_CODE_EXTRA_WIDTH:code-extra-width; do
+  name="${setting%%:*}"; property="${setting#*:}"; value="${!name:-}"
+  if [[ -n "$value" ]]; then
+    [[ "$value" =~ ^[0-9]+([.][0-9]+)?(pt|px|mm|cm|em|rem)$ ]] || fail "Longitud CSS no válida: $name=$value"
+    printf '\n:root { --%s: %s; }\n' "$property" "$value" >> "$CHROMIUM_CSS"
+  fi
+done
+if [[ -n "${MD_CODE_TRACKING:-}" ]]; then
+  [[ "$MD_CODE_TRACKING" =~ ^-?[0-9]+([.][0-9]+)?(pt|px|mm|cm|em|rem)$ ]] || fail "Longitud CSS no válida: MD_CODE_TRACKING=$MD_CODE_TRACKING"
+  printf '\n:root { --code-tracking: %s; }\n' "$MD_CODE_TRACKING" >> "$CHROMIUM_CSS"
+fi
+if [[ -n "${MD_CODE_WRAP_INDENT:-}" ]]; then
+  [[ "$MD_CODE_WRAP_INDENT" =~ ^[0-9]+$ ]] || fail "MD_CODE_WRAP_INDENT debe ser un entero no negativo"
+  printf '\n:root { --code-wrap-indent: %sch; }\n' "$MD_CODE_WRAP_INDENT" >> "$CHROMIUM_CSS"
+fi
 
 STEP_TOTAL_SECONDS=0
 PIPELINE_START_SECONDS=$SECONDS
@@ -208,7 +245,13 @@ run_step() {
 }
 
 markdown_to_HTML5() {
-  local title_args=()
+  local title_args=() highlight_args=()
+  # La opción antigua permanece compatible con Pandoc 3.1 y 3.15.
+  if [[ "$MD_CHROMIUM_HIGHLIGHT" == none ]]; then
+    highlight_args=(--no-highlight)
+  else
+    highlight_args=(--highlight-style="$MD_CHROMIUM_HIGHLIGHT")
+  fi
   # Con title en el YAML, pandoc lo usa para <title> (metadato Title del PDF).
   # Sin él se deriva uno; pagetitle no imprime bloque de título.
   if [[ -z "$(yaml_scalar title)" ]]; then
@@ -218,6 +261,7 @@ markdown_to_HTML5() {
   --from='markdown+definition_lists+fenced_code_blocks+backtick_code_blocks+smart' \
   --to=html5 --standalone \
   --css="$CHROMIUM_CSS" \
+  "${highlight_args[@]}" \
   ${title_args[@]+"${title_args[@]}"} \
   --output="$HTML" "$INPUT_ABS"
 }
@@ -238,29 +282,94 @@ HTML5_to_PDF() {
     --no-pdf-header-footer "--print-to-pdf=$pdf_path" "$url"
   )
   if [[ -n "$FONTCONFIG_ISOLATED" ]]; then
-    FONTCONFIG_FILE="$FONTCONFIG_ISOLATED" "$CHROMIUM" "${args[@]}"
+    FONTCONFIG_FILE="$FONTCONFIG_ISOLATED" "$CHROMIUM" "${args[@]}" || return $?
   else
-    "$CHROMIUM" "${args[@]}"
+    "$CHROMIUM" "${args[@]}" || return $?
+  fi
+  [[ -s "$GENERATED_PDF" ]] || fail "Chromium no ha generado un PDF válido: $GENERATED_PDF"
+}
+
+# Diagnóstico de las fuentes declaradas por el CSS y preparación de los recursos.
+# No consulta las fuentes globales: Chromium usa estos ficheros concretos.
+font_diagnostics() {
+  local file
+  local missing=()
+  echo "===== MD-FONT-DIAG CONFIG ====="
+  echo "MD_USER_FONTS_PATH=$MD_USER_FONTS_PATH"
+  echo "MD_ISOLATE_FONTS=$MD_ISOLATE_FONTS"
+  echo "Fontconfig=${FONTCONFIG_ISOLATED:-<sistema>}"
+  for file in "${FONT_FILES[@]}"; do
+    if [[ -f "$MD_USER_FONTS_PATH$file" ]]; then
+      echo "FILE=present $MD_USER_FONTS_PATH$file"
+      cp "$MD_USER_FONTS_PATH$file" "$TMPDIR/fonts/$file" || return $?
+    else
+      echo "FILE=missing $MD_USER_FONTS_PATH$file"
+      missing+=("$MD_USER_FONTS_PATH$file")
+    fi
+  done
+  if ((${#missing[@]})); then
+    printf '❌ Faltan fuentes requeridas por el CSS:\n' >&2
+    printf '   %s\n' "${missing[@]}" >&2
+    return 1
+  fi
+  echo "===== MD-FONT-DIAG TOOLS ====="
+  command -v "$PANDOC" || true
+  command -v "$CHROMIUM" || true
+  command -v "$QPDF" || true
+  command -v pdffonts || true
+}
+
+postprocess_pdf() {
+  if [[ "$MD_QPDF" == 0 ]]; then
+    echo "QPDF desactivado (MD_QPDF=0)"
+    return 0
+  fi
+  # Compacta los objetos sin regenerar las páginas ni remuestrear imágenes.
+  # El PDF de Chromium se conserva en DEBUG=1 para poder comparar.
+  "$QPDF" --object-streams=generate "$GENERATED_PDF" "$POSTPROCESSED_PDF" || return $?
+  [[ -s "$POSTPROCESSED_PDF" ]] || fail "QPDF no ha generado un PDF: $POSTPROCESSED_PDF"
+  echo "Bytes antes: $(wc -c < "$GENERATED_PDF")"
+  echo "Bytes después: $(wc -c < "$POSTPROCESSED_PDF")"
+}
+
+publish_pdf() {
+  local pdf="$GENERATED_PDF"
+  if [[ "$MD_QPDF" == 1 ]]; then
+    pdf="$POSTPROCESSED_PDF"
+  fi
+  [[ -s "$pdf" ]] || fail "No se generó el PDF esperado: $pdf"
+  mv -f "$pdf" "$OUT_PDF"
+}
+
+embedded_font_diagnostics() {
+  echo "===== MD-FONT-DIAG EMBEDDED ====="
+  if command -v pdffonts >/dev/null 2>&1; then
+    pdffonts "$OUT_PDF" || echo "Aviso: no se pudo inspeccionar el PDF con pdffonts"
+  else
+    echo "pdffonts no está instalado; inspección de fuentes omitida."
   fi
 }
 
-# Diagnóstico de configuración al log, sin convertirlo en una etapa del pipeline.
+# Configuración general al log.
 {
   echo "===== CONFIG ====="
   echo "Platform=$MD_PLATFORM"
   echo "Input=$INPUT_ABS"
   echo "Output=$OUT_PDF"
   echo "CSS=$CHROMIUM_CSS"
+  echo "Resaltado=$MD_CHROMIUM_HIGHLIGHT"
+  echo "Numeración de código=$MD_CODE_LINENUMBERS"
   echo "Font directory=$TMPDIR/fonts"
-  printf 'Fonts:\n'; printf '  %s\n' "${FONT_FILES[@]}"
+  echo "MD_QPDF=$MD_QPDF"
 } >> "$LOG_FILE"
 
 echo "Generando PDF: $OUT_PDF"
 
+run_step "Diagnostico de fuentes" font_diagnostics
 run_step "Markdown → HTML5" markdown_to_HTML5
 run_step "HTML5 → PDF" HTML5_to_PDF
-
-[[ -s "$GENERATED_PDF" ]] || fail "Chromium no ha generado un PDF válido: $GENERATED_PDF"
-mv -f "$GENERATED_PDF" "$OUT_PDF"
+run_step "PostProcesado (qpdf)" postprocess_pdf
+run_step "Publicando PDF final" publish_pdf
+run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
 echo "🕑 Tiempo total: $((SECONDS-PIPELINE_START_SECONDS))s"
 echo "🆗 PDF generado: $OUT_PDF"

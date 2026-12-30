@@ -184,6 +184,11 @@
 @page {
   size: A4;
   margin: 25mm; /* v5: geometry margin=2.5cm */
+  @bottom-center {
+    content: counter(page);
+    color: #000;
+    font: 8pt "MD Fira Body";
+  }
 }
 
 :root {
@@ -198,13 +203,33 @@
   --heading-h4-font: "MD H4", "MD Fira Body", "MD Abyssinica", "MD OpenMoji", "MD Unifont Fallback";
   --heading-h6-font: "MD H6", "MD Fira Body", "MD Abyssinica", "MD OpenMoji", "MD Unifont Fallback";
   --mono-font: "MD Ubuntu Mono", "MD Unifont Fallback", "MD OpenMoji";
+  /* Medidas ópticas, en puntos PDF, a partir de CopiaCodigo v5.
+     Fontspec aplica MatchLowercase; 11pt en LaTeX no equivale a 11pt CSS. */
+  --body-size: 9pt;
+  --body-leading: 11.5pt;
+  --h1-size: 20pt;
+  --h1-leading: 23pt;
+  --code-size: 10pt;
+  --code-leading: 10.25pt;
+  --code-indent: 15pt;
+  /* En el PDF de prueba Chromium avanza 5,25pt por carácter a 10pt;
+     v5 usa celdas de 5pt TeX (4,98pt PDF). Ajuste óptico, no de glifos. */
+  --code-tracking: -0.25pt;
+  --code-extra-width: 0pt;
+  --code-wrap-indent: 8ch;
+  /* Flecha ↳ como dibujo, no como texto seleccionable. */
+  --code-wrap-mark-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2012%27%3E%3Cpath%20d%3D%27M2%203v5h6M6%206l2%202-2%202%27%20fill%3D%27none%27%20stroke%3D%27%23999%27%20stroke-width%3D%27.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%2F%3E%3C%2Fsvg%3E");
+  --code-number-content: none;
+  --code-number-gutter: 0pt;
+  --code-rule-width: 0pt;
+  --code-rule-gap: 0pt;
 }
 
 html {
   color: var(--ink);
   font-family: var(--body-font);
-  font-size: 11pt;            /* v5: 11pt, interlineado 13.6pt */
-  line-height: 13.6pt;
+  font-size: var(--body-size);
+  line-height: var(--body-leading);
   font-synthesis: none;       /* nunca negrita ni cursiva sintéticas */
   text-align: justify;
 }
@@ -219,7 +244,7 @@ h1, h2, h3, h4, h5, h6 { line-height: 1.15; break-after: avoid-page; text-align:
 
 /* Tamaño/interlineado, color y fuente por nivel (v5: MDHeading y MDHeadingColorN). */
 h1, h3, h5 { font-family: var(--heading-odd-font); font-weight: 400; }
-h1 { font-size: 22pt; line-height: 26pt; color: rgb(55,55,55); letter-spacing: -0.01em;  word-spacing: -0.15em; }
+h1 { font-size: var(--h1-size); line-height: var(--h1-leading); color: rgb(55,55,55); letter-spacing: -0.01em;  word-spacing: -0.15em; }
 h2 { font-size: 18pt; line-height: 19pt; color: rgb(20,20,20); letter-spacing: -0.035em; word-spacing: 0.06em;
      font-family: var(--heading-h2-font); font-weight: 300; }
 h3 { font-size: 15pt; line-height: 19pt; color: rgb(50,50,50); letter-spacing: -0.01em;  word-spacing: -0.02em; }
@@ -248,12 +273,92 @@ ul, ol { padding-left: 2.5em; }
 li, li > p { margin: 0; }
 li > ul, li > ol { padding-left: 1.5em; }
 
-/* Código: sin fondo, 10pt/10pt (v5: MDCodeFontSize/MDCodeLineHeight), sangría 1.5em. */
+/* Código de imprenta: fuente real, sin apuntar a la rejilla vectorial de v5.
+   Pandoc introduce reglas CSS propias para sourceCode; se neutralizan aquí
+   el fondo y espaciado, y se permite paginar entre líneas del bloque. */
 pre, code, kbd, samp { font-family: var(--mono-font); }
-pre, div.sourceCode pre { font-size: 10pt; line-height: 10pt; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
-pre { margin-left: 1.5em; }
-div.sourceCode { margin-left: 0; }
-pre code { border: 0; padding: 0; border-radius: 0; }
+pre, div.sourceCode pre {
+  font-size: var(--code-size);
+  line-height: var(--code-leading);
+  letter-spacing: var(--code-tracking);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  break-inside: auto;
+}
+pre, div.sourceCode pre.sourceCode, pre.numberSource {
+  margin: 0 calc(-1 * var(--code-extra-width)) 0 var(--code-indent);
+}
+div.sourceCode { margin: 0; background: transparent; padding: 0; overflow: visible; break-inside: auto; }
+pre code { border: 0; padding: 0; border-radius: 0; font-size: inherit; line-height: inherit; }
+pre > code.sourceCode {
+  display: block;
+  white-space: normal; /* Los saltos HTML entre spans no añaden filas. */
+  padding-left: var(--code-number-gutter);
+  counter-reset: md-source-line;
+}
+pre > code.sourceCode > span, pre.numberSource code.sourceCode > span {
+  display: block;
+  position: relative;
+  left: 0;
+  min-height: var(--code-leading);
+  line-height: var(--code-leading);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+  padding-left: calc(var(--code-rule-gap) + var(--code-wrap-indent));
+  text-indent: calc(-1 * var(--code-wrap-indent));
+  border-left: var(--code-rule-width) solid #999;
+  counter-increment: md-source-line;
+  break-inside: avoid-page;
+}
+pre > code.sourceCode > span:empty { height: auto; }
+/* Los números son decoración CSS, no contenido del Markdown. */
+pre > code.sourceCode > span::before {
+  content: var(--code-number-content);
+  position: absolute;
+  left: -24pt;
+  width: 18pt;
+  text-align: right;
+  text-indent: 0;
+  font-size: 8pt;
+  letter-spacing: normal;
+  font-weight: 400;
+  font-style: normal;
+  color: #999;
+  user-select: none;
+}
+/* Una fila lógica puede ocupar varias líneas visuales. La primera lleva
+   el número; en las restantes se repite ↳ a la altura de cada interlínea.
+   El pseudo-elemento no ocupa espacio, no añade texto y tiene anchura cero
+   si no hay columna de numeración. */
+pre > code.sourceCode > span::after {
+  content: "";
+  position: absolute;
+  top: var(--code-leading);
+  bottom: 0;
+  left: -24pt;
+  width: var(--code-number-gutter);
+  background-image: var(--code-wrap-mark-image);
+  background-size: 8pt var(--code-leading);
+  background-position: right top;
+  background-repeat: repeat-y;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  pointer-events: none;
+  user-select: none;
+}
+/* Conserva .numberLines explícito, incluso si el parámetro general es 0. */
+pre.numberSource > code.sourceCode {
+  --code-number-content: counter(md-source-line);
+  --code-number-gutter: 19pt;
+  --code-rule-width: 0.35pt;
+  --code-rule-gap: 7pt;
+}
+pre.numberSource code.sourceCode > span > a:first-child::before { content: none; }
 /* Código en línea: contorno redondeado, sin fondo (v5: 0.4pt gris 0.72, radio 2pt, 2pt de holgura). */
 code { padding: 0 2pt; border: 0.4pt solid var(--rule); border-radius: 2pt; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
