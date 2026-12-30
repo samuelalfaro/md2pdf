@@ -166,8 +166,16 @@
   font-display: block;
 }
 
+/* OpenMoji en texto normal y titulares; en código la cara negra es independiente. */
 @font-face {
   font-family: "MD OpenMoji";
+  src: url("fonts/OpenMoji-color-glyf_colr_0.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "MD OpenMoji Black";
   src: url("fonts/OpenMoji-black-glyf.ttf") format("truetype");
   font-style: normal;
   font-weight: 400;
@@ -195,14 +203,14 @@
   --ink: #000;
   --rule: #b8b8b8;            /* v5: gris 0.72 */
   /* Cascadas de v5: cuerpo/pares = Fira, Abyssinica, OpenMoji, Unifont;
-     impares = Abyssinica, Fira, OpenMoji, Unifont; código = Ubuntu Mono, Unifont.
+     impares = Abyssinica, Fira, OpenMoji, Unifont; código = Ubuntu Mono, OpenMoji Black, Unifont.
      Sin familias genéricas: lo que falte no debe resolverse con fuentes del sistema. */
   --body-font: "MD Fira Body", "MD Abyssinica", "MD OpenMoji", "MD Unifont Fallback";
   --heading-odd-font: "MD Abyssinica", "MD Fira Body", "MD OpenMoji", "MD Unifont Fallback";
   --heading-h2-font: "MD H2", "MD Fira Body", "MD Abyssinica", "MD OpenMoji", "MD Unifont Fallback";
   --heading-h4-font: "MD H4", "MD Fira Body", "MD Abyssinica", "MD OpenMoji", "MD Unifont Fallback";
   --heading-h6-font: "MD H6", "MD Fira Body", "MD Abyssinica", "MD OpenMoji", "MD Unifont Fallback";
-  --mono-font: "MD Ubuntu Mono", "MD Unifont Fallback", "MD OpenMoji";
+  --mono-font: "MD Ubuntu Mono", "MD OpenMoji Black", "MD Unifont Fallback";
   /* Medidas ópticas, en puntos PDF, a partir de CopiaCodigo v5.
      Fontspec aplica MatchLowercase; 11pt en LaTeX no equivale a 11pt CSS. */
   --body-size: 9pt;
@@ -288,7 +296,10 @@ li > ul, li > ol { padding-left: 1.5em; }
 /* Código de imprenta: fuente real, sin apuntar a la rejilla vectorial de v5.
    Pandoc introduce reglas CSS propias para sourceCode; se neutralizan aquí
    el fondo y espaciado, y se permite paginar entre líneas del bloque. */
-pre, code, kbd, samp { font-family: var(--mono-font); }
+pre, code, kbd, samp {
+  font-family: var(--mono-font);
+  font-variant-emoji: text;
+}
 pre, div.sourceCode pre {
   font-size: var(--code-size);
   line-height: var(--code-leading);

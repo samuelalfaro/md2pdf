@@ -10,7 +10,7 @@
 # MD_CODE_TRACKING=-0.25pt    espaciado entre caracteres; 0pt lo desactiva.
 # MD_CODE_EXTRA_WIDTH=0pt    anchura extra hacia el margen derecho (solo bloques).
 # MD_CODE_WRAP_MARK=↳         0 o vacío oculta la marca visual de continuación.
-# MD_COLOR_EMOJI=0|1         OpenMoji Black (0, por defecto) o COLRv0 (1).
+# MD_COLOR_EMOJI=0|1         OpenMoji Black (0) o COLRv0 (1, por defecto); código siempre negro.
 # MD_QPDF=0|1                postprocesado estructural (1 por defecto).
 # QPDF=qpdf                  ejecutable alternativo de QPDF.
 
@@ -43,7 +43,7 @@ PANDOC="${PANDOC:-pandoc}"
 CHROMIUM="${CHROMIUM:-chromium}"
 QPDF="${QPDF:-qpdf}"
 MD_QPDF="${MD_QPDF:-1}"
-MD_COLOR_EMOJI="${MD_COLOR_EMOJI:-0}"
+MD_COLOR_EMOJI="${MD_COLOR_EMOJI:-1}"
 DEFAULT_HIGHLIGHT=monochrome
 CSS_DIR="$(dirname "$MD_CHROMIUM_CSS_SOURCE")"
 if [[ -f "$CSS_DIR/md2pdf-monochrome.theme" ]]; then
@@ -171,24 +171,26 @@ if [[ "$MD_PLATFORM" == "linux" && "$MD_ISOLATE_FONTS" == "1" ]]; then
 <fontconfig>
   <dir>$TMPDIR/fonts</dir>
   <cachedir>$TMPDIR/fontcache</cachedir>
+  <!-- COLRv0 sólo se carga por @font-face, no como fallback global de código. -->
+  <selectfont><rejectfont><pattern><patelt name="color"><bool>true</bool></patelt></pattern></rejectfont></selectfont>
 </fontconfig>
 EOF_FONTCONF
   FONTCONFIG_ISOLATED="$TMPDIR/fonts.conf"
 fi
-# La fuente de color ya viene compilada de OpenMoji. Sólo cambia el fichero
-# de la cara @font-face MD OpenMoji en la copia temporal; no se convierte nada.
+# La cara de texto usa COLRv0 por defecto; la de código siempre usa Black.
+# En blanco y negro sólo se cambia la referencia COLRv0 en el CSS temporal.
 if [[ "$MD_COLOR_EMOJI" == 1 ]]; then
-  grep -Fq 'url("fonts/OpenMoji-black-glyf.ttf")' "$MD_CHROMIUM_CSS_SOURCE" ||
-    grep -Fq 'url("fonts/OpenMoji-color-glyf_colr_0.ttf")' "$MD_CHROMIUM_CSS_SOURCE" ||
-    fail "MD_COLOR_EMOJI=1 requiere una declaración OpenMoji en el CSS"
-  sed 's|url("fonts/OpenMoji-black-glyf\.ttf")|url("fonts/OpenMoji-color-glyf_colr_0.ttf")|g' \
-    "$MD_CHROMIUM_CSS_SOURCE" > "$CHROMIUM_CSS"
-else
+  grep -Fq 'url("fonts/OpenMoji-color-glyf_colr_0.ttf")' "$MD_CHROMIUM_CSS_SOURCE" &&
+    grep -Fq 'url("fonts/OpenMoji-black-glyf.ttf")' "$MD_CHROMIUM_CSS_SOURCE" ||
+    fail "MD_COLOR_EMOJI=1 requiere el CSS actualizado con las dos caras OpenMoji: $MD_CHROMIUM_CSS_SOURCE"
   cp "$MD_CHROMIUM_CSS_SOURCE" "$CHROMIUM_CSS"
+else
+  sed 's|url("fonts/OpenMoji-color-glyf_colr_0\.ttf")|url("fonts/OpenMoji-black-glyf.ttf")|g' \
+    "$MD_CHROMIUM_CSS_SOURCE" > "$CHROMIUM_CSS"
 fi
 
-# El CSS efectivo declara los ficheros: sólo se diagnostican y copian las
-# fuentes de la modalidad elegida, sin duplicar la lista de recursos.
+# El CSS efectivo declara los ficheros: color + negro o sólo negro,
+# sin duplicar la lista de recursos.
 mapfile -t FONT_FILES < <(sed -nE 's/.*url\("fonts\/([^"]+)"\).*/\1/p' "$CHROMIUM_CSS" | sort -u)
 ((${#FONT_FILES[@]} > 0)) || fail "El CSS no declara fuentes locales: $MD_CHROMIUM_CSS_SOURCE"
 
