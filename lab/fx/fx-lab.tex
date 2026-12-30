@@ -1,4 +1,7 @@
-% Laboratorio de efectos de texto. Compilar con:  luatex fx-lab.tex   (LuaTeX plano; fuente TTF con FXLAB_TTF=ruta, por defecto DejaVu Sans)
+% Laboratorio de efectos de texto. Compilar desde lab/fx:
+%   luatex fx-lab.tex
+% FXLAB_TTF=ruta (por defecto DejaVu Sans); FXLAB_DISPLAY_TTF=ruta
+% permite elegir una fuente distinta para las láminas de grabado (p. ej. FiraSans-Heavy.ttf).
 \input ltluatex
 \pagewidth=210mm \pageheight=297mm
 \newattribute\FxStyle \newattribute\FxRun
@@ -14,6 +17,12 @@
 \font\small={ttf:\fxfont} at 9pt
 \font\head={ttf:\fxfont} at 17pt
 \font\code={ttf:\fxfont} at 11pt
+% Opcional: otra fuente para las muestras grandes, sin cambiar las páginas anteriores.
+\edef\displayfont{\directlua{tex.print(os.getenv("FXLAB_DISPLAY_TTF") or os.getenv("FXLAB_TTF") or "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}}
+\font\specimen={ttf:\displayfont} at 42pt
+\font\poster={ttf:\displayfont} at 45pt
+\font\mediumsample={ttf:\displayfont} at 24pt
+\font\tinysample={ttf:\displayfont} at 12pt
 
 \def\fx#1#2{\begingroup\directlua{fx.begin("#1")}#2\endgroup}
 \def\row#1#2{\hbox to \hsize{\hbox to 4.2cm{\small #1\hss}\vbox{\hsize=11cm \noindent\body #2\par}}\vskip 7pt}
@@ -105,4 +114,66 @@
 \row{corona con subrayado}{Texto \fx{corona2}{corona dorada jumpy} y fin.}
 \row{texto como forma}{Texto \fx{forma}{def saludar(nombre): jumpy} y fin.}
 \row{forma con subrayado y halo}{Texto \fx{forma2}{gypsy jumpy} y fin.}
+
+\vfill\eject
+\directlua{
+  fx.define("g_fino",  { grabado = { paso=0.6, angulo=45, luminosidad=0.6 } })
+  fx.define("g_medio", { grabado = { paso=1.2, angulo=45, luminosidad=0.6 } })
+  fx.define("g_grueso",{ grabado = { paso=2.4, angulo=45, luminosidad=0.6 } })
+  fx.define("g_borde", { grabado = { paso=1.2, angulo=45, luminosidad=0.6, contorno=0.3 } })
+  fx.define("g_borde2",{ grabado = { paso=1.2, angulo=45, luminosidad=0.6, contorno=0.65 } })
+  fx.define("g_claro", { grabado = { paso=1.2, angulo=45, luminosidad=0.8, contorno=0.3 } })
+  fx.define("g_oscuro",{ grabado = { paso=1.2, angulo=45, luminosidad=0.35, contorno=0.3 } })
+  fx.define("g_cuerpo",{ grabado = { paso=0.65, angulo=45, luminosidad=0.6, contorno=0.15 } })
+  fx.define("g_sub",   { grabado = { paso=0.9, luminosidad=0.45, contorno=0.2 },
+                        underline = { offset=2, w=0.6, color="0" } })
+  fx.define("g_cut",   { grabado = { paso=0.9, luminosidad=0.45, contorno=0.2 },
+                        strike = { w=1.2, color=false, cut={"text"} } })
+  fx.define("grad_x", { grabado = { paso=1.3, contorno=0.4,
+                       degradado={cap_height=0.05, x_height=0.95, baseline=0.05} } })
+  fx.define("grad_up",{ grabado = { paso=1.3, contorno=0.4,
+                       degradado={cap_height=0.95, x_height=0.45, baseline=0.05} } })
+  fx.define("grad_dn",{ grabado = { paso=1.3, contorno=0.4,
+                       degradado={cap_height=0.05, x_height=0.45, baseline=0.95} } })
+  fx.define("grad_dark",{ grabado = { paso=1.3, contorno=0.4,
+                       degradado={cap_height=0.95, x_height=0.05, baseline=0.95} } })
+  fx.define("grad_small",{ grabado = { paso=0.65, contorno=0.18,
+                       degradado={cap_height=0.05, x_height=0.95, baseline=0.05} } })
+}
+
+{\head Grabado: tinta negra, no gris\par}
+\vskip 4pt {\small Trama a 45 grados; el contorno queda dentro del glifo. Medidas en pt.\par}
+\vskip 12pt
+\def\cell#1#2{\vtop{\hsize=5.1cm \small #1\par
+  \vskip 3pt \hbox{\specimen\fx{#2}{Agé8}}}}
+\def\tableline#1#2#3{\hbox to\hsize{#1\hfil#2\hfil#3}\vskip 17pt}
+{\body 1. Frecuencia / misma cobertura (40 por ciento)\par}\vskip 4pt
+\tableline{\cell{Paso 0,6}{g_fino}}{\cell{Paso 1,2}{g_medio}}{\cell{Paso 2,4}{g_grueso}}
+{\body 2. Contorno / paso 1,2, luminosidad 0,6\par}\vskip 4pt
+\tableline{\cell{Sin contorno}{g_medio}}{\cell{Interior 0,3}{g_borde}}{\cell{Interior 0,65}{g_borde2}}
+{\body 3. Luminosidad / paso 1,2, contorno 0,3\par}\vskip 4pt
+\tableline{\cell{L = 0,8}{g_claro}}{\cell{L = 0,6}{g_borde}}{\cell{L = 0,35}{g_oscuro}}
+{\body 4. Cuerpo y composición con otros FX\par}\vskip 6pt
+{\mediumsample\fx{g_cuerpo}{Grabado tipográfico}\par}
+\vskip 3pt {\tinysample\fx{g_cuerpo}{Grabado tipográfico en cuerpo pequeño}\par}
+\vskip 12pt
+\row{subrayado}{Texto \fx{g_sub}{grabado y subrayado jumpy} y fin.}
+\row{tachado calado}{Texto \fx{g_cut}{grabado con recorte jumpy} y fin.}
+{\small Fase continua a lo largo de la línea; la trama y el contorno se recortan al glifo.\par}
+
+\vfill\eject
+{\head ARCHIVO CONFIDENCIAL\par}
+\vskip 4pt {\small Degradado vertical de líneas horizontales. L = 0 negro, L = 1 blanco.\par}
+\vskip 4pt {\small Anclas: cap height, x-height y baseline; fuera de ellas se conserva el valor más próximo.\par}
+\vskip 15pt
+\def\gradrow#1#2#3{\vbox{\small #1\par #2\par
+  \vskip 5pt\hbox{\poster\fx{#3}{DETECTIVE}\hskip 15pt\fx{#3}{Héxgy}}}\vskip 16pt}
+\gradrow{1. Reflejo en la línea de x}{Cap 0,05 / x 0,95 / base 0,05}{grad_x}
+\gradrow{2. Luz por arriba}{Cap 0,95 / x 0,45 / base 0,05}{grad_up}
+\gradrow{3. Luz por abajo}{Cap 0,05 / x 0,45 / base 0,95}{grad_dn}
+\gradrow{4. Sombra en la línea de x}{Cap 0,95 / x 0,05 / base 0,95}{grad_dark}
+{\small Cuerpos pequeños / reflejo en x:\par}\vskip 5pt
+\hbox{\mediumsample\fx{grad_small}{Detective privado}\hskip 24pt\tinysample\fx{grad_small}{Detective privado}}
+\vskip 10pt
+{\small Las alturas se obtienen de la fuente utilizada (OS/2 o glifos x y H).\par}
 \bye

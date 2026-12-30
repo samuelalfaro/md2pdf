@@ -9,6 +9,10 @@
 --   underline = { offset, w, color }            offset: distancia de la línea a la línea base
 --   halo      = { offset, color, crown = { w, color } }   offset: distancia a la envolvente del glifo;
 --                                                         crown: anillo exterior de ancho w (doble trazo)
+--   grabado   = { paso, angulo, luminosidad, contorno, fase }
+--               o { paso, contorno, degradado = { cap_height, x_height, baseline } }
+--               trama negra del texto como forma; luminosidad 0=negro, 1=blanco;
+--               el degradado usa líneas horizontales y métricas tipográficas reales.
 --   shape     = true                          el texto del tramo se dibuja como forma (sin texto PDF)
 --   strike    = { w, color, pos }               pos: fracción de la altura de x (0.5 = centro)
 -- Colores: "g" (gris) o "r g b" con valores 0-1. Un campo ausente desactiva el efecto.
@@ -33,6 +37,7 @@ local attr_style = luatexbase.attributes.FxStyle
 local attr_run   = luatexbase.attributes.FxRun
 local attr_skip  = luatexbase.attributes.FxSkip   -- glifos que los efectos no dibujan (portador invisible de linkcopy)
 local styles, run_count = {}, 0
+local engraving_defined = false
 
 local function bp(sp) return string.format("%.4f", sp / 65781.76) end
 local function len(v, default)
@@ -76,6 +81,26 @@ function fx.define(name, spec)
     local t = spec.strike
     s.strike = { w = len(t.w, tex.sp("0.4pt")), color = color(t.color == nil and "0" or t.color or nil, true), pos = t.pos or 0.5,
                 cut = t.cut, cut_margin = len(t.cut_margin, 0) }
+  end
+  if spec.grabado ~= nil then
+    local g = spec.grabado
+    s.grabado = false
+    if g then
+      engraving_defined = true
+      local function luminance(v)
+        assert(type(v) == "number" and v >= 0 and v <= 1, "fx: luminosidad fuera de [0,1]")
+        return v
+      end
+      s.grabado = { paso = len(g.paso, tex.sp("1.2pt")), contorno = len(g.contorno, 0),
+                    fase = len(g.fase, 0), angulo = g.angulo or 45 }
+      assert(s.grabado.paso > 0 and s.grabado.contorno >= 0, "fx: paso debe ser positivo y contorno no negativo")
+      if g.degradado then
+        s.grabado.degradado = { cap_height = luminance(g.degradado.cap_height),
+                               x_height = luminance(g.degradado.x_height), baseline = luminance(g.degradado.baseline) }
+      else
+        s.grabado.luminosidad = luminance(g.luminosidad == nil and 0.6 or g.luminosidad)
+      end
+    end
   end
   -- false se conserva: al combinar estilos, un estilo con shape = false desactiva el shape del activo
   if spec.shape ~= nil then s.shape = spec.shape and true or false end
@@ -286,15 +311,138 @@ local function glyph_form(ttf, f, gid, n)
   return form
 end
 
-local function shape_pass(head)
+-- Trama en negro vectorial. El paso es perpendicular a las líneas; el contorno
+-- visible es la mitad interior de un trazo centrado, recortado al propio glifo.
+-- La fase usa coordenadas de la línea, no las del glifo.
+local metrics_cache = {}
+local function engraving_metrics(ttf)
+  local cached = metrics_cache[ttf]
+  if cached then return cached[1], cached[2] end
+  local os2 = ttf.tab["OS/2"]
+  local xh, ch
+  if os2 and os2.len >= 90 and string.unpack(">I2", ttf.data, os2.off + 1) >= 2 then
+    xh, ch = string.unpack(">i2i2", ttf.data, os2.off + 87)
+  end
+  local function top(cp)
+    local gid, y = ttf:gid(cp), 0
+    if gid == 0 then return y end
+    for _, contour in ipairs(ttf:contours(gid)) do
+      for _, p in ipairs(contour) do y = math.max(y, p.y) end
+    end
+    return y
+  end
+  if not xh or xh <= 0 then xh = top(0x78) end
+  if not ch or ch <= 0 then ch = top(0x48) end
+  if xh <= 0 or ch <= xh then return nil end
+  xh, ch = xh / ttf.units, ch / ttf.units
+  metrics_cache[ttf] = { xh, ch }
+  return xh, ch
+end
+
+local function gradient_lum(t, xh, ch, g)
+  if t <= 0 then return g.baseline end
+  if t >= ch then return g.cap_height end
+  if t <= xh then
+    return g.baseline + (g.x_height - g.baseline) * t / xh
+  end
+  return g.x_height + (g.cap_height - g.x_height) * (t - xh) / (ch - xh)
+end
+
+local function engraving_path(ttf, f, gid, n, g, line_x, line_y)
+  local size = f.size / SP_BP
+  local s, sx = size / ttf.units, 1 + (n.expansion_factor or 0) / 1000
+  local ox, oy = (n.xoffset or 0) / SP_BP, (n.yoffset or 0) / SP_BP
+  local path = ttf:path(gid, s, ox, oy, sx)
+  if path == "" then return "" end
+  local xmin, ymin, xmax, ymax = math.huge, math.huge, -math.huge, -math.huge
+  for _, contour in ipairs(ttf:contours(gid)) do
+    for _, p in ipairs(contour) do
+      local x, y = ox + p.x*s*sx, oy + p.y*s
+      xmin, ymin, xmax, ymax = math.min(xmin,x), math.min(ymin,y), math.max(xmax,x), math.max(ymax,y)
+    end
+  end
+  -- W (winding no nulo, como TrueType) conserva las contraformas.
+  local out = {"q 0 g 0 G", path, "W n"}
+  local function emit(v) out[#out + 1] = v end
+  local step, border = g.paso / SP_BP, g.contorno / SP_BP
+  if g.degradado then
+    local xh, ch = engraving_metrics(ttf)
+    if not xh then return nil end  -- sin métricas fiables, conserva el texto
+    -- Rejilla horizontal anclada a la línea base. El desplazamiento de una
+    -- marca combinante no desplaza las bandas ni las anclas tipográficas.
+    local start = math.floor(ymin / step - 0.5)
+    local stop = math.ceil(ymax / step + 0.5)
+    local bands = {}
+    for i = start, stop do
+      local y = i * step
+      local width = step * (1 - gradient_lum(y / size, xh, ch, g.degradado))
+      if width > 0.00005 then
+        bands[#bands+1] = string.format("%.4f %.4f %.4f %.4f re", xmin-step, y-width/2, xmax-xmin+2*step, width)
+      end
+    end
+    if #bands > 0 then emit(table.concat(bands, "\n") .. "\nf") end
+  else
+    local coverage = 1 - g.luminosidad
+    if coverage == 1 then emit(path .. "\nf")
+    elseif coverage > 0 then
+      local angle = math.rad(g.angulo)
+      local dx, dy = math.cos(angle), math.sin(angle)
+      local nx, ny = -dy, dx
+      local lo, hi, tlo, thi = math.huge, -math.huge, math.huge, -math.huge
+      for _, x in ipairs{ xmin, xmax } do
+        for _, y in ipairs{ ymin, ymax } do
+          local v, t = nx*x+ny*y, dx*x+dy*y
+          lo, hi, tlo, thi = math.min(lo,v), math.max(hi,v), math.min(tlo,t), math.max(thi,t)
+        end
+      end
+      local width = step * coverage
+      local phase = g.fase / SP_BP - nx*line_x - ny*line_y
+      local start = math.floor((lo-width/2-phase)/step)
+      local stop = math.ceil((hi+width/2-phase)/step)
+      tlo, thi = tlo-step, thi+step
+      emit(string.format("%.4f w 0 J", width))
+      for i = start, stop do
+        local v = phase + i*step
+        emit(string.format("%.4f %.4f m %.4f %.4f l", dx*tlo+nx*v, dy*tlo+ny*v, dx*thi+nx*v, dy*thi+ny*v))
+      end
+      emit("S")
+    end
+  end
+  if border > 0 then emit(string.format("%.4f w 1 J 1 j\n%s\nS", 2*border, path)) end
+  emit("Q")
+  return table.concat(out, "\n")
+end
+
+local function shape_pass(head, parent, x0, y0)
+  x0, y0 = x0 or 0, y0 or 0
+  local function position(n)
+    if engraving_defined and parent and parent.id == H then
+      return x0 + node.dimensions(parent.glue_set, parent.glue_sign, parent.glue_order, head, n) / SP_BP, y0
+    end
+    return x0, y0
+  end
   local n = head
   while n do
     local nxt = n.next
     if n.id == G then
       local sid = node.has_attribute(n, attr_style)
-      local f = sid and sid > 0 and styles[sid].shape and font.getfont(n.font)
+      local st = sid and sid > 0 and styles[sid]
+      local f = st and (st.shape or st.grabado) and font.getfont(n.font)
       local ttf = f and ttf_for(f)
-      if ttf then
+      if ttf and st.grabado and not (attr_skip and node.has_attribute(n, attr_skip)) then
+        local x, y = position(n)
+        local data = engraving_path(ttf, f, glyph_id(ttf, f, n), n, st.grabado, x, y)
+        if data ~= nil then
+          -- El literal no tiene ancho. Se conserva el avance exacto y no se
+          -- añade texto PDF: igual que shape, la copia necesita ActualText.
+          if data ~= "" then head = node.insert_before(head, n, lit(data)) end
+          local r = node.new("kern")
+          r.kern = node.dimensions(0, 0, 0, n, nxt)
+          head = node.insert_before(head, n, r)
+          head = node.remove(head, n)
+          node.free(n)
+        end
+      elseif ttf and st.shape and not st.grabado then
         local form = glyph_form(ttf, f, glyph_id(ttf, f, n), n)
         local r
         if form then
@@ -311,7 +459,13 @@ local function shape_pass(head)
         node.free(n)
       end
     elseif (n.id == H or n.id == V) and n.list then
-      n.list = shape_pass(n.list)
+      local x, y = position(n)
+      if parent and parent.id == H then
+        y = y - n.shift / SP_BP
+      elseif parent and parent.id == V then
+        x, y = x + n.shift / SP_BP, 0
+      end
+      n.list = shape_pass(n.list, n, x, y)
     end
     n = nxt
   end
