@@ -1324,15 +1324,74 @@ local function cluster_display_width(cluster)
   return width
 end
 
-local function line_to_grid_cells(line, tabstop, font_context)
+-- Experimento: solo estilo visual de celdas, nunca modifica el texto de copia.
+-- Se reutiliza el lexer de Pandoc/Skylighting mediante su writer HTML interno.
+local function mono_styles(text, classes)
+  if os.getenv("MD_CODE_HIGHLIGHT") ~= "mono" or #classes == 0 then return nil end
+  local doc = pandoc.Pandoc({pandoc.CodeBlock(text, pandoc.Attr("", classes, {}))})
+  local ok, html = pcall(pandoc.write, doc, "html", {wrap_text = "wrap-none"})
+  if not ok then return nil end
+  local body = html:match("<pre[^>]*>%s*<code[^>]*>(.-)</code>%s*</pre>")
+  if not body then return nil end
+
+  local styles, chunks, stack, offset = {}, {}, {""}, 1
+  local map = {kw="b", cf="b", dt="b", co="i", ["do"]="i", an="i", cv="i"}
+  local entities = {amp="&", lt="<", gt=">", quot='"', apos="'", nbsp=utf8.char(160)}
+  local function append(s)
+    s = s:gsub("&([#%w]+);", function(e)
+      if entities[e] then return entities[e] end
+      local n = e:match("^#x(%x+)$")
+      n = n and tonumber(n, 16) or tonumber(e:match("^#(%d+)$"))
+      if n then
+        local valid, c = pcall(utf8.char, n)
+        if valid then return c end
+      end
+      return "&" .. e .. ";"
+    end)
+    chunks[#chunks+1] = s
+    local style = stack[#stack]
+    if style ~= "" then
+      for i=0,#s-1 do styles[offset+i] = style end
+    end
+    offset = offset + #s
+  end
+  local pos = 1
+  while pos <= #body do
+    local a,b,tag = body:find("<([^>]+)>", pos)
+    if not a then append(body:sub(pos)); break end
+    append(body:sub(pos,a-1))
+    if tag:match("^span%s") or tag == "span" then
+      local cls = tag:match('class="([^"]*)"') or ""
+      stack[#stack+1] = map[cls] or stack[#stack]
+    elseif tag == "/span" then
+      if #stack == 1 then return nil end
+      table.remove(stack)
+    elseif tag:match("^a%s") or tag == "a" or tag == "/a" then
+      -- Anclas vacías que Skylighting genera para las líneas.
+    else
+      return nil
+    end
+    pos = b + 1
+  end
+
+  -- Si el writer cambia un solo carácter, se desactiva el resaltado.
+  -- No se vuelca HTML ni se usa su texto para dibujar o copiar.
+  if #stack ~= 1 or table.concat(chunks) ~= text then return nil end
+  return styles
+end
+
+local function line_to_grid_cells(line, tabstop, font_context, styles, line_offset)
   -- font_context controla selección de fuente.
   -- La rejilla solo controla presentación.
   font_context = font_context or "code"
 
   local cells = {}
   local col = 0
+  local offset = line_offset or 1
 
   for _, cluster in ipairs(split_clusters(line)) do
+    local style = styles and styles[offset]
+    offset = offset + #cluster
     if cluster == "\t" then
       local n = tabstop - (col % tabstop)
 
@@ -1346,7 +1405,7 @@ local function line_to_grid_cells(line, tabstop, font_context)
       local w = cluster_display_width(cluster)
 
       if w > 0 then
-        table.insert(cells, { text = cluster, width = w })
+        table.insert(cells, { text = cluster, width = w, style = style })
         col = col + w
       end
     end
@@ -1357,12 +1416,10 @@ local function line_to_grid_cells(line, tabstop, font_context)
 
   for _, cell in ipairs(cells) do
     if leading and cell.text == " " then indent = indent + 1 else leading = false end
-    table.insert(
-      out,
-      "\\MDGridCell[" .. tostring(cell.width) .. "]{" ..
-      render_text_with_policy(cell.text, font_context) ..
-      "}"
-    )
+    local visual = render_text_with_policy(cell.text, font_context)
+    if cell.style == "b" then visual = "\\textbf{" .. visual .. "}" end
+    if cell.style == "i" then visual = "\\textit{" .. visual .. "}" end
+    table.insert(out, "\\MDGridCell[" .. tostring(cell.width) .. "]{" .. visual .. "}")
   end
 
   -- La sangría es el número de columnas en blanco al principio: ahí se alinea la marca de continuación.
@@ -1481,7 +1538,7 @@ local function take_original_code_block(el)
   return nil
 end
 
-local function render_grid_block(text, font_context, original_text)
+local function render_grid_block(text, font_context, original_text, styles)
   -- font_context controla selección de fuente.
   -- MDTextGrid solo controla presentación.
   font_context = font_context or "code"
@@ -1571,6 +1628,7 @@ local function render_grid_block(text, font_context, original_text)
     return table.concat(h)
   end
 
+  local line_offset = 1
   for i, line in ipairs(lines) do
     if smart and is_blank(line) and not blank_rows then
       table.insert(out, "\\MDGridBlank%")
@@ -1586,9 +1644,10 @@ local function render_grid_block(text, font_context, original_text)
         while is_blank(lines[j]) do following, j = following + 1, j + 1 end
         copy = source_line .. string.rep("\n", following)
       end
-      local cells, indent = line_to_grid_cells(line, tabstop, font_context)
+      local cells, indent = line_to_grid_cells(line, tabstop, font_context, styles, line_offset)
       table.insert(out, "\\MDGridRow[" .. utf16_hex(copy) .. "]{" .. indent .. "}{" .. cells .. "}%")
     end
+    line_offset = line_offset + #line + 1
     if smart and i < #lines then
       -- El pegamento fil tras la penalización hace que TeX vea la página como
       -- estirable (badness 0) y elija el corte de menor penalización; sin él,
@@ -1629,7 +1688,8 @@ function CodeBlock(el)
   -- Todo bloque de código va por la rejilla, sea cual sea su clase (terminal, grid, screen…) y la política
   -- de fuentes: una sola presentación, con margen, ancla de copia y partido de líneas largas.
   local original = take_original_code_block(el)
-  return pandoc.RawBlock("latex", render_grid_block(el.text, "code", original))
+  local styles = mono_styles(normalize_newlines(el.text), el.classes)
+  return pandoc.RawBlock("latex", render_grid_block(el.text, "code", original, styles))
 end
 
 -- Salto de pagina editorial: solo div vacio con clase pagebreak.
