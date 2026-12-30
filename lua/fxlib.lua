@@ -31,6 +31,7 @@ local P, D, W = node.id("penalty"), node.id("disc"), node.id("whatsit")
 
 local attr_style = luatexbase.attributes.FxStyle
 local attr_run   = luatexbase.attributes.FxRun
+local attr_skip  = luatexbase.attributes.FxSkip   -- glifos que los efectos no dibujan (portador invisible de linkcopy)
 local styles, run_count = {}, 0
 
 local function bp(sp) return string.format("%.4f", sp / 65781.76) end
@@ -167,7 +168,7 @@ local SP_BP = 65781.76
 local function collect(head, gs, gsign, gorder, x0, y0, emit)
   local n = head
   while n do
-    if n.id == G then
+    if n.id == G and not (attr_skip and node.has_attribute(n, attr_skip)) then
       local f = font.getfont(n.font)
       local ttf = f and ttf_for(f)
       if ttf then
@@ -477,10 +478,17 @@ local function apply(box, seg)
 
   for _, l in ipairs(pre) do box.head = node.insert_before(box.head, text_first, l) end
   local tail_node = text_last
+  -- los trazos de "post" van fuera de un /ActualText que acabe justo aqui (poppler descarta el reemplazo si lleva
+  -- el borde dentro)
+  while tail_node.next and tail_node.next.id == node.id("whatsit") and tail_node.next.subtype == node.subtype("pdf_literal")
+        and tail_node.next.data == "EMC" do
+    tail_node = tail_node.next
+  end
   for _, l in ipairs(post) do node.insert_after(box.head, tail_node, l); tail_node = l end
 end
 
-local function visit(box)
+-- skip: run de la caja atomica que se esta recorriendo; sus segmentos con ese mismo run ya los dibuja el padre.
+local function visit(box, skip)
   local list = box.head
   if not list then return end
   if box.id == H then
@@ -506,13 +514,17 @@ local function visit(box)
       end
       n = n.next
     end
-    for i = #segs, 1, -1 do apply(box, segs[i]) end
+    for i = #segs, 1, -1 do if segs[i].run ~= skip then apply(box, segs[i]) end end
   end
   for child in node.traverse(box.head) do
     -- una caja con efecto dentro de una línea es un elemento más de su segmento; dentro de una caja
     -- vertical (líneas de un bloque de código) es una línea que se recorre por su cuenta
     local atomic = box.id == H and child.id == H and (node.has_attribute(child, attr_run) or 0) > 0
-    if (child.id == H or child.id == V) and not atomic then visit(child) end
+    if child.id == H or child.id == V then
+      -- una caja atomica se dibuja entera como parte del segmento de su efecto, pero puede envolver
+      -- palabras con otros efectos (p. ej. codigo en linea dentro de la palabra de un enlace)
+      if atomic then visit(child, node.has_attribute(child, attr_run)) else visit(child) end
+    end
   end
 end
 

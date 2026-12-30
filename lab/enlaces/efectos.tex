@@ -1,0 +1,30 @@
+% Interaccion de la caja de copia con los efectos de fxlib (subrayado/halo del enlace, caja del codigo en linea).
+% Compilar:  EFX_WRAP=0 luatex -jobname=efx0 efectos.tex   (referencia)   /   EFX_WRAP=1 luatex -jobname=efx1 efectos.tex
+\input ltluatex
+\pagewidth=120mm \pageheight=40mm
+\newattribute\FxStyle \newattribute\FxRun \newattribute\FxSkip
+\newbox\FxBox \newcount\FxBoxNum \FxBoxNum=\FxBox
+\directlua{ttfglyph = dofile("../../lua/ttfglyph.lua")
+dofile("ttffont.lua")
+fx = dofile("../../lua/fxlib.lua")
+linkcopy = dofile("../../lua/linkcopy.lua")
+fx.define("link", { underline = { offset = 1.5, w = 0.5, color = "0 0 0.8" }, halo = { offset = 1.2, color = "1", crown = { w = 0.6, color = "0.2 0.4 1" } } })
+fx.define("shape", { shape = true })
+fx.define("code", { box = { radius = 3, border_w = 0.4, border_color = "0.5", fill = "0.93", pad_x = 1, pad_y = 1 } })}
+\font\reg={ttf:/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf} at 11pt
+\font\mono={ttf:/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf} at 10pt
+\reg \parindent=0pt \baselineskip=15pt \hoffset=-1in \voffset=-1in \advance\hoffset by 8mm \advance\voffset by 8mm
+\hsize=100mm \overfullrule=0pt \tolerance=10000
+\def\fxb#1{\begingroup\directlua{fx.begin("#1")}}
+\def\fxe{\endgroup}
+\def\InlineWord#1{\hbox{\kern1pt\mono #1\kern1pt}}
+\edef\codestyle{\directlua{tex.print(os.getenv("EFX_SHAPE") == "1" and "shape" or "code")}}
+\def\Code#1#2{\fxb{\codestyle}\InlineWord{#1}\hskip 0pt plus 1pt \InlineWord{#2}\fxe}
+\newbox\wb
+\edef\wrapon{\directlua{tex.print(os.getenv("EFX_WRAP") or "1")}}
+% palabra con ActualText: texto en hex UTF-16 sin BOM
+\def\word#1#2#3{\ifnum\wrapon>0 \setbox\wb\hbox\bgroup\fi}
+\def\endword#1#2#3{\ifnum\wrapon>0 \egroup\ifnum\wrapon=1 \directlua{linkcopy.wrap(\the\wb,"#1","#2","#3")}\fi\box\wb\fi}
+\output={\shipout\box255}\vsize=24mm
+\fxb{link}\word{005B}{0063006F006E}{}con\endword{005B}{0063006F006E}{} \word{}{006300F3006400690067006F00200069006E006C0069006E0065}{005D}\Code{c\'odigo}{inline}\endword{}{006300F3006400690067006F00200069006E006C0069006E0065}{005D}\fxe\ y m\'as texto \fxb{link}\word{005B}{0075}{}un\endword{005B}{0075}{} enlace normal\fxe.\par
+\bye

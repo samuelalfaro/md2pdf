@@ -70,6 +70,15 @@ Cada visor interpreta el texto a su manera; no es un defecto del PDF. Lo observa
 - Los tabuladores se expanden a espacios en el texto de copia. Para el texto exacto,
   `MD_ATTACH_SOURCE=1` adjunta el Markdown original (experimental, ver la tabla de variables).
 
+### Copiar enlaces
+
+Con `MD_LINK_COPY=1`, al copiar un enlace se pega `[texto](url)`; lo visible y seleccionable sigue siendo solo el texto.
+Se pone `/ActualText` en la primera palabra (`[palabra`) y en la última (`palabra](url)`), cada una en una caja
+indivisible (una sola palabra: `[palabra](url)`); las intermedias no cambian. Esas dos palabras no se parten con guion
+al final de línea. No se envuelven los autoenlaces (`<https://…>`, URL o correo con texto igual al destino) ni los
+enlaces internos (`#ancla`). Se copia el texto plano, sin el formato del interior (negrita, código) y sin el título del
+enlace. Los visores que ignoran `/ActualText` (Firefox, Ghostscript) pegan solo el texto. Banco de pruebas: [lab/enlaces](lab/enlaces).
+
 ### PDF/A
 
 | `PDF_A_STANDARD` | PDF | Notas |
@@ -117,6 +126,7 @@ técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 | `MD_CODE_LINENUMBER_SIZE` | código − 2 pt | tamaño de los números |
 | `MD_CODE_WRAP_INDENT` | `8` | celdas que sangran el texto de las filas de continuación |
 | `MD_CODE_WRAP_MARK` | `↳` | marca de continuación en el margen; vacío = sin marca |
+| `MD_LINK_COPY` | `0` | `1` = al copiar un enlace `[texto](url)` se pega con su destino (ver «Copiar enlaces») |
 | `MD_ATTACH_SOURCE` | `0` | **Experimental, sin validar.** `1` = adjunta el Markdown original; no se ha comprobado qué nivel de conformidad PDF/A exige ni se ha pasado por veraPDF |
 | `MD_FOOTER_SHAPE` | `0` | `1` = el número de página se dibuja como forma (no se copia) |
 | `MD2PDF_LUA_DIR` | `lua/` junto al script | módulos Lua |
@@ -134,7 +144,8 @@ esa lista están desactualizadas respecto al código.
 
 - `md2pdf_v5.sh`: el script (LuaLaTeX). `md2pdf_v3.sh` y `md2pdf-chromium.css`: la variante con HTML y Chromium.
 - `lua/`: `filter.lua` (filtro de Pandoc), `fxlib.lua` (efectos de enlaces y código en línea),
-  `ttfglyph.lua` (contornos de glifo TrueType), `codecopy.lua` (margen y ancla), `gridwrap.lua` (líneas largas).
+  `ttfglyph.lua` (contornos de glifo TrueType), `codecopy.lua` (margen y ancla), `gridwrap.lua` (líneas largas),
+  `linkcopy.lua` (copia de enlaces).
 - `tests/`: documentos de prueba y sus PDF. `tools/`: utilidades de un solo uso. `docker/` y `Dockerfile`: la imagen.
 - `lab/`: bancos de pruebas de los experimentos (copia de código, efectos, contornos de glifo).
 

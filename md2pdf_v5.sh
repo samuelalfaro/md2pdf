@@ -220,6 +220,7 @@ MD_LINK_UNDERLINE_THICKNESS="${MD_LINK_UNDERLINE_THICKNESS:-0.28pt}"
 MD_LINK_UNDERLINE_COLOR="${MD_LINK_UNDERLINE_COLOR:-0}"            # gris "g" o "r g b" (0-1)
 MD_LINK_HALO_OFFSET="${MD_LINK_HALO_OFFSET:-0.9pt}"                # distancia del halo a la envolvente del glifo; 0pt = sin halo
 MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-1}"                      # color del papel (blanco); "0.95 0.65 0.90" para depurar
+MD_LINK_COPY="${MD_LINK_COPY:-0}"                                  # 1 = al copiar un enlace [texto](url) se pega con su destino (ActualText en la primera y la última palabra)
 MD_FOOTER_SHAPE="${MD_FOOTER_SHAPE:-0}"                            # 1 = el número de página del pie se dibuja como forma (sin texto PDF)
 MD_CODE_ANCHOR="${MD_CODE_ANCHOR-│}"                              # ancla en el margen de cada línea de código; vacío o 0 = sin ancla. Con MD_CODE_COPY=1 es texto y lleva el ActualText de la línea (se copia); con MD_CODE_COPY=0 se dibuja como forma, no seleccionable
 MD_CODE_ANCHOR_COLOR="${MD_CODE_ANCHOR_COLOR:-0.6}"                # gris "g" o "r g b" (0-1) del ancla y de los números de línea
@@ -266,7 +267,7 @@ export MD_GRID_TABSIZE
 MD_CODE_SMART_BREAKS="${MD_CODE_SMART_BREAKS:-1}"
 MD_BREAK_BASE="${MD_BREAK_BASE:-300}"    # entre filas de un mismo párrafo
 MD_BREAK_BOX="${MD_BREAK_BOX:-5000}"     # entre filas con caracteres de caja
-export MD_CODE_SMART_BREAKS MD_BREAK_BASE MD_BREAK_BOX MD_ANCHOR_ON MD_GUTTER_ON MD_CODE_WRAP_MARK
+export MD_LINK_COPY MD_CODE_SMART_BREAKS MD_BREAK_BASE MD_BREAK_BOX MD_ANCHOR_ON MD_GUTTER_ON MD_CODE_WRAP_MARK
 
 SMART_CODE_AFTER_LINES="${SMART_CODE_AFTER_LINES:-1}"
 # Solo se admiten enteros para el argumento opcional de Needspace.
@@ -509,7 +510,7 @@ trap cleanup EXIT
 # Código Lua (filtro de pandoc y librería fx) en ficheros aparte, junto al script.
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 LUA_DIR="${MD2PDF_LUA_DIR:-$(dirname "$SCRIPT_PATH")/lua}"
-[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" && -f "$LUA_DIR/codecopy.lua" && -f "$LUA_DIR/gridwrap.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, fxlib.lua, ttfglyph.lua, codecopy.lua, gridwrap.lua)"
+[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" && -f "$LUA_DIR/codecopy.lua" && -f "$LUA_DIR/gridwrap.lua" && -f "$LUA_DIR/linkcopy.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, fxlib.lua, ttfglyph.lua, codecopy.lua, gridwrap.lua, linkcopy.lua)"
 
 MD="$TMPDIR/${BASE}.md"
 PREAMBLE="$TMPDIR/preamble-md2pdf.tex"
@@ -1000,9 +1001,9 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 
 % Font fallback helpers -----------------------------------------------------
 \DeclareRobustCommand{\MDActualText}[2]{%
-  \BeginAccSupp{method=plain,ActualText={#1}}%
+  \MDAccBegin{method=plain,ActualText={#1}}%
   #2%
-  \EndAccSupp{}%
+  \MDAccEnd
 }
 \DeclareRobustCommand{\MDWrapFontRun}[1]{\begingroup #1\endgroup\hskip0pt\relax}
 \DeclareRobustCommand{\MDMissingGlyph}[2]{%
@@ -1203,10 +1204,21 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 % Efectos de texto (fxlib, mas abajo): enlaces y codigo en linea.
 \newattribute\FxStyle
 \newattribute\FxRun
+\newattribute\FxSkip
 \newbox\FxBox
 \newcount\FxBoxNum \FxBoxNum=\FxBox
 \DeclareRobustCommand{\MDLinkBegin}{\leavevmode\begingroup\directlua{fx.begin("link")}\relax}
 \DeclareRobustCommand{\MDLinkEnd}{\endgroup}
+% MD_LINK_COPY: primera y última palabra del enlace en una caja indivisible con /ActualText ([palabra / palabra](url)).
+% Solo al componer: en argumentos móviles (títulos, marcadores) no hace nada.
+\newbox\MDLWBox
+% Dentro de la palabra con /ActualText del enlace, los emoji y glifos de respaldo no abren el suyo: un BDC anidado
+% haría que el visor ignore el exterior. El exterior ya lleva el texto completo de la palabra.
+\newif\ifMDLWSpan
+\def\MDAccBegin#1{\ifMDLWSpan\else\BeginAccSupp{#1}\fi}
+\def\MDAccEnd{\ifMDLWSpan\else\EndAccSupp{}\fi}
+\def\MDLinkWordBegin#1#2#3{\expandafter\ifx\csname @typeset@protect\endcsname\protect\gdef\MDLWPre{#1}\gdef\MDLWText{#2}\gdef\MDLWPost{#3}\setbox\MDLWBox\hbox\bgroup\MDLWSpantrue\fi}
+\def\MDLinkWordEnd{\expandafter\ifx\csname @typeset@protect\endcsname\protect\egroup\directlua{linkcopy.wrap(\the\MDLWBox, "\MDLWPre", "\MDLWText", "\MDLWPost")}\box\MDLWBox\fi}
 \def\MDInlineBegin{\leavevmode\begingroup\directlua{fx.begin("code")}\relax}
 \def\MDInlineEnd{\endgroup}
 \DeclareRobustCommand{\MDInlineWord}[1]{\hbox{\kern$MD_INLINE_CODE_PAD_X\strut\ttfamily #1\kern$MD_INLINE_CODE_PAD_X}}
@@ -1215,6 +1227,7 @@ ttfglyph = dofile("$LUA_DIR/ttfglyph.lua")
 fx = dofile("$LUA_DIR/fxlib.lua")
 codecopy = dofile("$LUA_DIR/codecopy.lua")
 gridwrap = dofile("$LUA_DIR/gridwrap.lua")
+linkcopy = dofile("$LUA_DIR/linkcopy.lua")
 codecopy.color("$MD_CODE_ANCHOR_COLOR")
 -- /CIDSet: ver MD_OMIT_CIDSET en la cabecera del script.
 if $MD_OMIT_CIDSET == 1 then pdf.setomitcidset(1) end
@@ -1317,7 +1330,7 @@ end
 \DeclareRobustCommand{\EmojiImage}[3]{%
   \sbox{\EmojiImageBox}{\raisebox{-0.3em}{\includegraphics[height=1.4em]{#1}}}%
   \hbox{%
-  \BeginAccSupp{method=hex,unicode,ActualText=#2}%
+  \MDAccBegin{method=hex,ActualText=#2}%
     \makebox[0pt][l]{\usebox{\EmojiImageBox}}%
     \makebox[\wd\EmojiImageBox][c]{%
       \begingroup
@@ -1327,7 +1340,7 @@ end
         \pdfextension literal direct {0 Tr}%
       \endgroup
     }%
-  \EndAccSupp{}%
+  \MDAccEnd
   }%
 }
 
