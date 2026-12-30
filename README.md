@@ -101,13 +101,6 @@ técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 - v5: `bash`, `pandoc`, `lualatex`. `qpdf` con `PDF_A_STANDARD=a-1*` y emojis en color (ver arriba).
 - v3: `bash`, `pandoc`, `chromium` y `qpdf` (por defecto); `MD_QPDF=0` omite el postprocesado.
   QPDF compacta la estructura del PDF sin redibujar las páginas; con `DEBUG=1` se conserva el original.
-  `pdffonts` (poppler-utils) es opcional: permite inspeccionar las fuentes del PDF final en el log.
-  Para los emojis a color (por defecto), copia
-  [OpenMoji-color-glyf_colr_0.ttf](https://github.com/hfg-gmuend/openmoji/blob/master/font/OpenMoji-color-glyf_colr_0/OpenMoji-color-glyf_colr_0.ttf)
-  en la carpeta de fuentes, junto a `OpenMoji-black-glyf.ttf` (código en línea y en bloques).
-  Con `MD_COLOR_EMOJI=0` se usa sólo Black y no hace falta el TTF de color.
-  Actualiza también el CSS instalado o selecciona el del repositorio con `MD_CHROMIUM_CSS_SOURCE="$PWD/md2pdf-chromium.css"`.
-  Se modifica sólo la referencia COLRv0 en el CSS temporal, sin conversión ni dependencia de imágenes.
 - La carpeta [lua/](lua/) junto al script, o `MD2PDF_LUA_DIR`.
 - Las fuentes **no** van en el repositorio: Fira Sans, Abyssinica SIL, Ubuntu Mono, OpenMoji (black glyf, COLRv0 para v3 en color) y UnifontEx.
   Por defecto se buscan en `~/.local/share/md2pdf/fonts/` (Linux) con los nombres de fichero exactos
@@ -120,7 +113,7 @@ técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 |---|---|---|
 | `MD_USER_FONTS_PATH` | según plataforma | carpeta de fuentes |
 | `OPENMOJI_IMG_DIR` | según plataforma | PDFs de OpenMoji |
-| `MD_COLOR_EMOJI` | `1` (v3 y v5) | `0` desactiva los emojis en color; código siempre en negro |
+| `MD_COLOR_EMOJI` | `1` | `0` desactiva los emojis en color; código siempre en negro |
 | `MD_FONT_FILES` | `strict` | `lenient` permite caer a fuentes del sistema |
 | `PDF_A_MODE` | `1` | genera PDF/A |
 | `PDF_A_STANDARD` | `a-2u` | `a-1b`, `a-2u` o `a-3u` |
