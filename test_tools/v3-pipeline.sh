@@ -12,6 +12,7 @@ export MD_CHROMIUM_CSS_SOURCE="$PWD/md2pdf-chromium.css"
 export MD_USER_FONTS_PATH="$work/fonts" MD_TMP_ROOT="$work/tmp"
 export CHROMIUM="$work/chromium" DEBUG=1 SPINNER=0 VERBOSE=0
 export MD_CODE_LINENUMBERS=1
+export MD_COLOR_EMOJI=0
 export FIXTURE="$PWD/tests/CopiaCodigo_v3.pdf"
 while IFS= read -r file; do
   touch "$work/fonts/$file"
@@ -30,7 +31,7 @@ cp "$FIXTURE" "$pdf"
 STUB
 chmod +x "$CHROMIUM"
 
-env -u MD_QPDF ./md2pdf_v3.sh tests/CopiaCodigo.md "$work/compacto.pdf" > "$work/steps"
+env -u MD_QPDF -u MD_COLOR_EMOJI ./md2pdf_v3.sh tests/CopiaCodigo.md "$work/compacto.pdf" > "$work/steps"
 for step in 'Diagnostico de fuentes' 'Markdown → HTML5' 'HTML5 → PDF' 'PostProcesado (qpdf)' 'Publicando PDF final' 'Inspeccionando fuentes incrustadas'; do
   grep -F "✅ $step en " "$work/steps"
 done
@@ -40,6 +41,9 @@ grep -Fq 'Bytes antes:' "$log"
 grep -Fq 'Bytes después:' "$log"
 grep -Fq 'MD-FONT-DIAG EMBEDDED' "$log"
 css="$(dirname "$log")/md2pdf-chromium.css"
+grep -Fq 'url("fonts/OpenMoji-black-glyf.ttf")' "$css"
+[[ -f "$(dirname "$log")/fonts/OpenMoji-black-glyf.ttf" ]]
+[[ ! -e "$(dirname "$log")/fonts/OpenMoji-color-glyf_colr_0.ttf" ]]
 grep -Fq -- '--code-wrap-mark-row: "↳\A ";' "$css"
 grep -Fq -- '--code-wrap-mark-display: block;' "$css"
 grep -Fq -- 'font-family: "MD Unifont Fallback";' "$css"
@@ -63,6 +67,28 @@ grep -Fq '✅ PostProcesado (qpdf) en ' "$work/steps-off"
 grep -Fq '✅ Publicando PDF final en ' "$work/steps-off"
 grep -Fq 'QPDF desactivado (MD_QPDF=0)' "$work"/tmp/*/pipeline.log
 grep -Fq -- '--code-wrap-mark-content: none;' "$work"/tmp/*/md2pdf-chromium.css
+
+# La modalidad color selecciona únicamente el fichero de fuente COLRv0
+# antes de copiar recursos. No modifica la hoja de estilos original.
+cp "$MD_CHROMIUM_CSS_SOURCE" "$work/css-original"
+printf 'COLRv0 de prueba\n' > "$work/fonts/OpenMoji-color-glyf_colr_0.ttf"
+MD_COLOR_EMOJI=1 MD_QPDF=0 ./md2pdf_v3.sh tests/CopiaCodigo.md "$work/color.pdf" > "$work/steps-color"
+color_log=$(grep -lFx 'MD_COLOR_EMOJI=1' "$work"/tmp/*/pipeline.log)
+color_dir="$(dirname "$color_log")"
+grep -Fq 'url("fonts/OpenMoji-color-glyf_colr_0.ttf")' "$color_dir/md2pdf-chromium.css"
+cmp "$work/fonts/OpenMoji-color-glyf_colr_0.ttf" "$color_dir/fonts/OpenMoji-color-glyf_colr_0.ttf"
+[[ ! -e "$color_dir/fonts/OpenMoji-black-glyf.ttf" ]]
+cmp "$work/css-original" "$MD_CHROMIUM_CSS_SOURCE"
+cmp "$FIXTURE" "$work/color.pdf"
+
+# Si falta la fuente de color, se falla antes de imprimir, sin caer en silencio a negro.
+mv "$work/fonts/OpenMoji-color-glyf_colr_0.ttf" "$work/colr0"
+if MD_COLOR_EMOJI=1 MD_QPDF=0 ./md2pdf_v3.sh tests/CopiaCodigo.md "$work/no-color.pdf" > "$work/failure-color" 2>&1; then
+  echo 'Error: se ignoró la ausencia de OpenMoji COLRv0' >&2
+  exit 1
+fi
+grep -Fq 'OpenMoji-color-glyf_colr_0.ttf' "$work/failure-color"
+[[ ! -e "$work/no-color.pdf" ]]
 
 # Un fallo de QPDF no sustituye un resultado previo (incluso en VERBOSE=1).
 cp "$FIXTURE" "$work/previo.pdf"
