@@ -10,6 +10,7 @@
 # MD_CODE_TRACKING=-0.25pt    espaciado entre caracteres; 0pt lo desactiva.
 # MD_CODE_EXTRA_WIDTH=0pt    anchura extra hacia el margen derecho (solo bloques).
 # MD_CODE_WRAP_MARK=↳         0 o vacío oculta la marca visual de continuación.
+# MD_COLOR_EMOJI=0|1         OpenMoji Black (0, por defecto) o COLRv0 (1).
 # MD_QPDF=0|1                postprocesado estructural (1 por defecto).
 # QPDF=qpdf                  ejecutable alternativo de QPDF.
 
@@ -42,6 +43,7 @@ PANDOC="${PANDOC:-pandoc}"
 CHROMIUM="${CHROMIUM:-chromium}"
 QPDF="${QPDF:-qpdf}"
 MD_QPDF="${MD_QPDF:-1}"
+MD_COLOR_EMOJI="${MD_COLOR_EMOJI:-0}"
 DEFAULT_HIGHLIGHT=monochrome
 CSS_DIR="$(dirname "$MD_CHROMIUM_CSS_SOURCE")"
 if [[ -f "$CSS_DIR/md2pdf-monochrome.theme" ]]; then
@@ -109,6 +111,7 @@ INPUT="${1:-}"
 need_cmd "$PANDOC"
 need_cmd perl
 need_cmd "$CHROMIUM"
+[[ "$MD_COLOR_EMOJI" == 0 || "$MD_COLOR_EMOJI" == 1 ]] || fail "MD_COLOR_EMOJI debe ser 0 o 1"
 [[ "$MD_QPDF" == 0 || "$MD_QPDF" == 1 ]] || fail "MD_QPDF debe ser 0 o 1"
 if [[ "$MD_QPDF" == 1 ]]; then
   need_cmd "$QPDF"
@@ -154,10 +157,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# El CSS declara los nombres concretos de los ficheros. Se extraen de ahí
-# para que la lista de recursos no tenga una segunda fuente de verdad.
-mapfile -t FONT_FILES < <(sed -nE 's/.*url\("fonts\/([^"]+)"\).*/\1/p' "$MD_CHROMIUM_CSS_SOURCE" | sort -u)
-((${#FONT_FILES[@]} > 0)) || fail "El CSS no declara fuentes locales: $MD_CHROMIUM_CSS_SOURCE"
 # Chromium en Linux resuelve las fuentes con fontconfig. Se le da una configuración
 # que solo ve las fuentes copiadas arriba: lo que no cubran sale como glifo vacío
 # en vez de resolverse en silencio con una fuente del sistema (p. ej. emojis de
@@ -176,14 +175,30 @@ if [[ "$MD_PLATFORM" == "linux" && "$MD_ISOLATE_FONTS" == "1" ]]; then
 EOF_FONTCONF
   FONTCONFIG_ISOLATED="$TMPDIR/fonts.conf"
 fi
-cp "$MD_CHROMIUM_CSS_SOURCE" "$CHROMIUM_CSS"
-# Los parámetros sólo sobreescriben variables CSS de la copia temporal.
+# La fuente de color ya viene compilada de OpenMoji. Sólo cambia el fichero
+# de la cara @font-face MD OpenMoji en la copia temporal; no se convierte nada.
+if [[ "$MD_COLOR_EMOJI" == 1 ]]; then
+  grep -Fq 'url("fonts/OpenMoji-black-glyf.ttf")' "$MD_CHROMIUM_CSS_SOURCE" ||
+    grep -Fq 'url("fonts/OpenMoji-color-glyf_colr_0.ttf")' "$MD_CHROMIUM_CSS_SOURCE" ||
+    fail "MD_COLOR_EMOJI=1 requiere una declaración OpenMoji en el CSS"
+  sed 's|url("fonts/OpenMoji-black-glyf\.ttf")|url("fonts/OpenMoji-color-glyf_colr_0.ttf")|g' \
+    "$MD_CHROMIUM_CSS_SOURCE" > "$CHROMIUM_CSS"
+else
+  cp "$MD_CHROMIUM_CSS_SOURCE" "$CHROMIUM_CSS"
+fi
+
+# El CSS efectivo declara los ficheros: sólo se diagnostican y copian las
+# fuentes de la modalidad elegida, sin duplicar la lista de recursos.
+mapfile -t FONT_FILES < <(sed -nE 's/.*url\("fonts\/([^"]+)"\).*/\1/p' "$CHROMIUM_CSS" | sort -u)
+((${#FONT_FILES[@]} > 0)) || fail "El CSS no declara fuentes locales: $MD_CHROMIUM_CSS_SOURCE"
+
+# Los parámetros sólo sobreescriben la copia temporal del CSS.
 # No cambian el Markdown ni el fichero CSS de origen.
 if [[ "$MD_CODE_LINENUMBERS" == 1 ]]; then
-  printf '\n:root { --code-number-content: counter(md-source-line); --code-number-gutter: 19pt; --code-rule-width: 0.35pt; --code-rule-gap: 7pt; }\n' >> "$CHROMIUM_CSS"
+  printf '\n:root { --code-wrap-mark-display: block; --code-number-content: counter(md-source-line); --code-number-gutter: 19pt; --code-rule-width: 0.35pt; --code-rule-gap: 7pt; }\n' >> "$CHROMIUM_CSS"
 fi
 if [[ "${MD_CODE_WRAP_MARK-↳}" == 0 || -z "${MD_CODE_WRAP_MARK-↳}" ]]; then
-  printf '\n:root { --code-wrap-mark-image: none; }\n' >> "$CHROMIUM_CSS"
+  printf '\n:root { --code-wrap-mark-content: none; }\n' >> "$CHROMIUM_CSS"
 fi
 for setting in MD_CODE_FONT_SIZE:code-size MD_CODE_LINE_HEIGHT:code-leading MD_CODE_INDENT:code-indent MD_CODE_EXTRA_WIDTH:code-extra-width; do
   name="${setting%%:*}"; property="${setting#*:}"; value="${!name:-}"
@@ -361,6 +376,7 @@ embedded_font_diagnostics() {
   echo "Numeración de código=$MD_CODE_LINENUMBERS"
   echo "Font directory=$TMPDIR/fonts"
   echo "MD_QPDF=$MD_QPDF"
+  echo "MD_COLOR_EMOJI=$MD_COLOR_EMOJI"
 } >> "$LOG_FILE"
 
 echo "Generando PDF: $OUT_PDF"

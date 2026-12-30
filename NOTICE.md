@@ -11,7 +11,7 @@ Quien publique esos PDF debe conservar la atribución que se indica abajo.
 
 | Recurso | Autoría | Licencia |
 |---|---|---|
-| **OpenMoji** (emojis; `OpenMoji-black-glyf.ttf` y los PDF vectoriales de color) | [OpenMoji](https://openmoji.org), proyecto de código abierto de la **HfG Schwäbisch Gmünd** (Universidad de Diseño de Schwäbisch Gmünd, Alemania). Creado por Benedikt Groß y Daniel Utz, con más de 70 estudiantes y colaboradores externos. Equipo completo: <https://openmoji.org/about/#team> | CC BY-SA 4.0 (gráficos). Su código, LGPL-3.0 |
+| **OpenMoji** (emojis; `OpenMoji-black-glyf.ttf`, `OpenMoji-color-glyf_colr_0.ttf` y los PDF vectoriales de color) | [OpenMoji](https://openmoji.org), proyecto de código abierto de la **HfG Schwäbisch Gmünd** (Universidad de Diseño de Schwäbisch Gmünd, Alemania). Creado por Benedikt Groß y Daniel Utz, con más de 70 estudiantes y colaboradores externos. Equipo completo: <https://openmoji.org/about/#team> | CC BY-SA 4.0 (gráficos). Su código, LGPL-3.0 |
 | **Fira Sans** | Erik Spiekermann y Ralph du Carrois (Carrois Type Design), con Edenspiekermann, para Mozilla | SIL Open Font License 1.1 |
 | **Abyssinica SIL** | SIL International (Global Software Support / Non-Roman Script Initiative) | SIL Open Font License 1.1 |
 | **Ubuntu Mono** | Dalton Maag, para Canonical y la comunidad Ubuntu | Ubuntu Font Licence 1.0 |
