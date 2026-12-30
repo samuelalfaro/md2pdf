@@ -1621,6 +1621,23 @@ local function utf16_hex(text)
   return table.concat(h)
 end
 
+-- pandoc.utils.stringify no incluye el texto de Code (ni de Math); lo recorremos nosotros.
+local function plain_text(inlines)
+  local out = {}
+  for _, inline in ipairs(inlines) do
+    if inline.t == "Code" or inline.t == "Math" then
+      out[#out + 1] = inline.text
+    elseif inline.content and type(inline.content) == "table" and inline.t ~= "Link" and inline.t ~= "Image" then
+      out[#out + 1] = plain_text(inline.content)
+    elseif inline.t == "Link" then
+      out[#out + 1] = plain_text(inline.content)
+    else
+      out[#out + 1] = pandoc.utils.stringify(inline)
+    end
+  end
+  return table.concat(out)
+end
+
 local function is_word_break(inline)
   return inline.t == "Space" or inline.t == "SoftBreak" or inline.t == "LineBreak"
 end
@@ -1629,7 +1646,7 @@ local function copy_wrapped_content(el)
   local target = el.target
   if target == "" or target:sub(1, 1) == "#" then return nil end
   if el.classes:includes("uri") or el.classes:includes("email") then return nil end
-  local plain = pandoc.utils.stringify(el.content)
+  local plain = plain_text(el.content)
   if plain == "" or plain == target or "mailto:" .. plain == target then return nil end
 
   local first_break, last_break
@@ -1646,8 +1663,9 @@ local function copy_wrapped_content(el)
     return part
   end
   local function word(inlines, pre, post)
-    local text = pre .. pandoc.utils.stringify(inlines) .. post
-    local out = {pandoc.RawInline("latex", "\\MDLinkWordBegin{" .. utf16_hex(text) .. "}")}
+    -- pre, texto y post por separado (UTF-16BE hexadecimal, sin BOM): linkcopy.wrap los compone.
+    local function hex(text) return utf16_hex(text):sub(5) end
+    local out = {pandoc.RawInline("latex", "\\MDLinkWordBegin{" .. hex(pre) .. "}{" .. hex(plain_text(inlines)) .. "}{" .. hex(post) .. "}")}
     for _, inline in ipairs(inlines) do out[#out + 1] = inline end
     out[#out + 1] = pandoc.RawInline("latex", "\\MDLinkWordEnd{}")
     return out

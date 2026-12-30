@@ -1001,9 +1001,9 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 
 % Font fallback helpers -----------------------------------------------------
 \DeclareRobustCommand{\MDActualText}[2]{%
-  \BeginAccSupp{method=plain,ActualText={#1}}%
+  \MDAccBegin{method=plain,ActualText={#1}}%
   #2%
-  \EndAccSupp{}%
+  \MDAccEnd
 }
 \DeclareRobustCommand{\MDWrapFontRun}[1]{\begingroup #1\endgroup\hskip0pt\relax}
 \DeclareRobustCommand{\MDMissingGlyph}[2]{%
@@ -1211,8 +1211,13 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 % MD_LINK_COPY: primera y última palabra del enlace en una caja indivisible con /ActualText ([palabra / palabra](url)).
 % Solo al componer: en argumentos móviles (títulos, marcadores) no hace nada.
 \newbox\MDLWBox
-\def\MDLinkWordBegin#1{\expandafter\ifx\csname @typeset@protect\endcsname\protect\gdef\MDLWHex{#1}\setbox\MDLWBox\hbox\bgroup\fi}
-\def\MDLinkWordEnd{\expandafter\ifx\csname @typeset@protect\endcsname\protect\egroup\directlua{linkcopy.wrap(\the\MDLWBox, "\MDLWHex")}\box\MDLWBox\fi}
+% Dentro de la palabra con /ActualText del enlace, los emoji y glifos de respaldo no abren el suyo: un BDC anidado
+% haría que el visor ignore el exterior. El exterior ya lleva el texto completo de la palabra.
+\newif\ifMDLWSpan
+\def\MDAccBegin#1{\ifMDLWSpan\else\BeginAccSupp{#1}\fi}
+\def\MDAccEnd{\ifMDLWSpan\else\EndAccSupp{}\fi}
+\def\MDLinkWordBegin#1#2#3{\expandafter\ifx\csname @typeset@protect\endcsname\protect\gdef\MDLWPre{#1}\gdef\MDLWText{#2}\gdef\MDLWPost{#3}\setbox\MDLWBox\hbox\bgroup\MDLWSpantrue\fi}
+\def\MDLinkWordEnd{\expandafter\ifx\csname @typeset@protect\endcsname\protect\egroup\directlua{linkcopy.wrap(\the\MDLWBox, "\MDLWPre", "\MDLWText", "\MDLWPost")}\box\MDLWBox\fi}
 \def\MDInlineBegin{\leavevmode\begingroup\directlua{fx.begin("code")}\relax}
 \def\MDInlineEnd{\endgroup}
 \DeclareRobustCommand{\MDInlineWord}[1]{\hbox{\kern$MD_INLINE_CODE_PAD_X\strut\ttfamily #1\kern$MD_INLINE_CODE_PAD_X}}
@@ -1324,7 +1329,7 @@ end
 \DeclareRobustCommand{\EmojiImage}[3]{%
   \sbox{\EmojiImageBox}{\raisebox{-0.3em}{\includegraphics[height=1.4em]{#1}}}%
   \hbox{%
-  \BeginAccSupp{method=hex,unicode,ActualText=#2}%
+  \MDAccBegin{method=hex,ActualText=#2}%
     \makebox[0pt][l]{\usebox{\EmojiImageBox}}%
     \makebox[\wd\EmojiImageBox][c]{%
       \begingroup
@@ -1334,7 +1339,7 @@ end
         \pdfextension literal direct {0 Tr}%
       \endgroup
     }%
-  \EndAccSupp{}%
+  \MDAccEnd
   }%
 }
 
