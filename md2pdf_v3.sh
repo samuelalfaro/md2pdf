@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # md2pdf_v3.sh — backend HTML5 / Chromium.
-# Bash conserva la orquestación; Node actúa únicamente como puente hacia Chromium.
+# Bash conserva la orquestación; Chromium imprime HTML5 directamente.
 # Uso: md2pdf_v3.sh fichero.md [salida.pdf]
+# MD_CHROMIUM_HIGHLIGHT=monochrome|none|nombre|ruta.theme
+#   por defecto: tema editorial junto al script, si existe.
+# MD_CODE_LINENUMBERS=0|1     numeración CSS para bloques reconocidos por Pandoc.
+# MD_CODE_FONT_SIZE=10pt, MD_CODE_LINE_HEIGHT=10.25pt, MD_CODE_INDENT=15pt,
+# MD_CODE_WRAP_INDENT=8      sobreescrituras opcionales del CSS (unidades explícitas).
 
 set -euo pipefail
 export LANG="${LANG:-C.UTF-8}"
@@ -30,6 +35,16 @@ VERBOSE="${VERBOSE:-0}"
 SPINNER="${SPINNER:-1}"
 PANDOC="${PANDOC:-pandoc}"
 CHROMIUM="${CHROMIUM:-chromium}"
+DEFAULT_HIGHLIGHT=monochrome
+CSS_DIR="$(dirname "$MD_CHROMIUM_CSS_SOURCE")"
+if [[ -f "$CSS_DIR/md2pdf-monochrome.theme" ]]; then
+  DEFAULT_HIGHLIGHT="$CSS_DIR/md2pdf-monochrome.theme"
+elif [[ -f "$SCRIPT_DIR/md2pdf-monochrome.theme" ]]; then
+  DEFAULT_HIGHLIGHT="$SCRIPT_DIR/md2pdf-monochrome.theme"
+fi
+MD_CHROMIUM_HIGHLIGHT="${MD_CHROMIUM_HIGHLIGHT:-$DEFAULT_HIGHLIGHT}"
+MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"
+[[ "$MD_CODE_LINENUMBERS" == 0 || "$MD_CODE_LINENUMBERS" == 1 ]] || { echo "MD_CODE_LINENUMBERS debe ser 0 o 1" >&2; exit 1; }
 
 fail() { echo "❌ $*" >&2; exit 1; }
 need_cmd() { command -v "$1" >/dev/null 2>&1 || fail "No encuentro el comando requerido: $1"; }
@@ -163,6 +178,22 @@ EOF_FONTCONF
   FONTCONFIG_ISOLATED="$TMPDIR/fonts.conf"
 fi
 cp "$MD_CHROMIUM_CSS_SOURCE" "$CHROMIUM_CSS"
+# Los parámetros sólo sobreescriben variables CSS de la copia temporal.
+# No cambian el Markdown ni el fichero CSS de origen.
+if [[ "$MD_CODE_LINENUMBERS" == 1 ]]; then
+  printf '\n:root { --code-number-content: counter(md-source-line); --code-number-gutter: 19pt; --code-rule-width: 0.35pt; --code-rule-gap: 7pt; }\n' >> "$CHROMIUM_CSS"
+fi
+for setting in MD_CODE_FONT_SIZE:code-size MD_CODE_LINE_HEIGHT:code-leading MD_CODE_INDENT:code-indent; do
+  name="${setting%%:*}"; property="${setting#*:}"; value="${!name:-}"
+  if [[ -n "$value" ]]; then
+    [[ "$value" =~ ^[0-9]+([.][0-9]+)?(pt|px|mm|cm|em|rem)$ ]] || fail "Longitud CSS no válida: $name=$value"
+    printf '\n:root { --%s: %s; }\n' "$property" "$value" >> "$CHROMIUM_CSS"
+  fi
+done
+if [[ -n "${MD_CODE_WRAP_INDENT:-}" ]]; then
+  [[ "$MD_CODE_WRAP_INDENT" =~ ^[0-9]+$ ]] || fail "MD_CODE_WRAP_INDENT debe ser un entero no negativo"
+  printf '\n:root { --code-wrap-indent: %sch; }\n' "$MD_CODE_WRAP_INDENT" >> "$CHROMIUM_CSS"
+fi
 
 STEP_TOTAL_SECONDS=0
 PIPELINE_START_SECONDS=$SECONDS
@@ -208,7 +239,13 @@ run_step() {
 }
 
 markdown_to_HTML5() {
-  local title_args=()
+  local title_args=() highlight_args=()
+  # La opción antigua permanece compatible con Pandoc 3.1 y 3.15.
+  if [[ "$MD_CHROMIUM_HIGHLIGHT" == none ]]; then
+    highlight_args=(--no-highlight)
+  else
+    highlight_args=(--highlight-style="$MD_CHROMIUM_HIGHLIGHT")
+  fi
   # Con title en el YAML, pandoc lo usa para <title> (metadato Title del PDF).
   # Sin él se deriva uno; pagetitle no imprime bloque de título.
   if [[ -z "$(yaml_scalar title)" ]]; then
@@ -218,6 +255,7 @@ markdown_to_HTML5() {
   --from='markdown+definition_lists+fenced_code_blocks+backtick_code_blocks+smart' \
   --to=html5 --standalone \
   --css="$CHROMIUM_CSS" \
+  "${highlight_args[@]}" \
   ${title_args[@]+"${title_args[@]}"} \
   --output="$HTML" "$INPUT_ABS"
 }
@@ -251,6 +289,8 @@ HTML5_to_PDF() {
   echo "Input=$INPUT_ABS"
   echo "Output=$OUT_PDF"
   echo "CSS=$CHROMIUM_CSS"
+  echo "Resaltado=$MD_CHROMIUM_HIGHLIGHT"
+  echo "Numeración de código=$MD_CODE_LINENUMBERS"
   echo "Font directory=$TMPDIR/fonts"
   printf 'Fonts:\n'; printf '  %s\n' "${FONT_FILES[@]}"
 } >> "$LOG_FILE"
