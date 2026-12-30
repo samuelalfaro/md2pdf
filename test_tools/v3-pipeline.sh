@@ -39,6 +39,14 @@ grep -Fq 'FILE=present ' "$log"
 grep -Fq 'Bytes antes:' "$log"
 grep -Fq 'Bytes después:' "$log"
 grep -Fq 'MD-FONT-DIAG EMBEDDED' "$log"
+css="$(dirname "$log")/md2pdf-chromium.css"
+grep -Fq -- '--code-wrap-mark-row: "↳\A ";' "$css"
+grep -Fq -- '--code-wrap-mark-display: block;' "$css"
+grep -Fq -- 'font-family: "MD Unifont Fallback";' "$css"
+if grep -Fq -- '--code-wrap-mark-image:' "$css"; then
+  echo 'Error: la marca de continuación vuelve a depender de SVG' >&2
+  exit 1
+fi
 cmp "$FIXTURE" "$(dirname "$log")/CopiaCodigo.pdf"
 "$QPDF" --check "$work/compacto.pdf"
 if command -v pdftotext >/dev/null 2>&1; then
@@ -48,12 +56,13 @@ if command -v pdftotext >/dev/null 2>&1; then
 fi
 
 # Se puede desactivar QPDF incluso si el ejecutable no existe.
-MD_QPDF=0 QPDF="$work/inexistente" ./md2pdf_v3.sh tests/CopiaCodigo.md "$work/directo.pdf" > "$work/steps-off"
+MD_CODE_WRAP_MARK=0 MD_QPDF=0 QPDF="$work/inexistente" ./md2pdf_v3.sh tests/CopiaCodigo.md "$work/directo.pdf" > "$work/steps-off"
 cmp "$FIXTURE" "$work/directo.pdf"
 # La etapa aparece siempre, pero no invoca el ejecutable si está desactivado.
 grep -Fq '✅ PostProcesado (qpdf) en ' "$work/steps-off"
 grep -Fq '✅ Publicando PDF final en ' "$work/steps-off"
 grep -Fq 'QPDF desactivado (MD_QPDF=0)' "$work"/tmp/*/pipeline.log
+grep -Fq -- '--code-wrap-mark-content: none;' "$work"/tmp/*/md2pdf-chromium.css
 
 # Un fallo de QPDF no sustituye un resultado previo (incluso en VERBOSE=1).
 cp "$FIXTURE" "$work/previo.pdf"

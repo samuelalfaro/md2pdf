@@ -180,10 +180,10 @@ cp "$MD_CHROMIUM_CSS_SOURCE" "$CHROMIUM_CSS"
 # Los parámetros sólo sobreescriben variables CSS de la copia temporal.
 # No cambian el Markdown ni el fichero CSS de origen.
 if [[ "$MD_CODE_LINENUMBERS" == 1 ]]; then
-  printf '\n:root { --code-number-content: counter(md-source-line); --code-number-gutter: 19pt; --code-rule-width: 0.35pt; --code-rule-gap: 7pt; }\n' >> "$CHROMIUM_CSS"
+  printf '\n:root { --code-wrap-mark-display: block; --code-number-content: counter(md-source-line); --code-number-gutter: 19pt; --code-rule-width: 0.35pt; --code-rule-gap: 7pt; }\n' >> "$CHROMIUM_CSS"
 fi
 if [[ "${MD_CODE_WRAP_MARK-↳}" == 0 || -z "${MD_CODE_WRAP_MARK-↳}" ]]; then
-  printf '\n:root { --code-wrap-mark-image: none; }\n' >> "$CHROMIUM_CSS"
+  printf '\n:root { --code-wrap-mark-content: none; }\n' >> "$CHROMIUM_CSS"
 fi
 for setting in MD_CODE_FONT_SIZE:code-size MD_CODE_LINE_HEIGHT:code-leading MD_CODE_INDENT:code-indent MD_CODE_EXTRA_WIDTH:code-extra-width; do
   name="${setting%%:*}"; property="${setting#*:}"; value="${!name:-}"

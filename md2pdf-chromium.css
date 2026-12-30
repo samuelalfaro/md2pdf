@@ -217,8 +217,20 @@
   --code-tracking: -0.25pt;
   --code-extra-width: 0pt;
   --code-wrap-indent: 8ch;
-  /* Flecha ↳ como dibujo, no como texto seleccionable. */
-  --code-wrap-mark-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2012%27%3E%3Cpath%20d%3D%27M2%203v5h6M6%206l2%202-2%202%27%20fill%3D%27none%27%20stroke%3D%27%23999%27%20stroke-width%3D%27.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%2F%3E%3C%2Fsvg%3E");
+  /* U+21B3 de Unifont. Las marcas se recortan a la altura de las
+     continuaciones. 128 filas superan las de una página A4 a este interlineado. */
+  --code-wrap-mark-row: "↳\A ";
+  --code-wrap-mark-8:
+    var(--code-wrap-mark-row) var(--code-wrap-mark-row)
+    var(--code-wrap-mark-row) var(--code-wrap-mark-row)
+    var(--code-wrap-mark-row) var(--code-wrap-mark-row)
+    var(--code-wrap-mark-row) var(--code-wrap-mark-row);
+  --code-wrap-mark-content:
+    var(--code-wrap-mark-8) var(--code-wrap-mark-8) var(--code-wrap-mark-8) var(--code-wrap-mark-8)
+    var(--code-wrap-mark-8) var(--code-wrap-mark-8) var(--code-wrap-mark-8) var(--code-wrap-mark-8)
+    var(--code-wrap-mark-8) var(--code-wrap-mark-8) var(--code-wrap-mark-8) var(--code-wrap-mark-8)
+    var(--code-wrap-mark-8) var(--code-wrap-mark-8) var(--code-wrap-mark-8) var(--code-wrap-mark-8);
+  --code-wrap-mark-display: none;
   --code-number-content: none;
   --code-number-gutter: 0pt;
   --code-rule-width: 0pt;
@@ -331,28 +343,34 @@ pre > code.sourceCode > span::before {
   color: #999;
   user-select: none;
 }
-/* Una fila lógica puede ocupar varias líneas visuales. La primera lleva
-   el número; en las restantes se repite ↳ a la altura de cada interlínea.
-   El pseudo-elemento no ocupa espacio, no añade texto y tiene anchura cero
-   si no hay columna de numeración. */
+/* La primera fila visual lleva el número; sólo se muestra una ↳ por cada
+   fila de continuación. El pseudo-elemento se recorta y no altera el flujo. */
 pre > code.sourceCode > span::after {
-  content: "";
+  content: var(--code-wrap-mark-content);
+  display: var(--code-wrap-mark-display);
   position: absolute;
   top: var(--code-leading);
   bottom: 0;
   left: -24pt;
-  width: var(--code-number-gutter);
-  background-image: var(--code-wrap-mark-image);
-  background-size: 8pt var(--code-leading);
-  background-position: right top;
-  background-repeat: repeat-y;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
+  width: 18pt;
+  overflow: hidden;
+  white-space: pre;
+  overflow-wrap: normal;
+  text-indent: 0;
+  text-align: right;
+  font-family: "MD Unifont Fallback";
+  font-size: 8pt;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: normal;
+  line-height: var(--code-leading);
+  color: #999;
   pointer-events: none;
   user-select: none;
 }
 /* Conserva .numberLines explícito, incluso si el parámetro general es 0. */
 pre.numberSource > code.sourceCode {
+  --code-wrap-mark-display: block;
   --code-number-content: counter(md-source-line);
   --code-number-gutter: 19pt;
   --code-rule-width: 0.35pt;
