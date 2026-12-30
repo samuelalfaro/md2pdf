@@ -212,6 +212,10 @@
   --code-size: 10pt;
   --code-leading: 10.25pt;
   --code-indent: 15pt;
+  /* En el PDF de prueba Chromium avanza 5,25pt por carácter a 10pt;
+     v5 usa celdas de 5pt TeX (4,98pt PDF). Ajuste óptico, no de glifos. */
+  --code-tracking: -0.25pt;
+  --code-extra-width: 0pt;
   --code-wrap-indent: 8ch;
   --code-number-content: none;
   --code-number-gutter: 0pt;
@@ -274,6 +278,7 @@ pre, code, kbd, samp { font-family: var(--mono-font); }
 pre, div.sourceCode pre {
   font-size: var(--code-size);
   line-height: var(--code-leading);
+  letter-spacing: var(--code-tracking);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   text-align: left;
@@ -282,7 +287,9 @@ pre, div.sourceCode pre {
   padding: 0;
   break-inside: auto;
 }
-pre, div.sourceCode pre.sourceCode, pre.numberSource { margin: 0 0 0 var(--code-indent); }
+pre, div.sourceCode pre.sourceCode, pre.numberSource {
+  margin: 0 calc(-1 * var(--code-extra-width)) 0 var(--code-indent);
+}
 div.sourceCode { margin: 0; background: transparent; padding: 0; overflow: visible; break-inside: auto; }
 pre code { border: 0; padding: 0; border-radius: 0; font-size: inherit; line-height: inherit; }
 pre > code.sourceCode {
@@ -316,6 +323,7 @@ pre > code.sourceCode > span::before {
   text-align: right;
   text-indent: 0;
   font-size: 8pt;
+  letter-spacing: normal;
   font-weight: 400;
   font-style: normal;
   color: #999;
