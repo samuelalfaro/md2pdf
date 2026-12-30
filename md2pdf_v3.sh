@@ -282,10 +282,11 @@ HTML5_to_PDF() {
     --no-pdf-header-footer "--print-to-pdf=$pdf_path" "$url"
   )
   if [[ -n "$FONTCONFIG_ISOLATED" ]]; then
-    FONTCONFIG_FILE="$FONTCONFIG_ISOLATED" "$CHROMIUM" "${args[@]}"
+    FONTCONFIG_FILE="$FONTCONFIG_ISOLATED" "$CHROMIUM" "${args[@]}" || return $?
   else
-    "$CHROMIUM" "${args[@]}"
+    "$CHROMIUM" "${args[@]}" || return $?
   fi
+  [[ -s "$GENERATED_PDF" ]] || fail "Chromium no ha generado un PDF válido: $GENERATED_PDF"
 }
 
 # Diagnóstico de las fuentes declaradas por el CSS y preparación de los recursos.
@@ -319,12 +320,25 @@ font_diagnostics() {
 }
 
 postprocess_pdf() {
+  if [[ "$MD_QPDF" == 0 ]]; then
+    echo "QPDF desactivado (MD_QPDF=0)"
+    return 0
+  fi
   # Compacta los objetos sin regenerar las páginas ni remuestrear imágenes.
   # El PDF de Chromium se conserva en DEBUG=1 para poder comparar.
   "$QPDF" --object-streams=generate "$GENERATED_PDF" "$POSTPROCESSED_PDF" || return $?
   [[ -s "$POSTPROCESSED_PDF" ]] || fail "QPDF no ha generado un PDF: $POSTPROCESSED_PDF"
   echo "Bytes antes: $(wc -c < "$GENERATED_PDF")"
   echo "Bytes después: $(wc -c < "$POSTPROCESSED_PDF")"
+}
+
+publish_pdf() {
+  local pdf="$GENERATED_PDF"
+  if [[ "$MD_QPDF" == 1 ]]; then
+    pdf="$POSTPROCESSED_PDF"
+  fi
+  [[ -s "$pdf" ]] || fail "No se generó el PDF esperado: $pdf"
+  mv -f "$pdf" "$OUT_PDF"
 }
 
 embedded_font_diagnostics() {
@@ -354,14 +368,8 @@ echo "Generando PDF: $OUT_PDF"
 run_step "Diagnostico de fuentes" font_diagnostics
 run_step "Markdown → HTML5" markdown_to_HTML5
 run_step "HTML5 → PDF" HTML5_to_PDF
-
-[[ -s "$GENERATED_PDF" ]] || fail "Chromium no ha generado un PDF válido: $GENERATED_PDF"
-if [[ "$MD_QPDF" == 1 ]]; then
-  run_step "PostProcesado (qpdf)" postprocess_pdf
-  mv -f "$POSTPROCESSED_PDF" "$OUT_PDF"
-else
-  mv -f "$GENERATED_PDF" "$OUT_PDF"
-fi
+run_step "PostProcesado (qpdf)" postprocess_pdf
+run_step "Publicando PDF final" publish_pdf
 run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
 echo "🕑 Tiempo total: $((SECONDS-PIPELINE_START_SECONDS))s"
 echo "🆗 PDF generado: $OUT_PDF"
