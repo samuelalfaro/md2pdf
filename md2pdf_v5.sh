@@ -1204,6 +1204,7 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 % Efectos de texto (fxlib, mas abajo): enlaces y codigo en linea.
 \newattribute\FxStyle
 \newattribute\FxRun
+\newattribute\FxSkip
 \newbox\FxBox
 \newcount\FxBoxNum \FxBoxNum=\FxBox
 \DeclareRobustCommand{\MDLinkBegin}{\leavevmode\begingroup\directlua{fx.begin("link")}\relax}

@@ -31,6 +31,7 @@ local P, D, W = node.id("penalty"), node.id("disc"), node.id("whatsit")
 
 local attr_style = luatexbase.attributes.FxStyle
 local attr_run   = luatexbase.attributes.FxRun
+local attr_skip  = luatexbase.attributes.FxSkip   -- glifos que los efectos no dibujan (portador invisible de linkcopy)
 local styles, run_count = {}, 0
 
 local function bp(sp) return string.format("%.4f", sp / 65781.76) end
@@ -167,7 +168,7 @@ local SP_BP = 65781.76
 local function collect(head, gs, gsign, gorder, x0, y0, emit)
   local n = head
   while n do
-    if n.id == G then
+    if n.id == G and not (attr_skip and node.has_attribute(n, attr_skip)) then
       local f = font.getfont(n.font)
       local ttf = f and ttf_for(f)
       if ttf then
@@ -477,6 +478,12 @@ local function apply(box, seg)
 
   for _, l in ipairs(pre) do box.head = node.insert_before(box.head, text_first, l) end
   local tail_node = text_last
+  -- los trazos de "post" van fuera de un /ActualText que acabe justo aqui (poppler descarta el reemplazo si lleva
+  -- el borde dentro)
+  while tail_node.next and tail_node.next.id == node.id("whatsit") and tail_node.next.subtype == node.subtype("pdf_literal")
+        and tail_node.next.data == "EMC" do
+    tail_node = tail_node.next
+  end
   for _, l in ipairs(post) do node.insert_after(box.head, tail_node, l); tail_node = l end
 end
 
