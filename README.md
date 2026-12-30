@@ -89,7 +89,10 @@ técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 ### Requisitos
 
 - Probado en Linux Mint con TeX Live 2023 (LuaHBTeX 1.17) y pandoc 3.15. También se ha usado en Git Bash (Windows).
-- `bash`, `pandoc`, `lualatex`. `qpdf` solo con `PDF_A_STANDARD=a-1*` y emojis en color (ver arriba).
+- v5: `bash`, `pandoc`, `lualatex`. `qpdf` con `PDF_A_STANDARD=a-1*` y emojis en color (ver arriba).
+- v3: `bash`, `pandoc`, `chromium` y `qpdf` (por defecto); `MD_QPDF=0` omite el postprocesado.
+  QPDF compacta la estructura del PDF sin redibujar las páginas; con `DEBUG=1` se conserva el original.
+  `pdffonts` (poppler-utils) es opcional: permite inspeccionar las fuentes del PDF final en el log.
 - La carpeta [lua/](lua/) junto al script, o `MD2PDF_LUA_DIR`.
 - Las fuentes **no** van en el repositorio: Fira Sans, Abyssinica SIL, Ubuntu Mono, OpenMoji (black glyf) y UnifontEx.
   Por defecto se buscan en `~/.local/share/md2pdf/fonts/` (Linux) con los nombres de fichero exactos
