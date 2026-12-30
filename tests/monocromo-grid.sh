@@ -5,9 +5,9 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fixture=tests/CopiaCodigo.md
 for mode in off mono; do
-  MD_CODE_HIGHLIGHT="$mode" MD_ANCHOR_ON=1 MD_GUTTER_ON=1 \
+  MD_CODE_HIGHLIGHT="$mode" MD_CODE_COPY=1 MD_ANCHOR_ON=1 MD_GUTTER_ON=1 \
     MD_FONT_FALLBACK_POLICY=off MD_SOURCE_MD="$fixture" \
-    pandoc "$fixture" -f markdown -t latex --syntax-highlighting=none \
+    pandoc "$fixture" -f markdown -t latex --no-highlight \
       --lua-filter=lua/filter.lua > "$tmp/$mode.tex"
   grep -F '\MDGridRow[' "$tmp/$mode.tex" > "$tmp/$mode.rows"
   sed -n 's/^\(\\MDGridRow\[[^]]*\]{[0-9]*}\).*/\1/p' \
