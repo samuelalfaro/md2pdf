@@ -1607,6 +1607,8 @@ end
 -- (cajas indivisibles: no cruzan linea ni pagina); lo visible y seleccionable es solo el texto.
 -- Fuera quedan los autoenlaces (texto igual al destino), los correos y los enlaces internos (#...).
 local link_copy = os.getenv("MD_LINK_COPY") == "1"
+-- Pandoc recorre primero los hijos: cuando Link() corre, el Code ya es un RawInline. Guardamos su texto original.
+local code_source = {}
 
 local function utf16_hex(text)
   local h = {"FEFF"}
@@ -1625,7 +1627,9 @@ end
 local function plain_text(inlines)
   local out = {}
   for _, inline in ipairs(inlines) do
-    if inline.t == "Code" or inline.t == "Math" then
+    if inline.t == "RawInline" and code_source[inline.text] then
+      out[#out + 1] = code_source[inline.text]
+    elseif inline.t == "Code" or inline.t == "Math" then
       out[#out + 1] = inline.text
     elseif inline.content and type(inline.content) == "table" and inline.t ~= "Link" and inline.t ~= "Image" then
       out[#out + 1] = plain_text(inline.content)
@@ -1707,7 +1711,9 @@ function Code(el)
     pieces[#pieces+1] = "\\MDInlineWord{" .. render_text_with_policy(token, "code") .. "}"
   end
   pieces[#pieces+1] = "\\MDInlineEnd{}"
-  return pandoc.RawInline("latex", table.concat(pieces))
+  local raw = table.concat(pieces)
+  code_source[raw] = el.text
+  return pandoc.RawInline("latex", raw)
 end
 
 function CodeBlock(el)
