@@ -41,3 +41,11 @@ partidos entre líneas y entre páginas. Ghostscript ignora `/ActualText` y pega
 Primer intento: texto invisible (`3 Tr`) con `[` y `](url)` en cajas de ancho 0. Copiaba bien, pero:
 `\overfullrule` dibujaba un recuadro negro al final de cada pieza, y la selección resaltaba texto fuera de la mancha
 (las piezas invisibles se desbordan por la derecha). Variantes con `Tz` y con fuente diminuta fallaban en poppler o MuPDF.
+
+## Efectos de fxlib (`efectos.tex`)
+
+La caja de la palabra con `/ActualText` hereda los atributos del enlace (para no cortar subrayado y halo) y es una
+caja atómica para fxlib, que antes no miraba dentro de ella y perdía la caja del código en línea. Ahora `visit`
+también recorre las cajas atómicas y salta los segmentos con su mismo efecto (ya dibujados por el padre).
+`EFX_WRAP=0` es la referencia, `1` la caja con `linkcopy.wrap` y `2` solo la caja, sin `ActualText`.
+El corte de línea del banco difiere entre referencia y caja: es del propio banco, no se ha investigado.

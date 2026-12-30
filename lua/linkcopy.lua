@@ -16,7 +16,16 @@ function M.wrap(boxn, pre_hex, text_hex, post_hex)
   local close = literal("EMC")
   open.next, box.prev = box, open
   box.next, close.prev = close, box
-  tex.box[boxn] = node.hpack(open)
+  local wrapper = node.hpack(open)
+  -- La caja nueva hereda el efecto del enlace (fxlib): sin sus atributos cortaria el subrayado y el halo.
+  local attrs = luatexbase and luatexbase.attributes
+  if attrs and attrs.FxStyle and attrs.FxRun then
+    for _, a in ipairs({ attrs.FxStyle, attrs.FxRun }) do
+      local v = node.has_attribute(box, a)
+      if v then node.set_attribute(wrapper, a, v) end
+    end
+  end
+  tex.box[boxn] = wrapper
 end
 
 return M

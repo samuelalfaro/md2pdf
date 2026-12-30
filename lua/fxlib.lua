@@ -480,7 +480,8 @@ local function apply(box, seg)
   for _, l in ipairs(post) do node.insert_after(box.head, tail_node, l); tail_node = l end
 end
 
-local function visit(box)
+-- skip: run de la caja atomica que se esta recorriendo; sus segmentos con ese mismo run ya los dibuja el padre.
+local function visit(box, skip)
   local list = box.head
   if not list then return end
   if box.id == H then
@@ -506,13 +507,17 @@ local function visit(box)
       end
       n = n.next
     end
-    for i = #segs, 1, -1 do apply(box, segs[i]) end
+    for i = #segs, 1, -1 do if segs[i].run ~= skip then apply(box, segs[i]) end end
   end
   for child in node.traverse(box.head) do
     -- una caja con efecto dentro de una línea es un elemento más de su segmento; dentro de una caja
     -- vertical (líneas de un bloque de código) es una línea que se recorre por su cuenta
     local atomic = box.id == H and child.id == H and (node.has_attribute(child, attr_run) or 0) > 0
-    if (child.id == H or child.id == V) and not atomic then visit(child) end
+    if child.id == H or child.id == V then
+      -- una caja atomica se dibuja entera como parte del segmento de su efecto, pero puede envolver
+      -- palabras con otros efectos (p. ej. codigo en linea dentro de la palabra de un enlace)
+      if atomic then visit(child, node.has_attribute(child, attr_run)) else visit(child) end
+    end
   end
 end
 
