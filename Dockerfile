@@ -38,7 +38,7 @@ FROM debian:trixie-slim
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl unzip perl poppler-utils chromium \
+      ca-certificates curl unzip perl poppler-utils chromium qpdf \
       texlive-luatex texlive-latex-base texlive-latex-recommended texlive-latex-extra \
       texlive-pictures texlive-fonts-recommended texlive-lang-spanish texlive-plain-generic \
       texlive-science lmodern \
