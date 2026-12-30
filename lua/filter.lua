@@ -1374,9 +1374,12 @@ local function mono_styles(text, classes)
     pos = b + 1
   end
 
-  -- Si el writer cambia un solo carácter, se desactiva el resaltado.
-  -- No se vuelca HTML ni se usa su texto para dibujar o copiar.
-  if #stack ~= 1 or table.concat(chunks) ~= text then return nil end
+  -- Skylighting puede omitir el último salto de línea al escribir HTML.
+  -- No altera las posiciones anteriores ni las celdas (el salto no es glifo).
+  -- Cualquier otra diferencia desactiva el resaltado: el texto original
+  -- sigue siendo la única fuente para dibujar y para ActualText.
+  local decoded = table.concat(chunks)
+  if #stack ~= 1 or (decoded ~= text and decoded .. "\n" ~= text) then return nil end
   return styles
 end
 
