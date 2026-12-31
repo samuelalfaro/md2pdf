@@ -1,6 +1,6 @@
-# UTF-8 encoded sample plain-text file
+# UTF-8 Demo
 
-```{.grid}
+```txt
 UTF-8 encoded sample plain-text file
 ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
 
@@ -213,3 +213,6 @@ Box drawing alignment tests:                                          █
   ╚══╩══╝  └──┴──┘  ╰──┴──╯  ╰──┴──╯  ┗━━┻━━┛  ▗▄▖▛▀▜   └╌╌┘ ╎ ┗╍╍┛ ┋  ▁▂▃▄▅▆▇█
                                                ▝▀▘▙▄▟
 ```
+
+> Este markdown es sólo un evoltorio del [archivo original](https://www.cl.cam.ac.uk/~mgk25/ucs/examples/UTF-8-demo.txt).
+
