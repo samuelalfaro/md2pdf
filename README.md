@@ -115,6 +115,46 @@ prohíbe. Con `a-1*`, el script lo neutraliza al copiar cada asset, lo que exige
 técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 [tools/openmoji-sin-grupo.sh](tools/openmoji-sin-grupo.sh) y quitar el parche.
 
+### EPUB 3 reajustable
+
+`md2epub.sh` conserva la misma receta Pandoc HTML5 y el CSS de Chromium
+(`md2pdf-chromium.css`), sin lanzar Chromium ni crear un PDF. Después
+empaqueta el HTML como EPUB 3, con índice navegable, metadatos del Markdown,
+enlaces internos entre capítulos e imágenes locales. `md2epub.css` es una
+pequeña adaptación de lectura: tamaños relativos, márgenes y código ajustable;
+se elimina la regla de página A4 de la copia temporal del CSS.
+
+```bash
+./md2epub.sh tests/EPUB.md
+./md2epub.sh documento.md libro.epub
+MD_EPUBCHECK=1 ./md2epub.sh tests/EPUB.md
+bash tests/epub.sh
+```
+
+Utiliza `pandoc`, Bash, Perl y `unzip`; `epubcheck` es opcional.
+No necesita Chromium, LuaLaTeX ni QPDF. Si no se especifica el CSS común, usa el
+situado junto al script (si existe), o la copia instalada.
+
+| Variable | Predeterminado | Función |
+|---|---|---|
+| `MD_CHROMIUM_CSS_SOURCE` | CSS común | Misma hoja de estilo editorial de v3 |
+| `MD_EPUB_CSS_SOURCE` | `md2epub.css` junto al script | Adaptación de lectura |
+| `MD_USER_FONTS_PATH` | ruta habitual de md2pdf | Fuentes locales |
+| `MD_COLOR_EMOJI` | `0` | OpenMoji Black; 1 empaqueta COLRv0 y Black |
+| `MD_CHROMIUM_HIGHLIGHT` | tema editorial | Resaltado de código de Pandoc |
+| `MD_EPUB_LANG` | `es-ES` | Idioma si el YAML no lo especifica |
+| `MD_EPUB_SPLIT_LEVEL` / `MD_EPUB_TOC_DEPTH` | `1` / `3` | Capítulos e índice |
+| `MD_EPUB_TITLE_PAGE` | `0` | 1 crea una página de título |
+| `MD_EPUBCHECK` | `0` | 1 comprueba el EPUB antes de publicarlo |
+
+El EPUB incluye **los ficheros TTF completos** declarados en el CSS; no se
+transforman ni subconjuntan. Las fuentes y sus licencias siguen perteneciendo a
+sus autores (ver [NOTICE.md](NOTICE.md)); si se distribuye el EPUB, hay que
+conservar los avisos y licencias correspondientes. El tamaño y la inclusión
+selectiva de glifos quedan para otra fase. El lector controla la paginación,
+fuente, tamaño y presentación final; OpenMoji Black es la opción inicial por
+compatibilidad, y el color dependerá del soporte del lector.
+
 ### Requisitos
 
 - Probado en Linux Mint con TeX Live 2023 (LuaHBTeX 1.17) y pandoc 3.15. También se ha usado en Git Bash (Windows).
