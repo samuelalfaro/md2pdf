@@ -1601,7 +1601,14 @@ local function render_grid_block(text, font_context, original_text, styles)
     local a, b = lines[i], lines[i+1]
     if is_blank(a) and is_blank(b) then return 10000 end
     if blank_rows then
-      if is_blank(b) then return 10000 end  -- nunca antes del blanco: quedaría arriba de la página
+      if is_blank(b) then
+        local single = (i == 1 or is_blank(lines[i-1]))
+        if single or a:match(":%s*$") then return 10000 end
+        -- Preferir después del blanco (penalización 0), pero si esa fila
+        -- con margen ya no cabe, cortar antes es mejor que partir el
+        -- párrafo o dejar un hueco grande. La fila vacía sigue existiendo.
+        return math.max(1, math.floor(base / 2))
+      end
       if is_blank(a) then
         if i == 1 then return 10000 end
         -- Párrafo anterior de una sola fila o que termina en ":" (rótulo): pegado al siguiente.
@@ -1662,10 +1669,11 @@ local function render_grid_block(text, font_context, original_text, styles)
     end
     line_offset = line_offset + #line + 1
     if smart and i < #lines then
-      -- El pegamento fil tras la penalización hace que TeX vea la página como
-      -- estirable (badness 0) y elija el corte de menor penalización; sin él,
-      -- toda página incompleta cuesta lo mismo y se llena hasta el máximo.
-      table.insert(out, "\\penalty" .. gap_penalty(i) .. "\\vskip0pt plus.0001fil\\relax%")
+      -- Elasticidad finita (5% de una fila por hueco): los cortes naturales
+      -- cercanos al pie siguen ganando, pero el badness aumenta si se deja
+      -- demasiado papel vacío. raggedbottom (fil) absorbe todo el sobrante
+      -- en el pie al componer la página, sin estirar la rejilla.
+      table.insert(out, "\\penalty" .. gap_penalty(i) .. "\\vskip0pt plus.05\\MDGridCellHeight\\relax%")
     end
   end
 

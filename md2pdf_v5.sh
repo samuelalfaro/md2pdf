@@ -1087,14 +1087,6 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 \displaywidowpenalty=10000
 \brokenpenalty=10000
 \raggedbottom
-% Los cortes inteligentes insertan 0pt plus.0001fil entre filas para que el
-% page builder compare penalizaciones sin castigar las páginas incompletas.
-% Al cerrar la página, raggedbottom usa ese mismo orden fil: repartiría el
-% sobrante entre las filas. El pie usa fill (orden superior), sin alterar
-% la elección del corte ni la altura de las filas de código.
-\makeatletter
-\def\@textbottom{\vskip\z@\@plus 1fill\relax}
-\makeatother
 
 \newcommand{\MDCodeFontSize}{$MD_CODE_FONT_SIZE}
 \newcommand{\MDCodeLineHeight}{$MD_CODE_LINE_HEIGHT}

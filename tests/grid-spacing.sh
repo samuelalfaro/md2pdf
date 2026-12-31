@@ -24,6 +24,7 @@ for smart in 0 1; do
     sed -n '/^\\raggedbottom$/,/^$/p' md2pdf_v5.sh
     cat <<'TEX'
 \newcommand{\MDTransitionSpace}[1]{}
+\newlength{\MDGridCellHeight} \setlength{\MDGridCellHeight}{10pt}
 \newcommand{\SmartBeforeCodeBlock}{}
 \newcommand{\SmartAfterCodeBlock}{}
 \newcommand{\MDContCell}{}
