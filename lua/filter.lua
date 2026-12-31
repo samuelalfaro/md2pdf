@@ -941,7 +941,14 @@ end
 local function emoji_chars_latex(text)
   local out = {}
   for _, cp in utf8.codes(text) do
-    table.insert(out, string.format("\\char\"%X{}", cp))
+    -- El portador invisible de ActualText necesita glifos reales (PDF/A
+    -- prohibe .notdef incluso en modo 3 Tr). La cobertura del cluster, que
+    -- admite VS15/VS16/ZWJ sin comprobarlos, no sirve para emitir caracteres.
+    -- Se reutiliza el rango bruto de OpenMoji Black; ZWJ se conserva si la
+    -- fuente activa lo cubre, aunque la tabla no lo enumere.
+    if cp_in_ranges(cp, font_ranges.emojifont) or cp == 0x200D then
+      table.insert(out, string.format("\\iffontchar\\font\"%X\\relax\\char\"%X{}\\fi", cp, cp))
+    end
   end
   return table.concat(out)
 end
