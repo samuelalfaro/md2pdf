@@ -298,6 +298,25 @@ SMART_HR_KEEP_LINES="${SMART_HR_KEEP_LINES:-10}"
 SMART_TABLE_KEEP_LINES="${SMART_TABLE_KEEP_LINES:-8}"
 SMART_TABLE_MAX_ATOMIC_ROWS="${SMART_TABLE_MAX_ATOMIC_ROWS:-5}"
 export SMART_TABLE_KEEP_LINES SMART_TABLE_MAX_ATOMIC_ROWS
+# Tablas editoriales: dimensiones en pt y colores PDF gris/RGB 0–1.
+MD_TABLE_EDITORIAL="${MD_TABLE_EDITORIAL:-1}"
+MD_TABLE_MIN_FRACTION="${MD_TABLE_MIN_FRACTION:-0.48}"
+MD_TABLE_MAX_FRACTION="${MD_TABLE_MAX_FRACTION:-0.94}"
+MD_TABLE_MIN_COLUMN="${MD_TABLE_MIN_COLUMN:-35pt}"
+MD_TABLE_PADDING_X="${MD_TABLE_PADDING_X:-8pt}"
+MD_TABLE_RADIUS="${MD_TABLE_RADIUS:-4pt}"
+MD_TABLE_BORDER_WIDTH="${MD_TABLE_BORDER_WIDTH:-0.45pt}"
+MD_TABLE_BORDER_COLOR="${MD_TABLE_BORDER_COLOR:-0.27}"
+MD_TABLE_RULE_WIDTH="${MD_TABLE_RULE_WIDTH:-0.35pt}"
+MD_TABLE_RULE_COLOR="${MD_TABLE_RULE_COLOR:-0.27}"
+MD_TABLE_HEADER_FILL="${MD_TABLE_HEADER_FILL:-none}"
+MD_TABLE_ODD_FILL="${MD_TABLE_ODD_FILL:-none}"
+MD_TABLE_EVEN_FILL="${MD_TABLE_EVEN_FILL:-0.965}"
+MD_TABLE_BODY_SIZE="${MD_TABLE_BODY_SIZE:-9.5pt}"
+MD_TABLE_HEADER_SIZE="${MD_TABLE_HEADER_SIZE:-10.5pt}"
+MD_TABLE_LINE_HEIGHT="${MD_TABLE_LINE_HEIGHT:-12.8pt}"
+MD_TABLE_ROW_STRETCH="${MD_TABLE_ROW_STRETCH:-1.35}"
+export MD_TABLE_EDITORIAL
 # Smart quotes: parrafo introductorio corto seguido de cita.
 SMART_HEADING_KEEP_LINES="${SMART_HEADING_KEEP_LINES:-4}"
 export SMART_HEADING_KEEP_LINES
@@ -517,6 +536,7 @@ PREAMBLE="$TMPDIR/preamble-md2pdf.tex"
 HEADER="$TMPDIR/header-md2pdf.tex"
 TEX="$TMPDIR/${BASE}.tex"
 LUA_FILTER="$LUA_DIR/filter.lua"
+[[ -f "$LUA_DIR/tablefx.lua" ]] || fail "No encuentro tablefx.lua en $LUA_DIR"
 EMOJI_LIST="$TMPDIR/${BASE}.emoji-list"
   export MD_BULLET_TEX_FILE="$TMPDIR/md-list-bullets.tex"
 PDFA_XMPDATA="$TMPDIR/${BASE}.xmpdata"
@@ -661,6 +681,7 @@ generate_header() {
 \usepackage{needspace}
 $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\AtBeginDocument{\\embedfile[desc={Markdown original}]{$(basename "$MD")}}")
 \usepackage{booktabs} % Reglas para tabular y longtable
+\usepackage{longtable} % Las tablas editoriales se emiten como TeX nativo.
 \usepackage{array} % Columnas p{} con >{}: pandoc solo lo carga con longtable, no con tabular
 \usepackage{calc} % Expresiones de anchura de columnas generadas por Pandoc
 \usepackage{enumitem}
@@ -1205,6 +1226,8 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 \newattribute\FxStyle
 \newattribute\FxRun
 \newattribute\FxSkip
+\newattribute\MDTableId
+\newattribute\MDTableRow
 \newbox\FxBox
 \newcount\FxBoxNum \FxBoxNum=\FxBox
 \DeclareRobustCommand{\MDLinkBegin}{\leavevmode\begingroup\directlua{fx.begin("link")}\relax}
@@ -1228,6 +1251,12 @@ fx = dofile("$LUA_DIR/fxlib.lua")
 codecopy = dofile("$LUA_DIR/codecopy.lua")
 gridwrap = dofile("$LUA_DIR/gridwrap.lua")
 linkcopy = dofile("$LUA_DIR/linkcopy.lua")
+tablefx = dofile("$LUA_DIR/tablefx.lua")
+tablefx.configure{
+  radius="$MD_TABLE_RADIUS",border_width="$MD_TABLE_BORDER_WIDTH",rule_width="$MD_TABLE_RULE_WIDTH",
+  border="$MD_TABLE_BORDER_COLOR",rule="$MD_TABLE_RULE_COLOR",
+  header="$MD_TABLE_HEADER_FILL",odd="$MD_TABLE_ODD_FILL",even="$MD_TABLE_EVEN_FILL"
+}
 codecopy.color("$MD_CODE_ANCHOR_COLOR")
 -- /CIDSet: ver MD_OMIT_CIDSET en la cabecera del script.
 if $MD_OMIT_CIDSET == 1 then pdf.setomitcidset(1) end
@@ -1318,6 +1347,41 @@ end
 \DeclareRobustCommand{\MDListAfter}{%
   \ifnum\MDVerticalMatrix=0\relax\par\addvspace{\dimexpr\parskip+$MD_LIST_SPACE_AFTER\relax}\fi%
 }
+% MD-TABLE-MACROS-BEGIN
+% El ancho se mide a partir de las celdas reales; no se reduce la fuente.
+% La medida descarta las anotaciones, los estilos FX y el ActualText.
+\newcount\MDTableCounter
+\newbox\MDTableMeasureBox
+\newcommand{\MDTableBodyFont}{\normalfont\rmfamily\fontsize{$MD_TABLE_BODY_SIZE}{$MD_TABLE_LINE_HEIGHT}\selectfont}
+\newcommand{\MDTableHeaderFont}{\normalfont\MDHOneFont\fontsize{$MD_TABLE_HEADER_SIZE}{$MD_TABLE_LINE_HEIGHT}\selectfont}
+\newcommand{\MDTableBegin}[1]{%
+  \par\begingroup
+  \global\advance\MDTableCounter by 1
+  \MDTableId=\MDTableCounter\relax
+  \MDTableBodyFont
+  \setlength{\tabcolsep}{$MD_TABLE_PADDING_X}%
+  \renewcommand{\arraystretch}{$MD_TABLE_ROW_STRETCH}%
+  \setlength{\extrarowheight}{1.5pt}%
+  \setlength{\LTleft}{0pt plus 1fill}%
+  \setlength{\LTright}{0pt plus 1fill}%
+  \setlength{\LTpre}{0pt}\setlength{\LTpost}{0pt}%
+  \directlua{tablefx.start(#1,tex.sp("\\the\\linewidth"),tex.sp("$MD_TABLE_PADDING_X"),$MD_TABLE_MIN_FRACTION,$MD_TABLE_MAX_FRACTION,tex.sp("$MD_TABLE_MIN_COLUMN"))}%
+}
+\newcommand{\MDTableMeasure}[3]{%
+  \begingroup
+  \let\MDLinkBegin\relax\let\MDLinkEnd\relax
+  \let\MDInlineBegin\relax\let\MDInlineEnd\relax
+  \def\MDLinkWordBegin##1##2##3{}\let\MDLinkWordEnd\relax
+  \def\MDAccBegin##1{}\let\MDAccEnd\relax
+  \def\href##1##2{##2}%
+  \setbox\MDTableMeasureBox=\hbox{\ifnum#2=1\relax\MDTableHeaderFont\else\MDTableBodyFont\fi#3}%
+  \directlua{tablefx.measure(#1,tex.box[\number\MDTableMeasureBox].width)}%
+  \endgroup
+}
+\newcommand{\MDTableWidths}{\directlua{tablefx.widths()}}
+\newcommand{\MDTableMark}[1]{{\MDTableRow=#1\relax\leavevmode\hbox{}}}
+\newcommand{\MDTableEnd}{\par\endgroup}
+% MD-TABLE-MACROS-END
 % Separacion exterior de tablas: no cambia la division interna de longtable.
 \DeclareRobustCommand{\MDTableBefore}{%
   \ifnum\MDVerticalMatrix=0\relax\par\addvspace{\dimexpr\parskip+$MD_TABLE_SPACE_BEFORE\relax}\fi%
