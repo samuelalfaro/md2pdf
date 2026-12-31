@@ -12,7 +12,7 @@ TTF="${MD_TEST_TTF:-/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}"
 # Expandir las mismas asignaciones y el mismo heredoc de md2pdf_v5.sh;
 # en el entorno de la prueba no se ejecuta el resto del pipeline.
 eval "$(sed -n '/^# Encabezados y pies:/,/^export MD_RUNNING_MARKS$/p' md2pdf_v5.sh)"
-[[ "$MD_FOOTER_COPY" == 0 && "$MD_FOOTER_ODD_OUTER" == '\pagemark' && "$MD_FOOTER_EVEN_OUTER" == '\pagemark' && "$MD_RUNNING_MARKS" == 0 ]]
+[[ "$MD_HEADER_FOOTER_COPY" == 0 && "$MD_FOOTER_ODD_OUTER" == '\pagemark' && "$MD_FOOTER_EVEN_OUTER" == '\pagemark' && "$MD_RUNNING_MARKS" == 0 ]]
 generate_margins() {
   eval "cat <<EOF
 $(sed -n '/^% MD-PAGE-MARGINS-BEGIN$/,/^% MD-PAGE-MARGINS-END$/p' md2pdf_v5.sh)
@@ -54,9 +54,9 @@ MD_FOOTER_COLOR=120,42,37
 MD_FOOTER_RULE=1.5pt
 MD_FOOTER_RULE_COLOR=130,80,160
 for copy in 0 1 marks; do
-  MD_FOOTER_COPY="$copy"
+  MD_HEADER_FOOTER_COPY="$copy"
   if [[ "$copy" == marks ]]; then
-    MD_FOOTER_COPY=1
+    MD_HEADER_FOOTER_COPY=1
     MD_HEADER_RULE=0pt MD_FOOTER_RULE=0pt
     MD_HEADER_ODD_INNER='\leftmark'
     MD_HEADER_ODD_CENTER='\rightmark'

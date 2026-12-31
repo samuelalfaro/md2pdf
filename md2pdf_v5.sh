@@ -19,7 +19,7 @@
 #   PANDOC_GEOMETRY=margin=2.5cm
 #   PANDOC_PAPERSIZE=a4
 #   PANDOC_DOCUMENTCLASS=scrartcl
-#   MD_FOOTER_COPY=0|1         0 = encabezados y pies como formas (por defecto), 1 = texto.
+#   MD_HEADER_FOOTER_COPY=0|1         0 = encabezados y pies como formas (por defecto), 1 = texto.
 #   MD_HEADER_{ODD,EVEN}_{INNER,CENTER,OUTER} / MD_FOOTER_{ODD,EVEN}_{INNER,CENTER,OUTER}: ver README.md.
 #
 #   MD_USER_FONTS_PATH=...
@@ -225,8 +225,8 @@ MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-1}"                      # color del p
 MD_LINK_COPY="${MD_LINK_COPY:-0}"                                  # 1 = al copiar un enlace [texto](url) se pega con su destino (ActualText en la primera y la última palabra)
 # Encabezados y pies: texto LaTeX de una línea; vacío desactiva la zona.
 # Exterior/interior se reflejan según la paridad; no se modifican los márgenes del cuerpo.
-MD_FOOTER_COPY="${MD_FOOTER_COPY:-0}"                              # 0 = formas; 1 = texto copiable (encabezados y pies)
-[[ "$MD_FOOTER_COPY" =~ ^[01]$ ]] || { echo "MD_FOOTER_COPY debe ser 0 o 1" >&2; exit 1; }
+MD_HEADER_FOOTER_COPY="${MD_HEADER_FOOTER_COPY:-0}"                              # 0 = formas; 1 = texto copiable (encabezados y pies)
+[[ "$MD_HEADER_FOOTER_COPY" =~ ^[01]$ ]] || { echo "MD_HEADER_FOOTER_COPY debe ser 0 o 1" >&2; exit 1; }
 MD_HEADER_ODD_OUTER="${MD_HEADER_ODD_OUTER-}"
 MD_HEADER_ODD_CENTER="${MD_HEADER_ODD_CENTER-}"
 MD_HEADER_ODD_INNER="${MD_HEADER_ODD_INNER-}"
@@ -1152,7 +1152,7 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
   \def\leftmark{\LastMark{md-h1}}%
   \def\rightmark{\LastMark{md-h2}}%
   \tracinglostchars=3\relax
-  \directlua{fx.reset(); if $MD_FOOTER_COPY == 0 then fx.begin("page-margin") end}%
+  \directlua{fx.reset(); if $MD_HEADER_FOOTER_COPY == 0 then fx.begin("page-margin") end}%
   \hbox to \textwidth{%
     \ifdim#4>0pt\relax
       \ifnum#1=0\relax

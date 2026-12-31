@@ -299,7 +299,7 @@ local function shape_pass(head)
       local gid = ttf and glyph_id(ttf, f, n)
       if style and style.shape and style.shape_required and (not ttf or not gid or gid == 0) then
         error("fx: no se puede dibujar como forma el glifo de cabecera/pie U+" ..
-          string.format("%04X", n.char) .. "; usa una TTF compatible o MD_FOOTER_COPY=1")
+          string.format("%04X", n.char) .. "; usa una TTF compatible o MD_HEADER_FOOTER_COPY=1")
       end
       if ttf then
         local form = glyph_form(ttf, f, gid, n)

@@ -127,7 +127,7 @@ técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 | `MD_CODE_WRAP_MARK` | `↳` | marca de continuación en el margen; vacío = sin marca |
 | `MD_LINK_COPY` | `0` | `1` = al copiar un enlace `[texto](url)` se pega con su destino (ver «Copiar enlaces») |
 | `MD_ATTACH_SOURCE` | `0` | **Experimental, sin validar.** `1` = adjunta el Markdown original; no se ha comprobado qué nivel de conformidad PDF/A exige ni se ha pasado por veraPDF |
-| `MD_FOOTER_COPY` | `0` | `0` = encabezados y pies como formas; `1` = texto copiable |
+| `MD_HEADER_FOOTER_COPY` | `0` | `0` = encabezados y pies como formas; `1` = texto copiable |
 | `MD2PDF_LUA_DIR` | `lua/` junto al script | módulos Lua |
 | `MD_CODE_SMART_BREAKS` | `1` | cortes de página inteligentes en el código |
 | `MD_BREAK_BASE` / `MD_BREAK_BOX` | `300` / `5000` | penalización entre filas / entre filas con trazos de caja |
@@ -181,11 +181,11 @@ MD_HEADER_ODD_INNER='\rightmark' \
 MD_HEADER_ODD_OUTER='\today' \
 MD_HEADER_COLOR=37,64,92 MD_HEADER_RULE=0.5pt MD_HEADER_RULE_COLOR=37,64,92 \
 MD_FOOTER_COLOR=80,80,80 MD_FOOTER_RULE=0.35pt \
-MD_FOOTER_COPY=0 \
+MD_HEADER_FOOTER_COPY=0 \
 ./md2pdf_v5.sh tests/PageMargins.md
 ```
 
-`MD_FOOTER_COPY` sustituye **e invierte** `MD_FOOTER_SHAPE`. Con su valor
+`MD_HEADER_FOOTER_COPY` sustituye **e invierte** `MD_FOOTER_SHAPE`. Con su valor
 predeterminado `0`, las doce zonas se dibujan mediante contornos TrueType, sin
 texto PDF seleccionable. Si una fuente no permite extraer los contornos, se
 notifica un error en lugar de dejar texto copiable inadvertidamente.

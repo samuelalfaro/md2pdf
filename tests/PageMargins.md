@@ -4,7 +4,7 @@
 
 Página impar. La cabecera y el pie deben alinearse con los tres tercios del
 área de texto. Este párrafo es seleccionable con cualquier configuración de
-`MD_FOOTER_COPY`.
+`MD_HEADER_FOOTER_COPY`.
 
 \newpage
 
