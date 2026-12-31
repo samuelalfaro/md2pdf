@@ -19,6 +19,8 @@
 #   PANDOC_GEOMETRY=margin=2.5cm
 #   PANDOC_PAPERSIZE=a4
 #   PANDOC_DOCUMENTCLASS=scrartcl
+#   MD_FOOTER_COPY=0|1         0 = encabezados y pies como formas (por defecto), 1 = texto.
+#   MD_HEADER_{ODD,EVEN}_{INNER,CENTER,OUTER} / MD_FOOTER_{ODD,EVEN}_{INNER,CENTER,OUTER}: ver README.md.
 #
 #   MD_USER_FONTS_PATH=...
 #   MD_MAIN_FONT_NAME=Fira Sans
@@ -221,7 +223,35 @@ MD_LINK_UNDERLINE_COLOR="${MD_LINK_UNDERLINE_COLOR:-0}"            # gris "g" o 
 MD_LINK_HALO_OFFSET="${MD_LINK_HALO_OFFSET:-0.9pt}"                # distancia del halo a la envolvente del glifo; 0pt = sin halo
 MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-1}"                      # color del papel (blanco); "0.95 0.65 0.90" para depurar
 MD_LINK_COPY="${MD_LINK_COPY:-0}"                                  # 1 = al copiar un enlace [texto](url) se pega con su destino (ActualText en la primera y la última palabra)
-MD_FOOTER_SHAPE="${MD_FOOTER_SHAPE:-0}"                            # 1 = el número de página del pie se dibuja como forma (sin texto PDF)
+# Encabezados y pies: texto LaTeX de una línea; vacío desactiva la zona.
+# Exterior/interior se reflejan según la paridad; no se modifican los márgenes del cuerpo.
+MD_FOOTER_COPY="${MD_FOOTER_COPY:-0}"                              # 0 = formas; 1 = texto copiable (encabezados y pies)
+[[ "$MD_FOOTER_COPY" =~ ^[01]$ ]] || { echo "MD_FOOTER_COPY debe ser 0 o 1" >&2; exit 1; }
+MD_HEADER_ODD_OUTER="${MD_HEADER_ODD_OUTER-}"
+MD_HEADER_ODD_CENTER="${MD_HEADER_ODD_CENTER-}"
+MD_HEADER_ODD_INNER="${MD_HEADER_ODD_INNER-}"
+MD_HEADER_EVEN_OUTER="${MD_HEADER_EVEN_OUTER-}"
+MD_HEADER_EVEN_CENTER="${MD_HEADER_EVEN_CENTER-}"
+MD_HEADER_EVEN_INNER="${MD_HEADER_EVEN_INNER-}"
+MD_FOOTER_ODD_OUTER="${MD_FOOTER_ODD_OUTER-\\pagemark}"
+MD_FOOTER_ODD_CENTER="${MD_FOOTER_ODD_CENTER-}"
+MD_FOOTER_ODD_INNER="${MD_FOOTER_ODD_INNER-}"
+MD_FOOTER_EVEN_OUTER="${MD_FOOTER_EVEN_OUTER-\\pagemark}"
+MD_FOOTER_EVEN_CENTER="${MD_FOOTER_EVEN_CENTER-}"
+MD_FOOTER_EVEN_INNER="${MD_FOOTER_EVEN_INNER-}"
+# No alterar la generación habitual de los títulos si no se usan marcas.
+MD_RUNNING_MARKS=0
+for kind in HEADER FOOTER; do
+  for parity in ODD EVEN; do
+    for zone in INNER CENTER OUTER; do
+      field="MD_${kind}_${parity}_${zone}"
+      case "${!field}" in
+        *'\leftmark'*|*'\rightmark'*) MD_RUNNING_MARKS=1 ;;
+      esac
+    done
+  done
+done
+export MD_RUNNING_MARKS
 MD_CODE_ANCHOR="${MD_CODE_ANCHOR-│}"                              # ancla en el margen de cada línea de código; vacío o 0 = sin ancla. Con MD_CODE_COPY=1 es texto y lleva el ActualText de la línea (se copia); con MD_CODE_COPY=0 se dibuja como forma, no seleccionable
 MD_CODE_ANCHOR_COLOR="${MD_CODE_ANCHOR_COLOR:-0.6}"                # gris "g" o "r g b" (0-1) del ancla y de los números de línea
 MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"                    # 1 = números de línea: siempre se dibujan como forma, nunca se copian
@@ -1092,11 +1122,55 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 \newcommand{\MDCodeLineHeight}{$MD_CODE_LINE_HEIGHT}
 % Con MD_CODE_COPY=1 el código no es texto: sus glifos se dibujan como contornos (fx "shape") y se copia por el ancla.
 \newcommand{\MDCodeShape}{\ifnum$MD_CODE_COPY=1 \directlua{fx.begin("shape")}\fi}
-% Pie de página: con MD_FOOTER_SHAPE=1 el número de página se dibuja como forma. \pagemark es el
-% comando de KOMA-Script que imprime el número; el grupo evita que el atributo se escape.
-\newcommand{\MDFooterShape}{\ifnum$MD_FOOTER_SHAPE=1 \directlua{fx.begin("shape")}\else\directlua{fx.reset()}\fi}
-\let\MDPageMarkOriginal\pagemark
-\renewcommand*{\pagemark}{{\MDFooterShape\MDPageMarkOriginal}}
+% MD-PAGE-MARGINS-BEGIN
+% Tres cajas de una línea, a izquierda, centro y derecha.
+% El centro es geométrico, incluso cuando las otras dos zonas están vacías.
+% Restablecer el estilo FX antes de componer: la salida puede ocurrir dentro
+% de un bloque de código, una cita o un enlace con un atributo activo.
+\newcommand{\MDMarginRow}[3]{%
+  \begingroup
+  \normalfont\sffamily\small\normalcolor
+  \def\leftmark{\LastMark{md-h1}}%
+  \def\rightmark{\LastMark{md-h2}}%
+  \tracinglostchars=3\relax
+  \directlua{fx.reset(); if $MD_FOOTER_COPY == 0 then fx.begin("page-margin") end}%
+  \hbox to \textwidth{%
+    \hbox to \dimexpr\textwidth/3\relax{#1\hfil}%
+    \hbox to \dimexpr\textwidth/3\relax{\hfil#2\hfil}%
+    \hbox to \dimexpr\textwidth-2\dimexpr\textwidth/3\relax\relax{\hfil#3}}%
+  \endgroup
+}
+% Marcas de texto simple procedentes de H1/H2, independientes de los FX,
+% enlaces, imágenes y ActualText del encabezado original del Markdown.
+\NewMarkClass{md-h1}
+\NewMarkClass{md-h2}
+\newcommand{\MDRunningHOne}[1]{\InsertMark{md-h1}{#1}\InsertMark{md-h2}{}}
+\newcommand{\MDRunningHTwo}[1]{\InsertMark{md-h2}{#1}}
+\makeatletter
+\newcommand*{\ps@mdpages}{%
+  \let\@mkboth\@gobbletwo
+  \let\sectionmark\@gobble
+  \let\subsectionmark\@gobble
+  \def\@oddhead{%
+    \ifodd\c@page
+      \MDMarginRow{$MD_HEADER_ODD_INNER}{$MD_HEADER_ODD_CENTER}{$MD_HEADER_ODD_OUTER}%
+    \else
+      \MDMarginRow{$MD_HEADER_EVEN_OUTER}{$MD_HEADER_EVEN_CENTER}{$MD_HEADER_EVEN_INNER}%
+    \fi}%
+  \let\@evenhead\@oddhead
+  \def\@oddfoot{%
+    \ifodd\c@page
+      \MDMarginRow{$MD_FOOTER_ODD_INNER}{$MD_FOOTER_ODD_CENTER}{$MD_FOOTER_ODD_OUTER}%
+    \else
+      \MDMarginRow{$MD_FOOTER_EVEN_OUTER}{$MD_FOOTER_EVEN_CENTER}{$MD_FOOTER_EVEN_INNER}%
+    \fi}%
+  \let\@evenfoot\@oddfoot
+}
+% También en páginas plain (título, etc.); empty sigue suprimiendo ambas.
+\let\ps@plain\ps@mdpages
+\AtBeginDocument{\pagestyle{mdpages}}
+\makeatother
+% MD-PAGE-MARGINS-END
 % Ancla de copia: en el margen de cada línea lógica un glifo discreto (y el número de línea, opcional) con el
 % texto de la línea como /ActualText. El código es forma; al copiar, el visor pone el texto en lugar del ancla.
 \newlength{\MDGutterW}\newlength{\MDCodeCell}\newlength{\MDNumW}\newlength{\MDNumSizeL}
@@ -1247,6 +1321,7 @@ do
   })
   -- Contorno del codigo en linea: antes se contraia 1 pt por los lados y por arriba y 2 pt por abajo.
   fx.define("shape", { shape = true })
+  fx.define("page-margin", { shape = true, shape_required = true })
   fx.define("code", { box = {
     radius = pt("$MD_INLINE_CODE_RADIUS"), border_w = 0.4, border_color = "$MD_INLINE_CODE_BORDER_GRAY",
     pad_x = -1,

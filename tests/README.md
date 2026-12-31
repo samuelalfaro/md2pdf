@@ -6,6 +6,7 @@
 | `CopiaCodigo.md` | Código de varios lenguajes (Python con tabuladores, YAML, Java, JavaScript) con líneas largas y líneas en blanco: ajuste de línea, margen, números y copia con Ctrl+A / Ctrl+C. |
 | `enlaces_stress.md` | Enlaces largos, en negrita, en listas y cerca de los márgenes: subrayado, halo y corona. |
 | `Encabezados.md` | Encabezados con comillas, signos y emoji. |
+| `PageMargins.md` | Tres páginas para comprobar las zonas par/impar, las marcas H1/H2 y la copia del cuerpo. |
 | `Herramientas.md` | Emoji y escrituras mezcladas en encabezados. |
 | `Listas.md` | Listas con código en línea, énfasis y párrafos largos. |
 
@@ -24,3 +25,5 @@ Cada `.md` tiene sus PDF junto a él:
 veraPDF 1.30.4: `UTF-8-demo` (normal y con código como formas) pasa PDF/A-2u y PDF/A-1b;
 `enlaces_stress` pasa PDF/A-1b. Los demás documentos no se han validado todavía.
 La copia de código se ha probado a mano en varios visores (ver el README de la raíz).
+
+`bash tests/page-margins.sh` verifica la composición de las doce zonas con LuaLaTeX, Poppler y Python 3; permite indicar una TTF mediante `MD_TEST_TTF`.

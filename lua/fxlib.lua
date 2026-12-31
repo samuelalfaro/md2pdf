@@ -79,6 +79,7 @@ function fx.define(name, spec)
   end
   -- false se conserva: al combinar estilos, un estilo con shape = false desactiva el shape del activo
   if spec.shape ~= nil then s.shape = spec.shape and true or false end
+  if spec.shape_required ~= nil then s.shape_required = spec.shape_required and true or false end
   styles[#styles + 1] = s
   styles[name] = #styles
 end
@@ -292,10 +293,16 @@ local function shape_pass(head)
     local nxt = n.next
     if n.id == G then
       local sid = node.has_attribute(n, attr_style)
-      local f = sid and sid > 0 and styles[sid].shape and font.getfont(n.font)
+      local style = sid and sid > 0 and styles[sid]
+      local f = style and style.shape and font.getfont(n.font)
       local ttf = f and ttf_for(f)
+      local gid = ttf and glyph_id(ttf, f, n)
+      if style and style.shape and style.shape_required and (not ttf or not gid or gid == 0) then
+        error("fx: no se puede dibujar como forma el glifo de cabecera/pie U+" ..
+          string.format("%04X", n.char) .. "; usa una TTF compatible o MD_FOOTER_COPY=1")
+      end
       if ttf then
-        local form = glyph_form(ttf, f, glyph_id(ttf, f, n), n)
+        local form = glyph_form(ttf, f, gid, n)
         local r
         if form then
           r = tex.useboxresource(form.idx, form.w, form.h, form.d)
@@ -312,6 +319,10 @@ local function shape_pass(head)
       end
     elseif (n.id == H or n.id == V) and n.list then
       n.list = shape_pass(n.list)
+    elseif n.id == D and n.replace then
+      -- En la salida definitiva los guiones explícitos y las ligaduras
+      -- sin salto pueden seguir en disc.replace (la lista que se pinta).
+      n.replace = shape_pass(n.replace)
     end
     n = nxt
   end

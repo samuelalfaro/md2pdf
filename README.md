@@ -127,7 +127,7 @@ técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 | `MD_CODE_WRAP_MARK` | `↳` | marca de continuación en el margen; vacío = sin marca |
 | `MD_LINK_COPY` | `0` | `1` = al copiar un enlace `[texto](url)` se pega con su destino (ver «Copiar enlaces») |
 | `MD_ATTACH_SOURCE` | `0` | **Experimental, sin validar.** `1` = adjunta el Markdown original; no se ha comprobado qué nivel de conformidad PDF/A exige ni se ha pasado por veraPDF |
-| `MD_FOOTER_SHAPE` | `0` | `1` = el número de página se dibuja como forma (no se copia) |
+| `MD_FOOTER_COPY` | `0` | `0` = encabezados y pies como formas; `1` = texto copiable |
 | `MD2PDF_LUA_DIR` | `lua/` junto al script | módulos Lua |
 | `MD_CODE_SMART_BREAKS` | `1` | cortes de página inteligentes en el código |
 | `MD_BREAK_BASE` / `MD_BREAK_BOX` | `300` / `5000` | penalización entre filas / entre filas con trazos de caja |
@@ -135,6 +135,46 @@ técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 | `MD_TMP_ROOT` | `/tmp` o `/c/TMP` | raíz de temporales |
 | `DEBUG` | `1` | conserva los temporales |
 | `VERBOSE` | `0` | muestra los logs en vivo |
+
+### Encabezados y pies de página (v5)
+
+Cada encabezado y pie tiene tres zonas de una línea, configurables por separado
+para páginas impares (`ODD`) y pares (`EVEN`). El centro está en el centro
+del área de texto; exterior e interior intercambian izquierda y derecha.
+
+| | Interior (`INNER`) | Centro (`CENTER`) | Exterior (`OUTER`) |
+|---|---|---|---|
+| Impar | izquierda | centro | derecha |
+| Par | derecha | centro | izquierda |
+
+Las doce variables siguen el patrón
+`MD_HEADER_{ODD,EVEN}_{INNER,CENTER,OUTER}` y
+`MD_FOOTER_{ODD,EVEN}_{INNER,CENTER,OUTER}`.
+Por defecto, las dos zonas exteriores del pie contienen `\pagemark` (número de
+página); las otras diez están vacías. Asignar una cadena vacía desactiva incluso
+el número de página. Los valores son fragmentos **LaTeX de una línea** (texto
+breve, con los caracteres especiales escapados; cada zona ocupa un tercio).
+Se pueden usar `\pagemark`, `\today`, `\leftmark` (último H1) y `\rightmark`
+(último H2 de la página, o el vigente si no hay uno nuevo); un H1 reinicia H2.
+Las marcas contienen el texto de los títulos, sin enlaces ni imágenes.
+Las fuentes usadas deben cubrir los caracteres elegidos. El estilo `plain`
+respeta la misma configuración y `empty` sigue sin encabezado ni pie.
+
+```bash
+MD_HEADER_EVEN_INNER='\leftmark' \
+MD_HEADER_ODD_INNER='\rightmark' \
+MD_HEADER_ODD_OUTER='\today' \
+MD_FOOTER_COPY=0 \
+./md2pdf_v5.sh tests/PageMargins.md
+```
+
+`MD_FOOTER_COPY` sustituye **e invierte** `MD_FOOTER_SHAPE`. Con su valor
+predeterminado `0`, las doce zonas se dibujan mediante contornos TrueType, sin
+texto PDF seleccionable. Si una fuente no permite extraer los contornos, se
+notifica un error en lugar de dejar texto copiable inadvertidamente.
+Con `1` se componen como texto normal; la copia del cuerpo, los enlaces y los
+bloques de código sigue siendo independiente. No se modifica la geometría del
+cuerpo ni el modo de copia de v3.
 
 La cabecera del script lista más variables (fuentes por rol, espaciados, viñetas…); algunas de
 esa lista están desactualizadas respecto al código.
