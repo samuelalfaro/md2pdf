@@ -7,11 +7,11 @@ trap 'rm -rf "$tmp"' EXIT
 LUALATEX="${LUALATEX:-lualatex}"
 cat > "$tmp/code.md" <<'MD'
 ```
-gridrowone
-gridrowtwo
+GRIDROW
+GRIDROW
 
-gridrowthree
-gridrowfour
+GRIDROW
+GRIDROW
 ```
 MD
 for smart in 0 1; do
@@ -24,6 +24,7 @@ for smart in 0 1; do
     sed -n '/^\\raggedbottom$/,/^$/p' md2pdf_v5.sh
     cat <<'TEX'
 \newcommand{\MDTransitionSpace}[1]{}
+\newlength{\MDGridCellHeight} \setlength{\MDGridCellHeight}{10pt}
 \newcommand{\SmartBeforeCodeBlock}{}
 \newcommand{\SmartAfterCodeBlock}{}
 \newcommand{\MDContCell}{}
@@ -38,10 +39,12 @@ TEX
   } > "$tmp/test.tex"
   (cd "$tmp"; "$LUALATEX" -interaction=nonstopmode -halt-on-error -jobname="grid-$smart" test.tex > "grid-$smart.log.out")
   pdftotext -f 1 -l 1 -bbox "$tmp/grid-$smart.pdf" "$tmp/grid-$smart.html"
+  # Usar el mismo texto en mayúsculas, sin descendentes, garantiza que el
+  # strut de 10pt controla el alto (independiente de la fuente de TeX).
   # Deben quedar 10, 20 y 10 pt de TeX entre las líneas: sólo una línea en
   # blanco, la del Markdown. Poppler mide en bp (10 pt = 9,96264 bp).
   awk -F'"' '
-    />gridrow(one|two|three|four)</ { y[++n] = $4 + 0 }
+    />GRIDROW</ { y[++n] = $4 + 0 }
     END {
       if(n != 4) exit 1
       for(i=1; i<=3; i++){

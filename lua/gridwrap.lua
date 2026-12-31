@@ -19,13 +19,14 @@ function gridwrap.begin(boxnum, avail, cell, indent, extra)
   local box = tex.box[boxnum]
   local head = box and box.head
   local ncols = math.max(1, math.floor(avail / cell))
-  -- Una sangría que no deja sitio al texto se recorta: se quitan celdas en blanco del principio (el texto
-  -- copiado no cambia, lleva la línea entera).
+  -- Sólo se limita la sangría cuando la fila necesita partirse. Una fila completa
+  -- conserva todas sus columnas, aunque casi todas sean espacios iniciales.
+  -- El texto copiado sigue siendo siempre la línea original.
   local room = math.max(0, ncols - 8 - extra)
   local cells = {}
   for n in node.traverse(head) do cells[#cells + 1] = n end
   if box then box.head = nil end
-  if indent > room then
+  if box and box.width > ncols * cell and indent > room then
     for k = 1, indent - room do node.free(cells[k]) end
     table.move(cells, indent - room + 1, #cells, 1)
     for k = #cells, #cells - (indent - room) + 1, -1 do cells[k] = nil end
