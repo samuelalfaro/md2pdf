@@ -218,6 +218,38 @@ if [[ -n "${MD_CODE_WRAP_INDENT:-}" ]]; then
   printf '\n:root { --code-wrap-indent: %sch; }\n' "$MD_CODE_WRAP_INDENT" >> "$CHROMIUM_CSS"
 fi
 
+# La presentación editorial de tablas puede ajustarse desde el CSS o
+# mediante las mismas variables dimensionales/colores que usa v5.
+for setting in MD_TABLE_RADIUS:table-radius MD_TABLE_BORDER_WIDTH:table-border-width MD_TABLE_RULE_WIDTH:table-rule-width MD_TABLE_PADDING_X:table-pad-x MD_TABLE_BODY_SIZE:table-body-size MD_TABLE_HEADER_SIZE:table-header-size MD_TABLE_LINE_HEIGHT:table-leading; do
+  name="${setting%%:*}"; property="${setting#*:}"; value="${!name:-}"
+  if [[ -n "$value" ]]; then
+    [[ "$value" =~ ^[0-9]+([.][0-9]+)?(pt|px|mm|cm|em|rem)$ ]] || fail "Longitud CSS no válida: $name=$value"
+    printf '\n:root { --%s: %s; }\n' "$property" "$value" >> "$CHROMIUM_CSS"
+  fi
+done
+for setting in MD_TABLE_MIN_FRACTION:table-min-width MD_TABLE_MAX_FRACTION:table-max-width; do
+  name="${setting%%:*}"; property="${setting#*:}"; value="${!name:-}"
+  if [[ -n "$value" ]]; then
+    css_value=$(LC_ALL=C awk -v v="$value" 'BEGIN { if(v !~ /^([0-9]+([.][0-9]+)?|[.][0-9]+)$/ || v<=0 || v>1) exit 1; printf "%.6g%%", v*100 }') || fail "Fracción CSS no válida: $name=$value"
+    printf '\n:root { --%s: %s; }\n' "$property" "$css_value" >> "$CHROMIUM_CSS"
+  fi
+done
+for setting in MD_TABLE_BORDER_COLOR:table-border-color MD_TABLE_RULE_COLOR:table-rule-color MD_TABLE_HEADER_FILL:table-header-fill MD_TABLE_ODD_FILL:table-odd-fill MD_TABLE_EVEN_FILL:table-even-fill; do
+  name="${setting%%:*}"; property="${setting#*:}"; value="${!name:-}"
+  if [[ -n "$value" ]]; then
+    css_value=$(LC_ALL=C awk -v v="$value" -v fill="$property" '
+      BEGIN {
+        if(v=="none" || v=="transparent") { print "transparent"; exit }
+        gsub(/^ +| +$/, "",v); n=split(v,a,/ +/); if(n!=1 && n!=3) exit 1
+        for(i=1;i<=n;i++) if(a[i] !~ /^([0-9]+([.][0-9]+)?|[.][0-9]+)$/ || a[i]<0 || a[i]>1) exit 1
+        if(n==1) a[2]=a[3]=a[1]
+        if(fill ~ /-fill$/ && a[1]==1 && a[2]==1 && a[3]==1) { print "transparent"; exit }
+        printf "rgb(%.6g%%, %.6g%%, %.6g%%)",a[1]*100,a[2]*100,a[3]*100
+      }') || fail "Color CSS no válido: $name=$value"
+    printf '\n:root { --%s: %s; }\n' "$property" "$css_value" >> "$CHROMIUM_CSS"
+  fi
+done
+
 STEP_TOTAL_SECONDS=0
 PIPELINE_START_SECONDS=$SECONDS
 run_step() {

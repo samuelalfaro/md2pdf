@@ -79,6 +79,26 @@ al final de línea. No se envuelven los autoenlaces (`<https://…>`, URL o corr
 enlaces internos (`#ancla`). Se copia el texto plano, sin el formato del interior (negrita, código) y sin el título del
 enlace. Los visores que ignoran `/ActualText` (Firefox, Ghostscript) pegan solo el texto. Banco de pruebas: [lab/enlaces](lab/enlaces).
 
+### Tablas en Chromium (v3)
+
+El CSS aplica el estilo de libro de cuentas: anchos naturales entre 48 % y 94 %,
+cabecera Abyssinica SIL, cuerpo Fira Sans, esquinas redondeadas, un filete bajo
+la cabecera y una cebra discreta. Chromium conserva su propia composición y
+fragmentación de tablas; no se fuerza una réplica de v5. Las alineaciones de
+Pandoc y los enlaces HTML siguen siendo nativos.
+
+Se pueden ajustar las variables `--table-*` de `md2pdf-chromium.css`, o
+sobrescribir los parámetros compartidos `MD_TABLE_{MIN,MAX}_FRACTION`,
+`MD_TABLE_{BODY,HEADER}_SIZE`, `MD_TABLE_LINE_HEIGHT`, `MD_TABLE_PADDING_X`,
+`MD_TABLE_RADIUS`, `MD_TABLE_{BORDER,RULE}_{WIDTH,COLOR}` y
+`MD_TABLE_{HEADER,ODD,EVEN}_FILL`. Los colores son gris o RGB en 0–1;
+`none` y blanco en un relleno significan transparente.
+
+```bash
+MD_CHROMIUM_CSS_SOURCE="$PWD/md2pdf-chromium.css" ./md2pdf_v3.sh tests/Tablas.md
+bash tests/table-chromium.sh
+```
+
 ### PDF/A
 
 | `PDF_A_STANDARD` | PDF | Notas |
