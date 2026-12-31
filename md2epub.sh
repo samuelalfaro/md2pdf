@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # md2epub — Markdown -> HTML5 -> EPUB 3 reajustable.
-# Usa el CSS común de Chromium; las fuentes se empaquetan completas.
+# Usa el CSS común de Chromium y permite subconjuntar fuentes al final.
 # Uso: ./md2epub.sh fichero.md [salida.epub]
 set -euo pipefail
 export LANG="${LANG:-C.UTF-8}" LC_ALL="${LC_ALL:-C.UTF-8}"
@@ -13,6 +13,8 @@ MD_EPUB_SPLIT_LEVEL="${MD_EPUB_SPLIT_LEVEL:-1}"
 MD_EPUB_TOC_DEPTH="${MD_EPUB_TOC_DEPTH:-3}"
 MD_EPUB_TITLE_PAGE="${MD_EPUB_TITLE_PAGE:-0}"
 MD_EPUBCHECK="${MD_EPUBCHECK:-0}"
+MD_EPUB_SUBSET="${MD_EPUB_SUBSET:-0}"
+PYTHON="${PYTHON:-python3}"
 EPUBCHECK="${EPUBCHECK:-epubcheck}"
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
@@ -33,13 +35,18 @@ need_cmd() { command -v "$1" >/dev/null 2>&1 || fail "No encuentro el comando: $
 [[ $# -ge 1 && $# -le 2 ]] || fail "Uso: $0 fichero.md [salida.epub]"
 [[ -f "$1" ]] || fail "No existe el fichero: $1"
 for cmd in "$PANDOC" perl unzip; do need_cmd "$cmd"; done
-for var in DEBUG MD_COLOR_EMOJI MD_EPUB_TITLE_PAGE MD_EPUBCHECK; do
+for var in DEBUG MD_COLOR_EMOJI MD_EPUB_TITLE_PAGE MD_EPUBCHECK MD_EPUB_SUBSET; do
   [[ "${!var}" =~ ^[01]$ ]] || fail "$var debe ser 0 o 1"
 done
 for var in MD_EPUB_SPLIT_LEVEL MD_EPUB_TOC_DEPTH; do
   [[ "${!var}" =~ ^[1-6]$ ]] || fail "$var debe estar entre 1 y 6"
 done
 [[ "$MD_EPUBCHECK" == 0 ]] || need_cmd "$EPUBCHECK"
+if [[ "$MD_EPUB_SUBSET" == 1 ]]; then
+  need_cmd "$PYTHON"
+  "$PYTHON" -c 'import fontTools.subset' 2>/dev/null || fail "Se necesita fontTools (python3-fonttools) para MD_EPUB_SUBSET=1"
+  [[ -f "$SCRIPT_DIR/md2epub-subset.py" ]] || fail "No encuentro md2epub-subset.py"
+fi
 [[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS común: $MD_CHROMIUM_CSS_SOURCE"
 [[ -f "$MD_EPUB_CSS_SOURCE" ]] || fail "No encuentro el CSS EPUB: $MD_EPUB_CSS_SOURCE"
 [[ -f "$LUA_DIR/epub.lua" ]] || fail "No encuentro $LUA_DIR/epub.lua"
@@ -134,6 +141,13 @@ make_epub() {
     --lua-filter="$LUA_DIR/epub.lua" --css="$READ_CSS" "${highlight[@]}" \
     "${FONT_ARGS[@]}" --resource-path="$resource_path" --output="$RESULT" "$HTML"
 }
+subset_fonts() {
+  if [[ "$MD_EPUB_SUBSET" == 0 ]]; then
+    echo "Subconjuntado desactivado; se conservan las fuentes originales"
+    return 0
+  fi
+  "$PYTHON" "$SCRIPT_DIR/md2epub-subset.py" "$RESULT"
+}
 inspect_epub() {
   unzip -t "$RESULT" || return
   [[ "$(unzip -p "$RESULT" mimetype)" == application/epub+zip ]] || { echo "mimetype EPUB incorrecto"; return 1; }
@@ -145,6 +159,7 @@ echo "Generando EPUB: $OUT"
 run_step "Preparando CSS y fuentes" prepare_fonts_css
 run_step "Markdown → HTML5" make_html
 run_step "HTML5 → EPUB 3" make_epub
+run_step "Subconjuntando fuentes" subset_fonts
 run_step "Inspeccionando EPUB" inspect_epub
 run_step "Publicando EPUB final" publish
 echo "🕑 Tiempo total: $((SECONDS-START))s"

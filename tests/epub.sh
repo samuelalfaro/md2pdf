@@ -3,7 +3,7 @@
 set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export DEBUG=0 MD_TMP_ROOT="$tmp" MD_COLOR_EMOJI=0
+export DEBUG=0 MD_TMP_ROOT="$tmp" MD_COLOR_EMOJI=0 MD_EPUB_SUBSET=0
 export MD_CHROMIUM_CSS_SOURCE="${MD_CHROMIUM_CSS_SOURCE:-$PWD/md2pdf-chromium.css}"
 mkdir -p "$tmp/con espacio"
 cat > "$tmp/con espacio/diagrama.svg" <<'SVG'

@@ -7,9 +7,13 @@ Gracias a todas las personas y equipos que los hacen posibles.
 Los PDF generados incrustan subconjuntos de estas fuentes y, en v5, dibujos de OpenMoji.
 Quien publique esos PDF debe conservar la atribución que se indica abajo.
 
-Los EPUB de `md2epub.sh` empaquetan por ahora los archivos completos de fuentes
-locales, sin modificarlos. Al redistribuir un EPUB, conserva la atribución y
-las licencias originales de las fuentes incluidas; no se les aplica la WTFPL.
+Los EPUB de `md2epub.sh` empaquetan las fuentes locales completas o, con
+`MD_EPUB_SUBSET=1`, subconjuntos específicos del libro generados con fontTools.
+El subconjuntado conserva los avisos de copyright y licencia de las fuentes y
+distingue sus nombres internos; no cambia las fuentes instaladas. Al
+redistribuir un EPUB, conserva la atribución y licencias originales, e indica
+cuando las fuentes han sido subconjuntadas (incluido OpenMoji, CC BY-SA 4.0).
+No se les aplica la WTFPL.
 
 
 ## Fuentes y emojis
