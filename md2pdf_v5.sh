@@ -239,6 +239,16 @@ MD_FOOTER_ODD_INNER="${MD_FOOTER_ODD_INNER-}"
 MD_FOOTER_EVEN_OUTER="${MD_FOOTER_EVEN_OUTER-\\pagemark}"
 MD_FOOTER_EVEN_CENTER="${MD_FOOTER_EVEN_CENTER-}"
 MD_FOOTER_EVEN_INNER="${MD_FOOTER_EVEN_INNER-}"
+# Separadores: grosor 0pt = sin línea; la separación es respecto a la caja
+# tipográfica de la cabecera/pie. Colores RGB de 0 a 255, como MD_Hn_GRAY.
+MD_HEADER_COLOR="${MD_HEADER_COLOR:-0,0,0}"
+MD_HEADER_RULE="${MD_HEADER_RULE:-0pt}"
+MD_HEADER_RULE_COLOR="${MD_HEADER_RULE_COLOR:-120,120,120}"
+MD_HEADER_RULE_GAP="${MD_HEADER_RULE_GAP:-2pt}"
+MD_FOOTER_COLOR="${MD_FOOTER_COLOR:-0,0,0}"
+MD_FOOTER_RULE="${MD_FOOTER_RULE:-0pt}"
+MD_FOOTER_RULE_COLOR="${MD_FOOTER_RULE_COLOR:-120,120,120}"
+MD_FOOTER_RULE_GAP="${MD_FOOTER_RULE_GAP:-2pt}"
 # No alterar la generación habitual de los títulos si no se usan marcas.
 MD_RUNNING_MARKS=0
 for kind in HEADER FOOTER; do
@@ -1127,19 +1137,39 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 % El centro es geométrico, incluso cuando las otras dos zonas están vacías.
 % Restablecer el estilo FX antes de componer: la salida puede ocurrir dentro
 % de un bloque de código, una cita o un enlace con un atributo activo.
-\newcommand{\MDMarginRow}[3]{%
+\definecolor{MDPageHeaderText}{RGB}{$MD_HEADER_COLOR}
+\definecolor{MDPageHeaderRule}{RGB}{$MD_HEADER_RULE_COLOR}
+\definecolor{MDPageFooterText}{RGB}{$MD_FOOTER_COLOR}
+\definecolor{MDPageFooterRule}{RGB}{$MD_FOOTER_RULE_COLOR}
+\newdimen\MDMarginRuleY
+% #1 = 0 (línea bajo la cabecera) o 1 (sobre el pie);
+% #2/#3 = colores de texto y regla; #4/#5 = grosor y separación;
+% #6/#7/#8 = contenido de las tres zonas.
+\newcommand{\MDMarginRow}[8]{%
   \begingroup
   \normalfont\sffamily\small\normalcolor
+  \color{#2}%
   \def\leftmark{\LastMark{md-h1}}%
   \def\rightmark{\LastMark{md-h2}}%
   \tracinglostchars=3\relax
   \directlua{fx.reset(); if $MD_FOOTER_COPY == 0 then fx.begin("page-margin") end}%
   \hbox to \textwidth{%
-    \hbox to \dimexpr\textwidth/3\relax{#1\hfil}%
-    \hbox to \dimexpr\textwidth/3\relax{\hfil#2\hfil}%
-    \hbox to \dimexpr\textwidth-2\dimexpr\textwidth/3\relax\relax{\hfil#3}}%
+    \ifdim#4>0pt\relax
+      \ifnum#1=0\relax
+        \MDMarginRuleY=\dimexpr-\dp\strutbox-#5-#4\relax
+      \else
+        \MDMarginRuleY=\dimexpr\ht\strutbox+#5\relax
+      \fi
+      % Regla vectorial, sin ancho/alto/profundidad en la composición.
+      \rlap{\raisebox{\MDMarginRuleY}[0pt][0pt]{\textcolor{#3}{\rule{\textwidth}{#4}}}}%
+    \fi
+    \hbox to \dimexpr\textwidth/3\relax{#6\hfil}%
+    \hbox to \dimexpr\textwidth/3\relax{\hfil#7\hfil}%
+    \hbox to \dimexpr\textwidth-2\dimexpr\textwidth/3\relax\relax{\hfil#8}}%
   \endgroup
 }
+\newcommand{\MDHeaderRow}{\MDMarginRow{0}{MDPageHeaderText}{MDPageHeaderRule}{$MD_HEADER_RULE}{$MD_HEADER_RULE_GAP}}
+\newcommand{\MDFooterRow}{\MDMarginRow{1}{MDPageFooterText}{MDPageFooterRule}{$MD_FOOTER_RULE}{$MD_FOOTER_RULE_GAP}}
 % Marcas de texto simple procedentes de H1/H2, independientes de los FX,
 % enlaces, imágenes y ActualText del encabezado original del Markdown.
 \NewMarkClass{md-h1}
@@ -1153,16 +1183,16 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
   \let\subsectionmark\@gobble
   \def\@oddhead{%
     \ifodd\c@page
-      \MDMarginRow{$MD_HEADER_ODD_INNER}{$MD_HEADER_ODD_CENTER}{$MD_HEADER_ODD_OUTER}%
+      \MDHeaderRow{$MD_HEADER_ODD_INNER}{$MD_HEADER_ODD_CENTER}{$MD_HEADER_ODD_OUTER}%
     \else
-      \MDMarginRow{$MD_HEADER_EVEN_OUTER}{$MD_HEADER_EVEN_CENTER}{$MD_HEADER_EVEN_INNER}%
+      \MDHeaderRow{$MD_HEADER_EVEN_OUTER}{$MD_HEADER_EVEN_CENTER}{$MD_HEADER_EVEN_INNER}%
     \fi}%
   \let\@evenhead\@oddhead
   \def\@oddfoot{%
     \ifodd\c@page
-      \MDMarginRow{$MD_FOOTER_ODD_INNER}{$MD_FOOTER_ODD_CENTER}{$MD_FOOTER_ODD_OUTER}%
+      \MDFooterRow{$MD_FOOTER_ODD_INNER}{$MD_FOOTER_ODD_CENTER}{$MD_FOOTER_ODD_OUTER}%
     \else
-      \MDMarginRow{$MD_FOOTER_EVEN_OUTER}{$MD_FOOTER_EVEN_CENTER}{$MD_FOOTER_EVEN_INNER}%
+      \MDFooterRow{$MD_FOOTER_EVEN_OUTER}{$MD_FOOTER_EVEN_CENTER}{$MD_FOOTER_EVEN_INNER}%
     \fi}%
   \let\@evenfoot\@oddfoot
 }

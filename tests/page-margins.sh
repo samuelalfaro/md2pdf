@@ -47,10 +47,17 @@ MD_FOOTER_ODD_OUTER='FO-\thepage'
 MD_FOOTER_EVEN_OUTER='FO-\thepage'
 MD_FOOTER_EVEN_CENTER='FC-even'
 MD_FOOTER_EVEN_INNER='FI-even'
+MD_HEADER_COLOR=23,77,125
+MD_HEADER_RULE=1pt
+MD_HEADER_RULE_COLOR=36,140,79
+MD_FOOTER_COLOR=120,42,37
+MD_FOOTER_RULE=1.5pt
+MD_FOOTER_RULE_COLOR=130,80,160
 for copy in 0 1 marks; do
   MD_FOOTER_COPY="$copy"
   if [[ "$copy" == marks ]]; then
     MD_FOOTER_COPY=1
+    MD_HEADER_RULE=0pt MD_FOOTER_RULE=0pt
     MD_HEADER_ODD_INNER='\leftmark'
     MD_HEADER_ODD_CENTER='\rightmark'
     MD_HEADER_ODD_OUTER=''
@@ -63,6 +70,7 @@ for copy in 0 1 marks; do
   {
     cat <<'TEX'
 \documentclass{scrartcl}
+\usepackage{xcolor}
 \newattribute\FxStyle
 \newattribute\FxRun
 \newattribute\FxSkip
@@ -127,6 +135,9 @@ for copy in 0 1 marks; do
   pdftotext -bbox "$tmp/copy-$copy.pdf" "$tmp/copy-$copy.xml"
 done
 pdftoppm -r 144 -gray "$tmp/copy-0.pdf" "$tmp/shape"
+for copy in 0 1 marks; do
+  pdftoppm -r 144 "$tmp/copy-$copy.pdf" "$tmp/color-$copy"
+done
 python3 - "$tmp" <<'PY'
 import os, sys, xml.etree.ElementTree as ET
 p = sys.argv[1]
@@ -165,5 +176,41 @@ assert [w[0] for w in words(a[3])] == [w[0] for w in words(b[3])] == ["BODY-FOUR
 assert "Reference" in [w[0] for w in words(m[2])]
 assert "Intro" not in [w[0] for w in words(m[2])]
 assert "Install" not in [w[0] for w in words(m[2])]
+# Cada PDF conserva las posiciones del cuerpo y los cuatro colores; las reglas
+# tienen ancho completo, están debajo/encima del texto y desaparecen con 0pt.
+colors = [(23,77,125), (36,140,79), (120,42,37), (130,80,160)]
+def ppm(mode, page):
+    with open(os.path.join(p, "color-%s-%d.ppm" % (mode,page)), "rb") as f:
+        assert f.readline().strip() == b"P6"
+        width, height = map(int, f.readline().split())
+        assert f.readline().strip() == b"255"
+        return width, height, f.read()
+for mode in ("0","1"):
+    for i in range(3):
+        width, height, pixels = ppm(mode, i+1)
+        ws = words(b[i])
+        header = [w for w in ws if w[0].startswith(("HI-","HC-","HO-"))]
+        footer = [w for w in ws if w[0].startswith(("FI-","FC-","FO-"))]
+        left, right = int(2*min(w[1] for w in header)), int(2*max(w[3] for w in header))
+        def count_lines(color, lo, hi):
+            c = bytes(color)
+            return [pixels[(y*width+left)*3:(y*width+right)*3].count(c)
+                    for y in range(max(0,lo), min(height,hi))]
+        # Color de texto en las zonas, no en la banda del cuerpo.
+        for color, group in ((colors[0],header),(colors[2],footer)):
+            counts=count_lines(color,int(2*min(w[2] for w in group))-4,
+                                     int(2*max(w[4] for w in group))+5)
+            assert max(counts)>0, (mode,i,color)
+        head_counts=count_lines(colors[1],int(2*max(w[4] for w in header))-4,
+                                          int(2*min(w[2] for w in ws if w[0].startswith("BODY-"))))
+        foot_counts=count_lines(colors[3],int(2*min(w[2] for w in footer))-30,
+                                          int(2*min(w[2] for w in footer))+4)
+        assert max(head_counts)>(right-left)*0.90, (mode,i,"línea de cabecera")
+        assert max(foot_counts)>(right-left)*0.90, (mode,i,"línea de pie")
+    _,_,empty=ppm(mode,4)
+    for color in colors: assert bytes(color) not in empty
+for i in range(1,5):
+    _,_,no_rules=ppm("marks",i)
+    assert bytes(colors[1]) not in no_rules and bytes(colors[3]) not in no_rules
 PY
-echo 'OK: doce zonas, paridad, geometría, marcas dinámicas, formas y copia independiente del cuerpo'
+echo 'OK: doce zonas, paridad, geometría, marcas, formas, copia y cuatro colores en las dos bandas'

@@ -157,6 +157,21 @@ breve, con los caracteres especiales escapados; cada zona ocupa un tercio).
 Se pueden usar `\pagemark`, `\today`, `\leftmark` (último H1) y `\rightmark`
 (último H2 de la página, o el vigente si no hay uno nuevo); un H1 reinicia H2.
 Las marcas contienen el texto de los títulos, sin enlaces ni imágenes.
+
+El color del texto y el separador horizontal de cada banda son independientes:
+
+| Variables | Valor por defecto | Función |
+|---|---|---|
+| `MD_HEADER_COLOR` / `MD_FOOTER_COLOR` | `0,0,0` | Color del texto (RGB 0–255) |
+| `MD_HEADER_RULE` / `MD_FOOTER_RULE` | `0pt` | Grosor de la línea; cero la desactiva |
+| `MD_HEADER_RULE_COLOR` / `MD_FOOTER_RULE_COLOR` | `120,120,120` | Color de la línea (RGB 0–255) |
+| `MD_HEADER_RULE_GAP` / `MD_FOOTER_RULE_GAP` | `2pt` | Separación de la caja tipográfica |
+
+La línea de cabecera queda debajo del texto y la de pie encima. Ambas recorren
+el ancho del área de texto y son reglas vectoriales, sin transparencia. No
+cambian los saltos de página ni el ancho del cuerpo. Ajusta la separación
+teniendo en cuenta los márgenes de página.
+
 Las fuentes usadas deben cubrir los caracteres elegidos. El estilo `plain`
 respeta la misma configuración y `empty` sigue sin encabezado ni pie.
 
@@ -164,6 +179,8 @@ respeta la misma configuración y `empty` sigue sin encabezado ni pie.
 MD_HEADER_EVEN_INNER='\leftmark' \
 MD_HEADER_ODD_INNER='\rightmark' \
 MD_HEADER_ODD_OUTER='\today' \
+MD_HEADER_COLOR=37,64,92 MD_HEADER_RULE=0.5pt MD_HEADER_RULE_COLOR=37,64,92 \
+MD_FOOTER_COLOR=80,80,80 MD_FOOTER_RULE=0.35pt \
 MD_FOOTER_COPY=0 \
 ./md2pdf_v5.sh tests/PageMargins.md
 ```
