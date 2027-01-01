@@ -408,7 +408,10 @@ pre.numberSource code.sourceCode > span > a:first-child::before { content: none;
 /* Modo terminal histórico: una única cara pixelada. La rejilla y la
    numeración no cambian; los tokens sólo se distinguen por color. */
 pre.old-terminal, pre.old-terminal code, pre.old-terminal code * {
-  font-family: "MD Unifont Fallback";
+  /* El nombre local permite al motor de impresión resolver la misma TTF
+     si no utiliza la cara @font-face. En Linux fontconfig solo ve las
+     fuentes copiadas al temporal; no se convierte la fuente. */
+  font-family: "MD Unifont Fallback", "UnifontExMono";
   font-weight: 400 !important;
   font-style: normal !important;
   font-synthesis: none;
