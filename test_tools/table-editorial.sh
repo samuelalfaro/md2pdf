@@ -9,6 +9,7 @@ LATEX="${LUALATEX:-lualatex}"
 TTF="${MD_TEST_TTF:-/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}"
 [[ -f "$TTF" ]] || { echo "Indica MD_TEST_TTF con una fuente TrueType" >&2; exit 1; }
 eval "$(sed -n '/^# Tablas editoriales: dimensiones/,/^export MD_TABLE_EDITORIAL$/p' md2pdf_v5.sh)"
+source bash/render-template.sh
 export MD_FONT_FALLBACK_POLICY=off MD_COLOR_EMOJI=0 MD_TABLE_EDITORIAL=1
 # Caso real de enlaces en celdas, sin las demás secciones de enlaces_stress.
 MD_LINK_COPY=1 pandoc tests/enlaces_stress.md -t latex --lua-filter=lua/filter.lua |
@@ -51,10 +52,8 @@ TEX
       printf '\\directlua{dofile("%s/ttftest.lua")}\n' "$tmp"
       printf '\\font\\TestTTF={ttf:%s} at 9.5pt\n\\font\\TestHead={ttf:%s} at 10.5pt\n' "$TTF" "$TTF"
     fi
-    sed -n '/^\\DeclareRobustCommand{\\MDLinkBegin}/,/^\\def\\MDLinkWordEnd/p' md2pdf_v5.sh
-    eval "cat <<EOF
-$(sed -n '/^% MD-TABLE-MACROS-BEGIN$/,/^% MD-TABLE-MACROS-END$/p' md2pdf_v5.sh)
-EOF"
+    sed -n '/^\\DeclareRobustCommand{\\MDLinkBegin}/,/^\\def\\MDLinkWordEnd/p' latex/header.tex.in
+    sed -n '/^% MD-TABLE-MACROS-BEGIN$/,/^% MD-TABLE-MACROS-END$/p' latex/header.tex.in | render_template
     cat <<'TEX'
 \renewcommand\MDTableBodyFont{\TestTTF}
 \renewcommand\MDTableHeaderFont{\TestHead}
