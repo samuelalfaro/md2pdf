@@ -67,9 +67,16 @@ pre, div.sourceCode pre, pre.numberSource {
   max-width: 100%;
 }
 div.sourceCode { max-width: 100%; overflow: visible; }
+/* Reglas independientes de las declaraciones de impresión con calc()/var():
+   lectores como MuPDF descartan esas reglas y colapsan filas y espacios. */
 pre > code.sourceCode > span, pre.numberSource code.sourceCode > span {
+  display: block;
+  white-space: pre-wrap;
   min-height: 1.4em;
   line-height: 1.4;
+}
+pre > code.sourceCode > span span {
+  white-space: pre-wrap;
 }
 pre > code.sourceCode > span::after { top: 1.4em; line-height: 1.4; }
 table {

@@ -98,6 +98,14 @@ for f in "$tmp/single.epub" "$tmp/module.epub"; do
   done
   unzip -Z1 "$f" | grep '^EPUB/fonts/'
 done
+# Comprobar la representación real, no sólo los espacios del XHTML.
+if [[ -f "$repo/tests/OldTerminal.md" ]] && command -v mutool >/dev/null 2>&1; then
+  ./md2epub.sh "$repo/tests/OldTerminal.md" "$tmp/old-terminal.epub"
+  mutool draw -F txt -o - "$tmp/old-terminal.epub" > "$tmp/old-terminal.txt" 2> "$tmp/mutool.log"
+  [[ "$(grep -Fc '│  UTF-8    │' "$tmp/old-terminal.txt")" == 2 ]]
+  [[ "$(grep -Fc '    String text = "Hola, mundo";' "$tmp/old-terminal.txt")" == 2 ]]
+  echo 'OK: MuPDF conserva la sangría y ambas cajas de OldTerminal'
+fi
 # DEBUG=0 no deja el directorio de recursos de una ejecución correcta.
 if find "$MD_TMP_ROOT" -maxdepth 1 -name 'md2pdf-standalone-*' | grep -q .; then
   echo 'Quedaron recursos autocontenidos tras terminar' >&2; exit 1

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Ejecutar desde la raíz. SGR es visual; los escapes no deben llegar a PDF/HTML ni a la copia.
+# SGR es visual; los escapes no deben llegar a PDF/HTML ni a la copia.
 set -euo pipefail
+cd -- "$(dirname "${BASH_SOURCE[0]}")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cat > "$tmp/probe.lua" <<'LUA'
