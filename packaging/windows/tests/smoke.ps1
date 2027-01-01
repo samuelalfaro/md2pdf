@@ -38,6 +38,10 @@ foreach ($name in @('md2pdf_v3.sh','md2pdf_v5.sh','md2pdf_v3.cmd','md2pdf_v5.cmd
   if (!(Test-Path (Join-Path $bin $name))) { throw "Falta $name" }
 }
 $cfg = Join-Path $data 'config\tools.conf'
+$sendto = [Environment]::GetFolderPath('SendTo')
+foreach ($name in @('md2pdf v3 (Chromium).lnk','md2pdf v5 (LuaLaTeX).lnk')) {
+  if (!(Test-Path (Join-Path $sendto $name))) { throw "Falta acceso de Enviar a: $name" }
+}
 if (!(Test-Path $cfg)) { throw 'Falta tools.conf' }
 $conf = Get-Content $cfg -Encoding utf8
 if ($conf -notcontains "FONTS=$fonts") { throw "Ruta de fuentes no conservada: $conf" }
@@ -51,6 +55,11 @@ foreach ($engine in @('v3','v5')) {
   $stub = @'
 #!/usr/bin/env bash
 printf '%s\n' "$1" "$2" "$MD_USER_FONTS_PATH" "$MD2PDF_LUA_DIR" "$MD_TMP_ROOT" "$MD_COLOR_EMOJI"
+for tool in pandoc lualatex; do
+  p="$(command -v "$tool")"
+  [[ "$p" == *.exe ]] || p="$p.exe"
+  cygpath -m "$p"
+done
 exit 17
 '@
   [IO.File]::WriteAllText("$bin\md2pdf_$engine.sh",($stub -replace "`r`n","`n") + "`n",[Text.UTF8Encoding]::new($false))
@@ -59,7 +68,7 @@ exit 17
   $output = & "$bin\md2pdf_$engine.cmd" $inputFile $outputFile
   $output | Write-Host
   if ($LASTEXITCODE -ne 17) { throw "Estado incorrecto $engine" }
-  foreach ($value in @($inputFile,$outputFile,$fonts,"$bin\lua")) {
+  foreach ($value in @($inputFile,$outputFile,$fonts,"$bin\lua","$tools\pandoc.exe","$tools\lualatex.exe")) {
     if ($output -notcontains ($value.Replace('\','/'))) { throw "Argumento perdido: $value" }
   }
 }
@@ -70,3 +79,7 @@ if (!(Test-Path $cfg) -or !(Test-Path $fonts)) { throw 'Datos del usuario elimin
 if ($userPath -ne [Environment]::GetEnvironmentVariable('PATH','User') -or
     $machinePath -ne [Environment]::GetEnvironmentVariable('PATH','Machine')) { throw 'PATH global modificado' }
 Write-Host 'OK: instalación, diagnóstico, argumentos Unicode y espacios, código de salida y desinstalación.'
+
+# La prueba del lanzador devuelve intencionadamente 17. No heredar ese estado
+# al wrapper de PowerShell de GitHub Actions si todas las aserciones pasaron.
+exit 0
