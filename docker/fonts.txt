@@ -1,8 +1,0 @@
-# URL | SHA256 | ficheros a extraer (nombre base, separados por espacios)
-# Si la URL es un .zip se busca cada fichero por nombre dentro del zip; si es un .ttf se guarda tal cual.
-# Hashes de la release OpenMoji 17.0.0 verificados en GitHub.
-https://github.com/bBoxType/FiraSans/archive/refs/heads/master.zip | 36eb9e88d867de2850fbc0484133cebddffa7d31649096474b721dcdca02e15d | FiraSans-BoldItalic.ttf FiraSans-Book.ttf FiraSans-BookItalic.ttf FiraSans-ExtraBold.ttf FiraSans-ExtraBoldItalic.ttf FiraSans-ExtraLight.ttf FiraSans-ExtraLightItalic.ttf FiraSans-Heavy.ttf FiraSans-Italic.ttf FiraSans-Medium.ttf FiraSans-Regular.ttf FiraSans-SemiBold.ttf FiraSans-SemiBoldItalic.ttf
-https://github.com/silnrsi/font-abyssinica/releases/download/v2.300/AbyssinicaSIL-2.300.zip | 725e6cd58be6495e0e53f367608db36d9f818498bccba739d742892c5a3d8151 | AbyssinicaSIL-Regular.ttf
-https://assets.ubuntu.com/v1/0cef8205-ubuntu-font-family-0.83.zip | 61a2b342526fd552f19fef438bb9211a8212de19ad96e32a1209c039f1d68ecf | UbuntuMono-B.ttf UbuntuMono-BI.ttf UbuntuMono-R.ttf UbuntuMono-RI.ttf
-https://github.com/stgiga/UnifontEX/raw/main/UnifontExMono.ttf | 5ec2c06e0b4b8c2ce0e470452d26900bc7b412c8598eba0cc3eb5afe3ccac18b | UnifontExMono.ttf
-https://github.com/hfg-gmuend/openmoji/releases/download/17.0.0/openmoji-font.zip | 1de61d8dcb38d0bebbdd13c7057a65f5d957ead36ce4b61bd635f84e6f3cadba | OpenMoji-black-glyf.ttf OpenMoji-color-glyf_colr_0.ttf
