@@ -1,0 +1,22 @@
+UnifontExMono is based on GNU Unifont, which is licensed under the
+GNU General Public License version 2 or later, with the following
+font embedding exception:
+
+As a special exception, if you create a document which uses this font,
+and embed this font or unaltered portions of this font into the document,
+this font does not by itself cause the resulting document to be covered
+by the GNU General Public License. This exception does not however
+invalidate any other reasons why the document might be covered by the
+GNU General Public License.
+
+If you modify this font, you may extend this exception to your version
+of the font, but you are not obligated to do so. If you do not wish to
+do so, delete this exception statement from your version. If you delete
+this exception statement from your version, you may not but this font
+extended using this exception statement.
+
+For the full text of the GNU General Public License version 2, see:
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+
+UnifontExMono: https://github.com/stgiga/UnifontEX
+GNU Unifont: https://unifoundry.com/unifont/
