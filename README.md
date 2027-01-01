@@ -499,7 +499,9 @@ No descarga nada ni instala dependencias. El constructor ensambla el motor y
 los módulos Bash como código ejecutable directamente (sin extraer scripts ni
 lanzar otro intérprete). Los heredocs literales contienen exclusivamente
 recursos que requieren fichero: se materializan en una carpeta temporal privada.
-El código Bash del artefacto se puede inspeccionar y comprobar con `bash -n`.
+El motor `run_engine` aparece primero y los recursos de texto se agrupan en
+`unpack_resources`. El propio fichero se puede leer, editar y adaptar sin
+el repositorio ni los módulos originales; el Bash se comprueba con `bash -n`.
 `DEBUG=1` conserva también esos recursos para poder reproducir el diagnóstico;
 `DEBUG=0` limpia los temporales al completar correctamente el trabajo.
 

@@ -32,6 +32,14 @@ for script in md2pdf_v3.sh md2pdf_v5.sh md2epub.sh; do
   cmp "$artifact" "$tmp/other build/$script"
   bash -n "$artifact"
   grep -Fxq 'run_step() {' "$artifact"
+  grep -Fxq 'run_engine() (' "$artifact"
+  grep -Fxq ') # run_engine' "$artifact"
+  grep -Fxq 'unpack_resources() {' "$artifact"
+  [[ "$(tail -n1 "$artifact")" == 'run_engine "$@"' ]]
+  # El motor queda accesible antes de los recursos textuales.
+  motor_line=$(grep -nFx 'run_engine() (' "$artifact" | cut -d: -f1)
+  resources_line=$(grep -nFx 'unpack_resources() {' "$artifact" | cut -d: -f1)
+  [[ "$motor_line" -lt "$resources_line" ]]
   [[ "$(grep -c '^#!/usr/bin/env bash$' "$artifact")" == 1 ]]
   if grep -Eq '^cat > "[$]bundle/[^"]+\.sh"|^bash "[$]bundle/|^source "[$]SCRIPT_DIR/bash/' "$artifact"; then
     echo "Bash materializado como recurso en $script" >&2; exit 1

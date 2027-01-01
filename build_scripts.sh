@@ -99,17 +99,20 @@ build_one() {
   temp=$(mktemp "$out/.$engine-XXXXXXXX")
   {
     printf '%s\n' '#!/usr/bin/env bash' \
-      '# Distribución autocontenida generada por build_scripts.sh. No editar.'
+      "# $engine — distribución autocontenida." \
+      '# Motor Bash y recursos de texto integrados.'
     cat "$repo/bash/standalone.sh" || { rm -f -- "$temp"; return 1; }
-    for f in "${files[@]}"; do emit_file "$f" || { rm -f -- "$temp"; return 1; }; done
-    # El subshell nativo conserva el trap EXIT del motor separado del
-    # encargado de retirar el directorio de recursos, también al fallar.
-    printf '\n%s\n' '# Ejecución del motor' '(' 'export MD_TMP_ROOT="$bundle"'
+    printf '\n%s\n' '# --- Motor Bash ---' \
+      '# El subshell mantiene independiente el trap EXIT del motor.' \
+      'run_engine() (' 'export MD_TMP_ROOT="$bundle"'
     if [[ "$engine" == md2pdf_v3.sh || "$engine" == md2epub.sh ]]; then
       printf '%s\n' 'export MD_CHROMIUM_CSS_SOURCE="${MD_CHROMIUM_CSS_SOURCE:-$bundle/md2pdf-chromium.css}"'
     fi
     emit_engine "$engine" || { rm -f -- "$temp"; return 1; }
-    printf '%s\n' ')'
+    printf '%s\n' ') # run_engine'
+    printf '\n%s\n' '# --- Recursos de texto ---' 'unpack_resources() {'
+    for f in "${files[@]}"; do emit_file "$f" || { rm -f -- "$temp"; return 1; }; done
+    printf '%s\n' '} # unpack_resources' '' '# --- Punto de entrada ---' 'unpack_resources' 'run_engine "$@"'
   } > "$temp"
   bash -n "$temp" || { rm -f -- "$temp"; return 1; }
   chmod 755 "$temp"
