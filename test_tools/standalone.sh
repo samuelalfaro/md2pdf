@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Ejecutar con Pandoc, Chromium, QPDF, LuaLaTeX, Poppler y fuentes disponibles.
+# Con MD_TEST_FONTS_PATH se usan las fuentes originales; si no, DejaVu de
+# prueba bajo los nombres esperados (no distribuir los EPUB/PDF de prueba).
+set -euo pipefail
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+fonts="${MD_TEST_FONTS_PATH:-$tmp/fuentes}"
+if [[ -z "${MD_TEST_FONTS_PATH:-}" ]]; then
+  mkdir -p "$fonts"
+  base=/usr/share/fonts/truetype/dejavu
+  while IFS= read -r name; do
+    case "$name" in
+      OpenMoji-color-glyf_colr_0.ttf) continue ;;
+      UbuntuMono-*) substitute="$base/DejaVuSansMono.ttf" ;;
+      *) substitute="$base/DejaVuSans.ttf" ;;
+    esac
+    cp "$substitute" "$fonts/$name"
+  done < <(sed -nE 's/.*url\("fonts\/([^"]+)"\).*/\1/p' "$repo/md2pdf-chromium.css" | sort -u)
+fi
+fonts="$(cd "$fonts" && pwd)"
+export MD_USER_FONTS_PATH="$fonts" MD_COLOR_EMOJI=0 MD_EPUB_SUBSET=0
+export MD_EPUBCHECK=0 MD_VERAPDF=0 MD_QPDF=1 DEBUG=0 SPINNER=0 VERBOSE=0
+export MD_TMP_ROOT="$tmp/temporales"
+unset MD_CHROMIUM_CSS_SOURCE MD_EPUB_CSS_SOURCE MD2PDF_LUA_DIR MD_FONT_LICENSES_PATH
+mkdir -p "$tmp/isolated space" "$tmp/other build"
+"$repo/build_scripts.sh" "$tmp/isolated space"
+"$repo/build_scripts.sh" "$tmp/other build"
+for script in md2pdf_v3.sh md2pdf_v5.sh md2epub.sh; do
+  cmp "$tmp/isolated space/$script" "$tmp/other build/$script"
+done
+printf '# Prueba autónoma\n\nTexto de prueba autocontenido.\n\n```java\n// JAVA\nint x = 1;\n```\n' > "$tmp/prueba.md"
+cd "$tmp/isolated space"
+# Ejecutar desde fuera del checkout, sin hojas CSS ni Lua junto al artefacto.
+./md2pdf_v3.sh "$tmp/prueba.md" "$tmp/single-v3.pdf"
+./md2pdf_v5.sh "$tmp/prueba.md" "$tmp/single-v5.pdf"
+./md2epub.sh "$tmp/prueba.md" "$tmp/single.epub"
+MD_CHROMIUM_CSS_SOURCE="$repo/md2pdf-chromium.css" "$repo/md2pdf_v3.sh" "$tmp/prueba.md" "$tmp/module-v3.pdf"
+"$repo/md2pdf_v5.sh" "$tmp/prueba.md" "$tmp/module-v5.pdf"
+"$repo/md2epub.sh" "$tmp/prueba.md" "$tmp/module.epub"
+for v in v3 v5; do
+  for f in "$tmp/single-$v.pdf" "$tmp/module-$v.pdf"; do
+    qpdf --check "$f"
+    pdftotext -layout "$f" "$f.txt"
+    grep -F 'Texto de prueba autocontenido.' "$f.txt"
+    pdftoppm -f 1 -l 1 -r 72 -png -singlefile "$f" "${f%.pdf}"
+  done
+  cmp "$tmp/single-$v.pdf.txt" "$tmp/module-$v.pdf.txt"
+  cmp "$tmp/single-$v.png" "$tmp/module-$v.png"
+done
+pdfinfo -meta "$tmp/single-v5.pdf" | grep -q 'pdfaid:'
+for f in "$tmp/single.epub" "$tmp/module.epub"; do
+  unzip -tq "$f"
+  unzip -p "$f" EPUB/text/ch001.xhtml | grep -F 'Texto de prueba autocontenido.'
+  for l in "$repo"/fonts/licenses/*.txt; do
+    cmp <(unzip -p "$f" "EPUB/licenses/${l##*/}") "$l"
+  done
+  unzip -Z1 "$f" | grep '^EPUB/fonts/'
+done
+# DEBUG=0 no deja el directorio de recursos de una ejecución correcta.
+if find "$MD_TMP_ROOT" -maxdepth 1 -name 'md2pdf-standalone-*' | grep -q .; then
+  echo 'Quedaron recursos autocontenidos tras terminar' >&2; exit 1
+fi
+echo 'OK: módulos y tres scripts autónomos, PDF visualmente idéntico, EPUB y licencias correctos'

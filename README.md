@@ -475,3 +475,37 @@ La atribución no sustituye al permiso. Todos los materiales de terceros
 se incluyen solo como prueba y homenaje; en ningún caso se pretende
 relicenciarlos ni modificar sus términos originales.
 
+
+
+## Scripts modulares y distribución autocontenida
+
+Los tres motores tienen una única implementación. `bash/pipeline.sh` contiene
+el ejecutor de pasos, cronómetro, progreso y gestión de estados opcionales.
+LaTeX v5 vive en `latex/*.tex.in`: son plantillas de texto, con marcadores
+`@@VARIABLE@@` sustituidos literalmente (sin `eval` ni un motor de plantillas).
+
+Para desarrollar, ejecutar `./md2pdf_v3.sh`, `./md2pdf_v5.sh` o
+`./md2epub.sh` dentro del checkout. Para distribuirlos:
+
+```bash
+./build_scripts.sh             # genera dist/{md2epub,md2pdf_v3,md2pdf_v5}.sh
+./build_scripts.sh /ruta/salida
+```
+
+Cada fichero de distribución se puede copiar y ejecutar **por separado**.
+Contiene su código, el ejecutor común y los recursos de texto necesarios
+(CSS, tema, LaTeX, Lua y, para EPUB, licencias y el subconjuntador opcional).
+No descarga nada ni instala dependencias. Al ejecutarlo materializa los
+recursos en una carpeta temporal privada y lanza el mismo script modular.
+`DEBUG=1` conserva también esos recursos para poder reproducir el diagnóstico;
+`DEBUG=0` limpia los temporales al completar correctamente el trabajo.
+
+Los programas externos (Pandoc, Chromium, LuaLaTeX, QPDF, etc.), las TTF y
+los PDF de OpenMoji siguen siendo infraestructura externa. Python y fontTools
+siguen siendo opcionales en EPUB. El CSS integrado se utiliza por defecto en
+la versión autónoma, y las variables de configuración y las rutas explícitas
+siguen disponibles. Docker o los instaladores pueden distribuir los mismos
+artefactos sin mantener otras variantes del código.
+
+`test_tools/standalone.sh` prueba la distribución y la versión modular en una
+infraestructura preparada, comparando texto y primera página de los PDF.

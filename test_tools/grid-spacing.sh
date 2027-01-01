@@ -21,7 +21,7 @@ for smart in 0 1; do
   {
     printf '%s\n' '\documentclass{article}' '\setlength{\textheight}{120pt}'
     # La política de cierre de página del preámbulo real del script v5.
-    sed -n '/^\\raggedbottom$/,/^$/p' md2pdf_v5.sh
+    sed -n '/^\\raggedbottom$/,/^$/p' latex/header.tex.in
     cat <<'TEX'
 \newcommand{\MDTransitionSpace}[1]{}
 \newlength{\MDGridCellHeight} \setlength{\MDGridCellHeight}{10pt}

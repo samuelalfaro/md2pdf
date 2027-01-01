@@ -5,6 +5,7 @@
 set -euo pipefail
 export LANG="${LANG:-C.UTF-8}" LC_ALL="${LC_ALL:-C.UTF-8}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/bash/pipeline.sh"
 PANDOC="${PANDOC:-pandoc}"
 DEBUG="${DEBUG:-1}"
 VERBOSE="${VERBOSE:-0}"
@@ -50,9 +51,7 @@ for var in MD_EPUB_SPLIT_LEVEL MD_EPUB_TOC_DEPTH; do
 done
 [[ "$MD_EPUBCHECK" == 0 ]] || need_cmd "$EPUBCHECK"
 # Solo los pasos opcionales figuran aquí; los demás se ejecutan siempre.
-declare -A STEP_ENABLED=(
-  [subset_fonts]=0
-)
+STEP_ENABLED[subset_fonts]=0
 SUBSET_SKIP_REASON=""
 if [[ "$MD_EPUB_SUBSET" == 1 ]]; then
   if ! command -v "$PYTHON" >/dev/null 2>&1; then
@@ -82,64 +81,21 @@ OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
 mkdir -p "$MD_TMP_ROOT"
 WORK="$(mktemp -d "${MD_TMP_ROOT%/}/md2epub-XXXXXXXX")"
 mkdir -p "$WORK/fonts"
-LOG="$WORK/pipeline.log"
+LOG_FILE="$WORK/pipeline.log"
 HTML="$WORK/$BASE.html"
 CSS="$WORK/md2pdf-chromium.css"
 READ_CSS="$WORK/md2epub.css"
 RESULT="$WORK/output.epub"
-: > "$LOG"
+: > "$LOG_FILE"
 if [[ -n "$SUBSET_SKIP_REASON" ]]; then
-  printf 'Subconjuntado omitido: %s. Se conservan las fuentes completas.\n' "$SUBSET_SKIP_REASON" >> "$LOG"
+  printf 'Subconjuntado omitido: %s. Se conservan las fuentes completas.\n' "$SUBSET_SKIP_REASON" >> "$LOG_FILE"
 fi
 cleanup() {
   local rc=$?
   if [[ "$DEBUG" == 0 && "$rc" == 0 ]]; then rm -rf -- "$WORK"
-  else printf '\n⚪ DEBUG=%s\nTemporales conservados en: %s\nLog completo: %s\n' "$DEBUG" "$WORK" "$LOG"; fi
+  else printf '\n⚪ DEBUG=%s\nTemporales conservados en: %s\nLog completo: %s\n' "$DEBUG" "$WORK" "$LOG_FILE"; fi
 }
 trap cleanup EXIT
-# El mismo patrón de progreso de los motores PDF. Las funciones deben
-# comunicarse a través de los temporales: se ejecutan en un subproceso.
-run_step() {
-  local label="$1"; shift
-  [[ "${STEP_ENABLED[$1]:-1}" == 1 ]] || return 0
-  local start=$SECONDS elapsed status pid i spinner_char
-  local spinner='◐◒◑◓' spinner_len=4
-  {
-    echo
-    echo "===== $label ====="
-    date '+Inicio: %Y-%m-%d %H:%M:%S'
-  } >> "$LOG"
-  start=$SECONDS
-  if [[ "$VERBOSE" -eq 1 ]]; then
-    echo "▷ $label"
-    set +e
-    "$@" 2>&1 | tee -a "$LOG"
-    status=${PIPESTATUS[0]}
-    set -e
-  else
-    "$@" >> "$LOG" 2>&1 &
-    pid=$!; i=0
-    if [[ "$SPINNER" -eq 1 && -t 1 ]]; then
-      while kill -0 "$pid" 2>/dev/null; do
-        spinner_char="${spinner:$((i % spinner_len)):1}"
-        printf '\r %s %s... %ss' "$spinner_char" "$label" "$((SECONDS-start))"
-        ((i+=1)); sleep 0.2
-      done
-    else
-      printf '… %s...\n' "$label"
-    fi
-    if wait "$pid"; then status=0; else status=$?; fi
-    [[ "$SPINNER" -ne 1 || ! -t 1 ]] || printf '\r'
-  fi
-  elapsed=$((SECONDS-start))
-  if [[ "$status" -ne 0 ]]; then
-    echo "❌ $label falló en ${elapsed}s. Código: $status" >&2
-    echo "Log: $LOG" >&2
-    tail -n 100 "$LOG" >&2 || true
-    return "$status"
-  fi
-  echo "✅ $label en ${elapsed}s"
-}
 
 DEFAULT_HIGHLIGHT=monochrome
 CSS_DIR="$(dirname "$MD_CHROMIUM_CSS_SOURCE")"
@@ -337,7 +293,7 @@ inspect_epub() {
   if [[ "$MD_EPUBCHECK" == 1 ]]; then "$EPUBCHECK" "$RESULT" || return; fi
 }
 publish() { [[ -s "$RESULT" ]] && mv -f -- "$RESULT" "$OUT"; }
-START=$SECONDS
+pipeline_start
 echo "Generando EPUB: $OUT"
 run_step "Preparando CSS y fuentes" prepare_fonts_css
 run_step "Markdown → HTML5" make_html
@@ -346,5 +302,5 @@ run_step "Subconjuntando fuentes" subset_fonts
 run_step "Incorporando licencias tipográficas" include_font_licenses
 run_step "Inspeccionando EPUB" inspect_epub
 run_step "Publicando EPUB final" publish
-echo "🕑 Tiempo total de reloj: $((SECONDS-START))s"
+echo "🕑 Tiempo total de reloj: $((SECONDS-PIPELINE_START_SECONDS))s"
 echo "🆗 EPUB generado: $OUT"

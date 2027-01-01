@@ -9,14 +9,13 @@ LATEX="${LATEX:-lualatex}"
 TTF="${MD_TEST_TTF:-/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}"
 [[ -f "$TTF" ]] || { echo "Indica MD_TEST_TTF con una fuente TrueType" >&2; exit 1; }
 
-# Expandir las mismas asignaciones y el mismo heredoc de md2pdf_v5.sh;
+# Expandir las mismas asignaciones y plantilla del motor v5.
 # en el entorno de la prueba no se ejecuta el resto del pipeline.
 eval "$(sed -n '/^# Encabezados y pies:/,/^export MD_RUNNING_MARKS$/p' md2pdf_v5.sh)"
 [[ "$MD_HEADER_FOOTER_COPY" == 0 && "$MD_FOOTER_ODD_OUTER" == '\pagemark' && "$MD_FOOTER_EVEN_OUTER" == '\pagemark' && "$MD_RUNNING_MARKS" == 0 ]]
+source bash/render-template.sh
 generate_margins() {
-  eval "cat <<EOF
-$(sed -n '/^% MD-PAGE-MARGINS-BEGIN$/,/^% MD-PAGE-MARGINS-END$/p' md2pdf_v5.sh)
-EOF"
+  sed -n '/^% MD-PAGE-MARGINS-BEGIN$/,/^% MD-PAGE-MARGINS-END$/p' latex/header.tex.in | render_template
 }
 # El filtro debe conservar sus propios títulos y generar marcas de texto
 # simple sin las cajas /ActualText ni las imágenes de los encabezados.

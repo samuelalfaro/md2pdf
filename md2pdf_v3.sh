@@ -19,6 +19,7 @@ export LANG="${LANG:-C.UTF-8}"
 export LC_ALL="${LC_ALL:-C.UTF-8}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/bash/pipeline.sh"
 
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
@@ -250,48 +251,7 @@ for setting in MD_TABLE_BORDER_COLOR:table-border-color MD_TABLE_RULE_COLOR:tabl
   fi
 done
 
-STEP_TOTAL_SECONDS=0
-PIPELINE_START_SECONDS=$SECONDS
-run_step() {
-  local label="$1"; shift
-  local start=$SECONDS elapsed status pid i spinner_char
-  local spinner='◐◒◑◓' spinner_len=4
-  {
-    echo
-    echo "===== $label ====="
-    date '+Inicio: %Y-%m-%d %H:%M:%S'
-  } >> "$LOG_FILE"
-  start=$SECONDS
-  if [[ "$VERBOSE" -eq 1 ]]; then
-    echo "▷ $label"
-    set +e
-    "$@" 2>&1 | tee -a "$LOG_FILE"
-    status=${PIPESTATUS[0]}
-    set -e
-  else
-    "$@" >> "$LOG_FILE" 2>&1 &
-    pid=$!; i=0
-    if [[ "$SPINNER" -eq 1 && -t 1 ]]; then
-      while kill -0 "$pid" 2>/dev/null; do
-        spinner_char="${spinner:$((i % spinner_len)):1}"
-        printf '\r %s %s... %ss' "$spinner_char" "$label" "$((SECONDS-start))"
-        ((i+=1)); sleep 0.2
-      done
-    else
-      printf '… %s...\n' "$label"
-    fi
-    set +e; wait "$pid"; status=$?; set -e
-    [[ "$SPINNER" -ne 1 || ! -t 1 ]] || printf '\r'
-  fi
-  elapsed=$((SECONDS-start)); STEP_TOTAL_SECONDS=$((STEP_TOTAL_SECONDS+elapsed))
-  if [[ "$status" -ne 0 ]]; then
-    echo "❌ $label falló en ${elapsed}s. Código: $status" >&2
-    echo "Log: $LOG_FILE" >&2
-    tail -n 100 "$LOG_FILE" >&2 || true
-    return "$status"
-  fi
-  echo "✅ $label en ${elapsed}s"
-}
+pipeline_start
 
 markdown_to_HTML5() {
   local title_args=() highlight_args=()
