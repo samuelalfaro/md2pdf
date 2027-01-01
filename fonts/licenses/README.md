@@ -6,6 +6,7 @@ Las fuentes siguen bajo sus licencias propias, no bajo la WTFPL.
 | Fuente | Archivo | Licencia | Procedencia del texto |
 |--------|---------|----------|----------------------|
 | Fira Sans | `FiraSans-*.ttf` | [SIL OFL 1.1](FiraSans-OFL.txt) | [OFL del proyecto](https://github.com/bBoxType/FiraSans/blob/master/OFL.txt); nombre reservado de los TTF 4.301 |
+| Fira Math | `FiraMath-Regular.otf` | SIL OFL 1.1 | [LICENSE del proyecto](https://github.com/firamath/firamath/blob/main/LICENSE). **Pendiente**: copiar aquí su texto literal como `FiraMath-OFL.txt`. |
 | Abyssinica SIL | `AbyssinicaSIL-Regular.ttf` | [SIL OFL 1.1](AbyssinicaSIL-OFL.txt) | [Release 2.300](https://github.com/silnrsi/font-abyssinica/releases/tag/v2.300), OFL.txt |
 | Ubuntu Mono | `UbuntuMono-*.ttf` | [Ubuntu Font Licence 1.0](UbuntuMono-License.txt) | [Paquete 0.83](https://assets.ubuntu.com/v1/0cef8205-ubuntu-font-family-0.83.zip), copyright.txt y LICENCE.txt |
 | UnifontEX | `UnifontExMono.ttf` | [SIL OFL 1.1](UnifontExMono-License.txt) | Avisos y texto OFL embebidos en las tablas name del TTF de [stgiga](https://github.com/stgiga/UnifontEX); se utiliza la opción OFL del licenciamiento dual |

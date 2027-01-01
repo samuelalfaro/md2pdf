@@ -270,7 +270,7 @@ markdown_to_HTML5() {
   fi
   "$PANDOC" \
   --from='markdown+definition_lists+fenced_code_blocks+backtick_code_blocks+smart' \
-  --to=html5 --standalone \
+  --to=html5 --standalone --mathml \
   --lua-filter="$LUA_DIR/chromium-code.lua" \
   --css="$CHROMIUM_CSS" \
   "${highlight_args[@]}" \
