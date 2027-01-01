@@ -110,6 +110,33 @@ bash tests/table-chromium.sh
 Validados con veraPDF 1.30.4 (perfiles 1b y 2u): sin fallos en `tests/UTF-8-demo.md` (con y sin código como formas)
 y en `tests/enlaces_stress.md` (1b).
 
+**Validación final opcional.** Si ya tienes el ejecutable de veraPDF (CLI)
+instalado, puedes incorporarlo al último paso de v5:
+
+```bash
+MD_VERAPDF=1 ./md2pdf_v5.sh tests/Herramientas.md
+MD_VERAPDF=1 PDF_A_STANDARD=a-1b ./md2pdf_v5.sh fichero.md
+MD_VERAPDF=1 VERAPDF=/ruta/a/verapdf ./md2pdf_v5.sh fichero.md
+```
+
+Se valida el PDF publicado, después de inspeccionar las fuentes incrustadas,
+con el perfil explícito derivado de `PDF_A_STANDARD` (nunca autodetectado).
+El informe XML completo se incorpora a `pipeline.log` y a `verapdf.xml`
+en el directorio temporal; `DEBUG=1` (por defecto) los conserva.
+Si el PDF no es conforme, el paso falla y el script devuelve el código
+de veraPDF, pero conserva el PDF para diagnóstico. Los errores de ejecución
+del validador también se propagan. Con `MD_VERAPDF=0` o `PDF_A_MODE=0`
+no se ejecuta veraPDF. No se instala Java ni se cambia Docker en esta fase.
+Si ya se dispone de la imagen local `verapdf/cli:latest`, en Linux puede
+probarse sin instalar la CLI nativa usando el lanzador de prueba:
+
+```bash
+MD_VERAPDF=1 VERAPDF="$PWD/test_tools/verapdf-docker.sh" ./md2pdf_v5.sh fichero.md
+```
+
+El lanzador no descarga imágenes, no usa red y monta solo el PDF en modo
+lectura. Referencia: [CLI de veraPDF](https://docs.verapdf.org/cli/validation/).
+
 **Emoji en color y PDF/A-1.** Los PDF de OpenMoji traen un grupo de transparencia en la página, y PDF/A-1 lo
 prohíbe. Con `a-1*`, el script lo neutraliza al copiar cada asset, lo que exige `qpdf`. Es un parche (deuda
 técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
@@ -193,6 +220,8 @@ compatibilidad, y el color dependerá del soporte del lector.
 | `PDF_A_MODE` | `1` | genera PDF/A |
 | `PDF_A_STANDARD` | `a-2u` | `a-1b`, `a-2u` o `a-3u` |
 | `PDF_A_LANG` | `es-ES` | idioma de los metadatos XMP |
+| `MD_VERAPDF` | `0` | 1 valida el PDF/A final con veraPDF |
+| `VERAPDF` | `verapdf` | ejecutable o ruta al lanzador de veraPDF |
 | `MD_CODE_COPY` | `0` | `1` = código como formas, copia por el ancla con `ActualText` |
 | `MD_CODE_ANCHOR` | `│` | glifo del ancla en el margen; vacío o `0` = sin ancla |
 | `MD_CODE_ANCHOR_COLOR` | `0.6` | gris (`g`) o color (`r g b`, 0–1) del ancla, los números y la marca |
@@ -202,7 +231,7 @@ compatibilidad, y el color dependerá del soporte del lector.
 | `MD_CODE_WRAP_MARK` | `↳` | marca de continuación en el margen; vacío = sin marca |
 | `MD_LINK_COPY` | `0` | `1` = al copiar un enlace `[texto](url)` se pega con su destino (ver «Copiar enlaces») |
 | `MD_ATTACH_SOURCE` | `0` | **Experimental, sin validar.** `1` = adjunta el Markdown original; no se ha comprobado qué nivel de conformidad PDF/A exige ni se ha pasado por veraPDF |
-| `MD_FOOTER_SHAPE` | `0` | `1` = el número de página se dibuja como forma (no se copia) |
+| `MD_HEADER_FOOTER_COPY` | `0` | `0` = encabezados y pies como formas; `1` = texto copiable |
 | `MD2PDF_LUA_DIR` | `lua/` junto al script | módulos Lua |
 | `MD_CODE_SMART_BREAKS` | `1` | cortes de página inteligentes en el código |
 | `MD_BREAK_BASE` / `MD_BREAK_BOX` | `300` / `5000` | penalización entre filas / entre filas con trazos de caja |
@@ -211,15 +240,107 @@ compatibilidad, y el color dependerá del soporte del lector.
 | `DEBUG` | `1` | conserva los temporales |
 | `VERBOSE` | `0` | muestra los logs en vivo |
 
+### Encabezados y pies de página (v5)
+
+Cada encabezado y pie tiene tres zonas de una línea, configurables por separado
+para páginas impares (`ODD`) y pares (`EVEN`). El centro está en el centro
+del área de texto; exterior e interior intercambian izquierda y derecha.
+
+| | Interior (`INNER`) | Centro (`CENTER`) | Exterior (`OUTER`) |
+|---|---|---|---|
+| Impar | izquierda | centro | derecha |
+| Par | derecha | centro | izquierda |
+
+Las doce variables siguen el patrón
+`MD_HEADER_{ODD,EVEN}_{INNER,CENTER,OUTER}` y
+`MD_FOOTER_{ODD,EVEN}_{INNER,CENTER,OUTER}`.
+Por defecto, las dos zonas exteriores del pie contienen `\pagemark` (número de
+página); las otras diez están vacías. Asignar una cadena vacía desactiva incluso
+el número de página. Los valores son fragmentos **LaTeX de una línea** (texto
+breve, con los caracteres especiales escapados; cada zona ocupa un tercio).
+Se pueden usar `\pagemark`, `\today`, `\leftmark` (último H1) y `\rightmark`
+(último H2 de la página, o el vigente si no hay uno nuevo); un H1 reinicia H2.
+Las marcas contienen el texto de los títulos, sin enlaces ni imágenes.
+
+El color del texto y el separador horizontal de cada banda son independientes:
+
+| Variables | Valor por defecto | Función |
+|---|---|---|
+| `MD_HEADER_COLOR` / `MD_FOOTER_COLOR` | `0,0,0` | Color del texto (RGB 0–255) |
+| `MD_HEADER_RULE` / `MD_FOOTER_RULE` | `0pt` | Grosor de la línea; cero la desactiva |
+| `MD_HEADER_RULE_COLOR` / `MD_FOOTER_RULE_COLOR` | `120,120,120` | Color de la línea (RGB 0–255) |
+| `MD_HEADER_RULE_GAP` / `MD_FOOTER_RULE_GAP` | `2pt` | Separación de la caja tipográfica |
+
+La línea de cabecera queda debajo del texto y la de pie encima. Ambas recorren
+el ancho del área de texto y son reglas vectoriales, sin transparencia. No
+cambian los saltos de página ni el ancho del cuerpo. Ajusta la separación
+teniendo en cuenta los márgenes de página.
+
+Las fuentes usadas deben cubrir los caracteres elegidos. El estilo `plain`
+respeta la misma configuración y `empty` sigue sin encabezado ni pie.
+
+```bash
+MD_HEADER_EVEN_INNER='\leftmark' \
+MD_HEADER_ODD_INNER='\rightmark' \
+MD_HEADER_ODD_OUTER='\today' \
+MD_HEADER_COLOR=37,64,92 MD_HEADER_RULE=0.5pt MD_HEADER_RULE_COLOR=37,64,92 \
+MD_FOOTER_COLOR=80,80,80 MD_FOOTER_RULE=0.35pt \
+MD_HEADER_FOOTER_COPY=0 \
+./md2pdf_v5.sh tests/PageMargins.md
+```
+
+`MD_HEADER_FOOTER_COPY` sustituye **e invierte** `MD_FOOTER_SHAPE`. Con su valor
+predeterminado `0`, las doce zonas se dibujan mediante contornos TrueType, sin
+texto PDF seleccionable. Si una fuente no permite extraer los contornos, se
+notifica un error en lugar de dejar texto copiable inadvertidamente.
+Con `1` se componen como texto normal; la copia del cuerpo, los enlaces y los
+bloques de código sigue siendo independiente. No se modifica la geometría del
+cuerpo ni el modo de copia de v3.
+
 La cabecera del script lista más variables (fuentes por rol, espaciados, viñetas…); algunas de
 esa lista están desactualizadas respecto al código.
+
+### Tablas editoriales (v5)
+
+Las tablas rectangulares de celdas de texto se miden con las fuentes activas, se
+centran y ocupan entre el 48 % y el 94 % del ancho disponible por defecto. El
+texto largo se envuelve sin reducir su tamaño. Se mantiene la composición TeX,
+los enlaces y `ActualText` (incluido `MD_LINK_COPY=1`). Las cabeceras usan el
+rol H1 y sus fallbacks; las celdas, el cuerpo. Las tablas largas conservan
+`longtable`, repiten la cabecera y conservan la alternancia de las filas en
+cada fragmento de página.
+
+| Variable | Predeterminado |
+|---|---|
+| `MD_TABLE_EDITORIAL` | `1` (0 recupera el estilo anterior) |
+| `MD_TABLE_MIN_FRACTION` / `MD_TABLE_MAX_FRACTION` | `0.48` / `0.94` |
+| `MD_TABLE_MIN_COLUMN` / `MD_TABLE_PADDING_X` | `35pt` / `8pt` |
+| `MD_TABLE_BODY_SIZE` / `MD_TABLE_HEADER_SIZE` / `MD_TABLE_LINE_HEIGHT` | `9.5pt` / `10.5pt` / `12.8pt` |
+| `MD_TABLE_ROW_STRETCH` | `1.35` |
+| `MD_TABLE_RADIUS` / `MD_TABLE_BORDER_WIDTH` / `MD_TABLE_RULE_WIDTH` | `4pt` / `0.45pt` / `0.35pt` |
+| `MD_TABLE_BORDER_COLOR` / `MD_TABLE_RULE_COLOR` | `0.27` / `0.27` |
+| `MD_TABLE_HEADER_FILL` / `MD_TABLE_ODD_FILL` / `MD_TABLE_EVEN_FILL` | `none` / `none` / `0.965` |
+
+Los colores son gris o `r g b` en 0–1. Para los rellenos, `none`, `1` y
+`1 1 1` significan ausencia de pintura. El contorno de cada fragmento se
+dibuja vectorialmente; no hay cuadrícula entre filas ni transparencia.
+
+Las tablas complejas con celdas fusionadas, bloques de varias partes o pies de
+tabla conservan el escritor anterior de Pandoc para no perder sus estructuras.
+Una leyenda simple sí se admite en la composición editorial.
+
+```bash
+./md2pdf_v5.sh tests/Tablas.md
+MD_LINK_COPY=1 MD_TABLE_MAX_FRACTION=0.65 ./md2pdf_v5.sh tests/enlaces_stress.md
+bash tests/table-editorial.sh
+```
 
 ### Estructura del repositorio
 
 - `md2pdf_v5.sh`: el script (LuaLaTeX). `md2pdf_v3.sh` y `md2pdf-chromium.css`: la variante con HTML y Chromium.
 - `lua/`: `filter.lua` (filtro de Pandoc), `fxlib.lua` (efectos de enlaces y código en línea),
   `ttfglyph.lua` (contornos de glifo TrueType), `codecopy.lua` (margen y ancla), `gridwrap.lua` (líneas largas),
-  `linkcopy.lua` (copia de enlaces).
+  `linkcopy.lua` (copia de enlaces), `tablefx.lua` (ancho y pintura de las tablas editoriales).
 - `tests/`: documentos de prueba y sus PDF. `tools/`: utilidades de un solo uso. `docker/` y `Dockerfile`: la imagen.
 - `lab/`: bancos de pruebas de los experimentos (copia de código, efectos, contornos de glifo).
 

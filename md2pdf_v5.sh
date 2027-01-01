@@ -16,9 +16,13 @@
 #   PDF_A_MODE=1               genera PDF/A; por defecto 1.
 #   PDF_A_STANDARD=a-2u        a-1b (PDF 1.4), a-2u, a-3u (PDF 1.7); por defecto a-2u.
 #   PDF_A_LANG=es-ES           idioma XMP; por defecto es-ES.
+#   MD_VERAPDF=0|1            valida al final con veraPDF (por defecto 0).
+#   VERAPDF=verapdf           ejecutable de veraPDF o ruta a su lanzador.
 #   PANDOC_GEOMETRY=margin=2.5cm
 #   PANDOC_PAPERSIZE=a4
 #   PANDOC_DOCUMENTCLASS=scrartcl
+#   MD_HEADER_FOOTER_COPY=0|1         0 = encabezados y pies como formas (por defecto), 1 = texto.
+#   MD_HEADER_{ODD,EVEN}_{INNER,CENTER,OUTER} / MD_FOOTER_{ODD,EVEN}_{INNER,CENTER,OUTER}: ver README.md.
 #
 #   MD_USER_FONTS_PATH=...
 #   MD_MAIN_FONT_NAME=Fira Sans
@@ -78,6 +82,13 @@ PDF_A_STANDARD="${PDF_A_STANDARD:-a-2u}"
 PDFA_LABEL="PDF/A-${PDF_A_STANDARD#a-}"                           # PDF/A-2u
 PDFA_VERSION=1.7; [[ "$PDF_A_STANDARD" == a-1* ]] && PDFA_VERSION=1.4
 PDF_A_LANG="${PDF_A_LANG:-es-ES}"
+MD_VERAPDF="${MD_VERAPDF:-0}"
+VERAPDF="${VERAPDF:-verapdf}"
+[[ "$MD_VERAPDF" =~ ^[01]$ ]] || { echo "MD_VERAPDF debe ser 0 o 1" >&2; exit 1; }
+VERAPDF_STEP="Validando $PDFA_LABEL (veraPDF)"
+if [[ "$MD_VERAPDF" == 0 || "$PDF_A_MODE" != 1 ]]; then
+  VERAPDF_STEP="Validación veraPDF (desactivada)"
+fi
 
 PANDOC_GEOMETRY="${PANDOC_GEOMETRY:-margin=2.5cm}"
 PANDOC_PAPERSIZE="${PANDOC_PAPERSIZE:-a4}"
@@ -221,7 +232,45 @@ MD_LINK_UNDERLINE_COLOR="${MD_LINK_UNDERLINE_COLOR:-0}"            # gris "g" o 
 MD_LINK_HALO_OFFSET="${MD_LINK_HALO_OFFSET:-0.9pt}"                # distancia del halo a la envolvente del glifo; 0pt = sin halo
 MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-1}"                      # color del papel (blanco); "0.95 0.65 0.90" para depurar
 MD_LINK_COPY="${MD_LINK_COPY:-0}"                                  # 1 = al copiar un enlace [texto](url) se pega con su destino (ActualText en la primera y la última palabra)
-MD_FOOTER_SHAPE="${MD_FOOTER_SHAPE:-0}"                            # 1 = el número de página del pie se dibuja como forma (sin texto PDF)
+# Encabezados y pies: texto LaTeX de una línea; vacío desactiva la zona.
+# Exterior/interior se reflejan según la paridad; no se modifican los márgenes del cuerpo.
+MD_HEADER_FOOTER_COPY="${MD_HEADER_FOOTER_COPY:-0}"                              # 0 = formas; 1 = texto copiable (encabezados y pies)
+[[ "$MD_HEADER_FOOTER_COPY" =~ ^[01]$ ]] || { echo "MD_HEADER_FOOTER_COPY debe ser 0 o 1" >&2; exit 1; }
+MD_HEADER_ODD_OUTER="${MD_HEADER_ODD_OUTER-}"
+MD_HEADER_ODD_CENTER="${MD_HEADER_ODD_CENTER-}"
+MD_HEADER_ODD_INNER="${MD_HEADER_ODD_INNER-}"
+MD_HEADER_EVEN_OUTER="${MD_HEADER_EVEN_OUTER-}"
+MD_HEADER_EVEN_CENTER="${MD_HEADER_EVEN_CENTER-}"
+MD_HEADER_EVEN_INNER="${MD_HEADER_EVEN_INNER-}"
+MD_FOOTER_ODD_OUTER="${MD_FOOTER_ODD_OUTER-\\pagemark}"
+MD_FOOTER_ODD_CENTER="${MD_FOOTER_ODD_CENTER-}"
+MD_FOOTER_ODD_INNER="${MD_FOOTER_ODD_INNER-}"
+MD_FOOTER_EVEN_OUTER="${MD_FOOTER_EVEN_OUTER-\\pagemark}"
+MD_FOOTER_EVEN_CENTER="${MD_FOOTER_EVEN_CENTER-}"
+MD_FOOTER_EVEN_INNER="${MD_FOOTER_EVEN_INNER-}"
+# Separadores: grosor 0pt = sin línea; la separación es respecto a la caja
+# tipográfica de la cabecera/pie. Colores RGB de 0 a 255, como MD_Hn_GRAY.
+MD_HEADER_COLOR="${MD_HEADER_COLOR:-0,0,0}"
+MD_HEADER_RULE="${MD_HEADER_RULE:-0pt}"
+MD_HEADER_RULE_COLOR="${MD_HEADER_RULE_COLOR:-120,120,120}"
+MD_HEADER_RULE_GAP="${MD_HEADER_RULE_GAP:-2pt}"
+MD_FOOTER_COLOR="${MD_FOOTER_COLOR:-0,0,0}"
+MD_FOOTER_RULE="${MD_FOOTER_RULE:-0pt}"
+MD_FOOTER_RULE_COLOR="${MD_FOOTER_RULE_COLOR:-120,120,120}"
+MD_FOOTER_RULE_GAP="${MD_FOOTER_RULE_GAP:-2pt}"
+# No alterar la generación habitual de los títulos si no se usan marcas.
+MD_RUNNING_MARKS=0
+for kind in HEADER FOOTER; do
+  for parity in ODD EVEN; do
+    for zone in INNER CENTER OUTER; do
+      field="MD_${kind}_${parity}_${zone}"
+      case "${!field}" in
+        *'\leftmark'*|*'\rightmark'*) MD_RUNNING_MARKS=1 ;;
+      esac
+    done
+  done
+done
+export MD_RUNNING_MARKS
 MD_CODE_ANCHOR="${MD_CODE_ANCHOR-│}"                              # ancla en el margen de cada línea de código; vacío o 0 = sin ancla. Con MD_CODE_COPY=1 es texto y lleva el ActualText de la línea (se copia); con MD_CODE_COPY=0 se dibuja como forma, no seleccionable
 MD_CODE_ANCHOR_COLOR="${MD_CODE_ANCHOR_COLOR:-0.6}"                # gris "g" o "r g b" (0-1) del ancla y de los números de línea
 MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"                    # 1 = números de línea: siempre se dibujan como forma, nunca se copian
@@ -298,6 +347,25 @@ SMART_HR_KEEP_LINES="${SMART_HR_KEEP_LINES:-10}"
 SMART_TABLE_KEEP_LINES="${SMART_TABLE_KEEP_LINES:-8}"
 SMART_TABLE_MAX_ATOMIC_ROWS="${SMART_TABLE_MAX_ATOMIC_ROWS:-5}"
 export SMART_TABLE_KEEP_LINES SMART_TABLE_MAX_ATOMIC_ROWS
+# Tablas editoriales: dimensiones en pt y colores PDF gris/RGB 0–1.
+MD_TABLE_EDITORIAL="${MD_TABLE_EDITORIAL:-1}"
+MD_TABLE_MIN_FRACTION="${MD_TABLE_MIN_FRACTION:-0.48}"
+MD_TABLE_MAX_FRACTION="${MD_TABLE_MAX_FRACTION:-0.94}"
+MD_TABLE_MIN_COLUMN="${MD_TABLE_MIN_COLUMN:-35pt}"
+MD_TABLE_PADDING_X="${MD_TABLE_PADDING_X:-8pt}"
+MD_TABLE_RADIUS="${MD_TABLE_RADIUS:-4pt}"
+MD_TABLE_BORDER_WIDTH="${MD_TABLE_BORDER_WIDTH:-0.45pt}"
+MD_TABLE_BORDER_COLOR="${MD_TABLE_BORDER_COLOR:-0.27}"
+MD_TABLE_RULE_WIDTH="${MD_TABLE_RULE_WIDTH:-0.35pt}"
+MD_TABLE_RULE_COLOR="${MD_TABLE_RULE_COLOR:-0.27}"
+MD_TABLE_HEADER_FILL="${MD_TABLE_HEADER_FILL:-none}"
+MD_TABLE_ODD_FILL="${MD_TABLE_ODD_FILL:-none}"
+MD_TABLE_EVEN_FILL="${MD_TABLE_EVEN_FILL:-0.965}"
+MD_TABLE_BODY_SIZE="${MD_TABLE_BODY_SIZE:-9.5pt}"
+MD_TABLE_HEADER_SIZE="${MD_TABLE_HEADER_SIZE:-10.5pt}"
+MD_TABLE_LINE_HEIGHT="${MD_TABLE_LINE_HEIGHT:-12.8pt}"
+MD_TABLE_ROW_STRETCH="${MD_TABLE_ROW_STRETCH:-1.35}"
+export MD_TABLE_EDITORIAL
 # Smart quotes: parrafo introductorio corto seguido de cita.
 SMART_HEADING_KEEP_LINES="${SMART_HEADING_KEEP_LINES:-4}"
 export SMART_HEADING_KEEP_LINES
@@ -464,6 +532,9 @@ INPUT="${1:-}"
 need_cmd perl
 need_cmd pandoc
 need_cmd lualatex
+if [[ "$MD_VERAPDF" == 1 && "$PDF_A_MODE" == 1 ]]; then
+  need_cmd "$VERAPDF"
+fi
 
 # Comprobación estricta de recursos: sin ficheros, no se genera nada.
 # MD_FONT_FILES=lenient permite el respaldo a fuentes del sistema (no determinista).
@@ -517,6 +588,7 @@ PREAMBLE="$TMPDIR/preamble-md2pdf.tex"
 HEADER="$TMPDIR/header-md2pdf.tex"
 TEX="$TMPDIR/${BASE}.tex"
 LUA_FILTER="$LUA_DIR/filter.lua"
+[[ -f "$LUA_DIR/tablefx.lua" ]] || fail "No encuentro tablefx.lua en $LUA_DIR"
 EMOJI_LIST="$TMPDIR/${BASE}.emoji-list"
   export MD_BULLET_TEX_FILE="$TMPDIR/md-list-bullets.tex"
 PDFA_XMPDATA="$TMPDIR/${BASE}.xmpdata"
@@ -661,6 +733,7 @@ generate_header() {
 \usepackage{needspace}
 $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\AtBeginDocument{\\embedfile[desc={Markdown original}]{$(basename "$MD")}}")
 \usepackage{booktabs} % Reglas para tabular y longtable
+\usepackage{longtable} % Las tablas editoriales se emiten como TeX nativo.
 \usepackage{array} % Columnas p{} con >{}: pandoc solo lo carga con longtable, no con tabular
 \usepackage{calc} % Expresiones de anchura de columnas generadas por Pandoc
 \usepackage{enumitem}
@@ -1092,11 +1165,75 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 \newcommand{\MDCodeLineHeight}{$MD_CODE_LINE_HEIGHT}
 % Con MD_CODE_COPY=1 el código no es texto: sus glifos se dibujan como contornos (fx "shape") y se copia por el ancla.
 \newcommand{\MDCodeShape}{\ifnum$MD_CODE_COPY=1 \directlua{fx.begin("shape")}\fi}
-% Pie de página: con MD_FOOTER_SHAPE=1 el número de página se dibuja como forma. \pagemark es el
-% comando de KOMA-Script que imprime el número; el grupo evita que el atributo se escape.
-\newcommand{\MDFooterShape}{\ifnum$MD_FOOTER_SHAPE=1 \directlua{fx.begin("shape")}\else\directlua{fx.reset()}\fi}
-\let\MDPageMarkOriginal\pagemark
-\renewcommand*{\pagemark}{{\MDFooterShape\MDPageMarkOriginal}}
+% MD-PAGE-MARGINS-BEGIN
+% Tres cajas de una línea, a izquierda, centro y derecha.
+% El centro es geométrico, incluso cuando las otras dos zonas están vacías.
+% Restablecer el estilo FX antes de componer: la salida puede ocurrir dentro
+% de un bloque de código, una cita o un enlace con un atributo activo.
+\definecolor{MDPageHeaderText}{RGB}{$MD_HEADER_COLOR}
+\definecolor{MDPageHeaderRule}{RGB}{$MD_HEADER_RULE_COLOR}
+\definecolor{MDPageFooterText}{RGB}{$MD_FOOTER_COLOR}
+\definecolor{MDPageFooterRule}{RGB}{$MD_FOOTER_RULE_COLOR}
+\newdimen\MDMarginRuleY
+% #1 = 0 (línea bajo la cabecera) o 1 (sobre el pie);
+% #2/#3 = colores de texto y regla; #4/#5 = grosor y separación;
+% #6/#7/#8 = contenido de las tres zonas.
+\newcommand{\MDMarginRow}[8]{%
+  \begingroup
+  \normalfont\sffamily\small\normalcolor
+  \color{#2}%
+  \def\leftmark{\LastMark{md-h1}}%
+  \def\rightmark{\LastMark{md-h2}}%
+  \tracinglostchars=3\relax
+  \directlua{fx.reset(); if $MD_HEADER_FOOTER_COPY == 0 then fx.begin("page-margin") end}%
+  \hbox to \textwidth{%
+    \ifdim#4>0pt\relax
+      \ifnum#1=0\relax
+        \MDMarginRuleY=\dimexpr-\dp\strutbox-#5-#4\relax
+      \else
+        \MDMarginRuleY=\dimexpr\ht\strutbox+#5\relax
+      \fi
+      % Regla vectorial, sin ancho/alto/profundidad en la composición.
+      \rlap{\raisebox{\MDMarginRuleY}[0pt][0pt]{\textcolor{#3}{\rule{\textwidth}{#4}}}}%
+    \fi
+    \hbox to \dimexpr\textwidth/3\relax{#6\hfil}%
+    \hbox to \dimexpr\textwidth/3\relax{\hfil#7\hfil}%
+    \hbox to \dimexpr\textwidth-2\dimexpr\textwidth/3\relax\relax{\hfil#8}}%
+  \endgroup
+}
+\newcommand{\MDHeaderRow}{\MDMarginRow{0}{MDPageHeaderText}{MDPageHeaderRule}{$MD_HEADER_RULE}{$MD_HEADER_RULE_GAP}}
+\newcommand{\MDFooterRow}{\MDMarginRow{1}{MDPageFooterText}{MDPageFooterRule}{$MD_FOOTER_RULE}{$MD_FOOTER_RULE_GAP}}
+% Marcas de texto simple procedentes de H1/H2, independientes de los FX,
+% enlaces, imágenes y ActualText del encabezado original del Markdown.
+\NewMarkClass{md-h1}
+\NewMarkClass{md-h2}
+\newcommand{\MDRunningHOne}[1]{\InsertMark{md-h1}{#1}\InsertMark{md-h2}{}}
+\newcommand{\MDRunningHTwo}[1]{\InsertMark{md-h2}{#1}}
+\makeatletter
+\newcommand*{\ps@mdpages}{%
+  \let\@mkboth\@gobbletwo
+  \let\sectionmark\@gobble
+  \let\subsectionmark\@gobble
+  \def\@oddhead{%
+    \ifodd\c@page
+      \MDHeaderRow{$MD_HEADER_ODD_INNER}{$MD_HEADER_ODD_CENTER}{$MD_HEADER_ODD_OUTER}%
+    \else
+      \MDHeaderRow{$MD_HEADER_EVEN_OUTER}{$MD_HEADER_EVEN_CENTER}{$MD_HEADER_EVEN_INNER}%
+    \fi}%
+  \let\@evenhead\@oddhead
+  \def\@oddfoot{%
+    \ifodd\c@page
+      \MDFooterRow{$MD_FOOTER_ODD_INNER}{$MD_FOOTER_ODD_CENTER}{$MD_FOOTER_ODD_OUTER}%
+    \else
+      \MDFooterRow{$MD_FOOTER_EVEN_OUTER}{$MD_FOOTER_EVEN_CENTER}{$MD_FOOTER_EVEN_INNER}%
+    \fi}%
+  \let\@evenfoot\@oddfoot
+}
+% También en páginas plain (título, etc.); empty sigue suprimiendo ambas.
+\let\ps@plain\ps@mdpages
+\AtBeginDocument{\pagestyle{mdpages}}
+\makeatother
+% MD-PAGE-MARGINS-END
 % Ancla de copia: en el margen de cada línea lógica un glifo discreto (y el número de línea, opcional) con el
 % texto de la línea como /ActualText. El código es forma; al copiar, el visor pone el texto en lugar del ancla.
 \newlength{\MDGutterW}\newlength{\MDCodeCell}\newlength{\MDNumW}\newlength{\MDNumSizeL}
@@ -1205,6 +1342,8 @@ $([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\A
 \newattribute\FxStyle
 \newattribute\FxRun
 \newattribute\FxSkip
+\newattribute\MDTableId
+\newattribute\MDTableRow
 \newbox\FxBox
 \newcount\FxBoxNum \FxBoxNum=\FxBox
 \DeclareRobustCommand{\MDLinkBegin}{\leavevmode\begingroup\directlua{fx.begin("link")}\relax}
@@ -1228,6 +1367,12 @@ fx = dofile("$LUA_DIR/fxlib.lua")
 codecopy = dofile("$LUA_DIR/codecopy.lua")
 gridwrap = dofile("$LUA_DIR/gridwrap.lua")
 linkcopy = dofile("$LUA_DIR/linkcopy.lua")
+tablefx = dofile("$LUA_DIR/tablefx.lua")
+tablefx.configure{
+  radius="$MD_TABLE_RADIUS",border_width="$MD_TABLE_BORDER_WIDTH",rule_width="$MD_TABLE_RULE_WIDTH",
+  border="$MD_TABLE_BORDER_COLOR",rule="$MD_TABLE_RULE_COLOR",
+  header="$MD_TABLE_HEADER_FILL",odd="$MD_TABLE_ODD_FILL",even="$MD_TABLE_EVEN_FILL"
+}
 codecopy.color("$MD_CODE_ANCHOR_COLOR")
 -- /CIDSet: ver MD_OMIT_CIDSET en la cabecera del script.
 if $MD_OMIT_CIDSET == 1 then pdf.setomitcidset(1) end
@@ -1247,6 +1392,7 @@ do
   })
   -- Contorno del codigo en linea: antes se contraia 1 pt por los lados y por arriba y 2 pt por abajo.
   fx.define("shape", { shape = true })
+  fx.define("page-margin", { shape = true, shape_required = true })
   fx.define("code", { box = {
     radius = pt("$MD_INLINE_CODE_RADIUS"), border_w = 0.4, border_color = "$MD_INLINE_CODE_BORDER_GRAY",
     pad_x = -1,
@@ -1318,6 +1464,41 @@ end
 \DeclareRobustCommand{\MDListAfter}{%
   \ifnum\MDVerticalMatrix=0\relax\par\addvspace{\dimexpr\parskip+$MD_LIST_SPACE_AFTER\relax}\fi%
 }
+% MD-TABLE-MACROS-BEGIN
+% El ancho se mide a partir de las celdas reales; no se reduce la fuente.
+% La medida descarta las anotaciones, los estilos FX y el ActualText.
+\newcount\MDTableCounter
+\newbox\MDTableMeasureBox
+\newcommand{\MDTableBodyFont}{\normalfont\rmfamily\fontsize{$MD_TABLE_BODY_SIZE}{$MD_TABLE_LINE_HEIGHT}\selectfont}
+\newcommand{\MDTableHeaderFont}{\normalfont\MDHOneFont\fontsize{$MD_TABLE_HEADER_SIZE}{$MD_TABLE_LINE_HEIGHT}\selectfont}
+\newcommand{\MDTableBegin}[1]{%
+  \par\begingroup
+  \global\advance\MDTableCounter by 1
+  \MDTableId=\MDTableCounter\relax
+  \MDTableBodyFont
+  \setlength{\tabcolsep}{$MD_TABLE_PADDING_X}%
+  \renewcommand{\arraystretch}{$MD_TABLE_ROW_STRETCH}%
+  \setlength{\extrarowheight}{1.5pt}%
+  \setlength{\LTleft}{0pt plus 1fill}%
+  \setlength{\LTright}{0pt plus 1fill}%
+  \setlength{\LTpre}{0pt}\setlength{\LTpost}{0pt}%
+  \directlua{tablefx.start(#1,tex.sp("\\the\\linewidth"),tex.sp("$MD_TABLE_PADDING_X"),$MD_TABLE_MIN_FRACTION,$MD_TABLE_MAX_FRACTION,tex.sp("$MD_TABLE_MIN_COLUMN"))}%
+}
+\newcommand{\MDTableMeasure}[3]{%
+  \begingroup
+  \let\MDLinkBegin\relax\let\MDLinkEnd\relax
+  \let\MDInlineBegin\relax\let\MDInlineEnd\relax
+  \def\MDLinkWordBegin##1##2##3{}\let\MDLinkWordEnd\relax
+  \def\MDAccBegin##1{}\let\MDAccEnd\relax
+  \def\href##1##2{##2}%
+  \setbox\MDTableMeasureBox=\hbox{\ifnum#2=1\relax\MDTableHeaderFont\else\MDTableBodyFont\fi#3}%
+  \directlua{tablefx.measure(#1,tex.box[\number\MDTableMeasureBox].width)}%
+  \endgroup
+}
+\newcommand{\MDTableWidths}{\directlua{tablefx.widths()}}
+\newcommand{\MDTableMark}[1]{{\MDTableRow=#1\relax\leavevmode\hbox{}}}
+\newcommand{\MDTableEnd}{\par\endgroup}
+% MD-TABLE-MACROS-END
 % Separacion exterior de tablas: no cambia la division interna de longtable.
 \DeclareRobustCommand{\MDTableBefore}{%
   \ifnum\MDVerticalMatrix=0\relax\par\addvspace{\dimexpr\parskip+$MD_TABLE_SPACE_BEFORE\relax}\fi%
@@ -1562,6 +1743,34 @@ embedded_font_diagnostics() {
   } >> "$LOG_FILE" 2>&1
 }
 
+validate_pdfa() {
+  if [[ "$MD_VERAPDF" == 0 || "$PDF_A_MODE" != 1 ]]; then
+    echo "Validación omitida (MD_VERAPDF=$MD_VERAPDF, PDF_A_MODE=$PDF_A_MODE)"
+    return 0
+  fi
+
+  # No autodetectar el perfil a partir de los metadatos: contrastar el
+  # PDF realmente publicado con el estándar solicitado por el usuario.
+  local report="$TMPDIR/verapdf.xml" rc=0
+  echo "Validando $OUT_PDF con el perfil $PDFA_LABEL"
+  "$VERAPDF" --format xml --flavour "${PDF_A_STANDARD#a-}" "$OUT_PDF" > "$report" || rc=$?
+  cat "$report"
+  echo "Informe XML: $report"
+  if [[ "$rc" == 1 ]]; then
+    echo "El PDF no cumple $PDFA_LABEL. Se conserva para diagnóstico: $OUT_PDF" >&2
+  elif (( rc != 0 )); then
+    echo "veraPDF no pudo completar la validación (código $rc). Se conserva: $OUT_PDF" >&2
+  # Defensa adicional para lanzadores externos que no propagan el código
+  # de salida: no declarar conformidad sin el resultado positivo en XML.
+  elif [[ ! -s "$report" ]] || ! perl -0777 -ne '
+    exit !(/<validationReport\b(?=[^>]*\bjobEndStatus="normal")(?=[^>]*\bisCompliant="true")[^>]*>/s)
+  ' "$report"; then
+    echo "veraPDF no confirmó la conformidad en su informe XML. Se conserva: $OUT_PDF" >&2
+    rc=1
+  fi
+  return "$rc"
+}
+
 # Main
 # -----------------------------------------------------------------------------
 STEP_TOTAL_SECONDS=0
@@ -1587,6 +1796,7 @@ run_step "Uniendo preambulo y TeX" inject_preamble_into_tex
 run_step "Compilando PDF con LuaLaTeX" compile_pdf
 run_step "Publicando PDF final" publish_pdf
 run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
+run_step "$VERAPDF_STEP" validate_pdfa
 
 #echo "⏱️ Tiempo acumulado de pasos: ${STEP_TOTAL_SECONDS}s"
 echo "🕑 Tiempo total de reloj: $((SECONDS - PIPELINE_START_SECONDS))s"

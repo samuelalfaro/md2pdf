@@ -1216,13 +1216,45 @@ local function transform_inlines_with_policy(inlines, context)
   return out
 end
 
+-- Tablas rectangulares de celdas de texto: las complejas se conservan
+-- en el escritor nativo de Pandoc, sin perder spans, pies ni bloques.
+local editorial_tables = os.getenv("MD_TABLE_EDITORIAL") == "1"
+local function editorial_table_ok(t)
+  if not editorial_tables or #t.colspecs == 0 then return false end
+  if t.caption and t.caption.long then
+    if #t.caption.long>1 then return false end
+    if #t.caption.long==1 and t.caption.long[1].t~="Plain" and t.caption.long[1].t~="Para" then return false end
+  end
+  if t.foot and #t.foot.rows>0 then return false end
+  local function rows_ok(rows)
+    for _,r in ipairs(rows or {}) do
+      if #r.cells ~= #t.colspecs then return false end
+      for _,c in ipairs(r.cells) do
+        if c.row_span~=1 or c.col_span~=1 or #c.contents>1 then return false end
+        if #c.contents==1 then
+          if c.contents[1].t~="Plain" and c.contents[1].t~="Para" then return false end
+          local unsafe=false
+          c.contents[1]:walk({LineBreak=function() unsafe=true end,Note=function() unsafe=true end,
+            Image=function() unsafe=true end})
+          if unsafe then return false end
+        end
+      end
+    end
+    return true
+  end
+  if t.head and not rows_ok(t.head.rows) then return false end
+  for _,b in ipairs(t.bodies) do
+    if #b.head>0 or b.row_head_columns>0 or not rows_ok(b.body) then return false end
+  end
+  return true
+end
 local function transform_blocks_with_policy(blocks, context)
   if fallback_policy == "off" then return blocks end
 
-  local function transform_table_rows(rows)
+  local function transform_table_rows(rows, role)
     for _, row in ipairs(rows or {}) do
       for _, cell in ipairs(row.cells or {}) do
-        cell.contents = transform_blocks_with_policy(cell.contents, "body")
+        cell.contents = transform_blocks_with_policy(cell.contents, role or "body")
       end
     end
   end
@@ -1245,7 +1277,7 @@ local function transform_blocks_with_policy(blocks, context)
 
     elseif block.t == "Table" then
       -- Cabecera, cuerpos (incluidas cabeceras intermedias) y pie.
-      if block.head then transform_table_rows(block.head.rows) end
+      if block.head then transform_table_rows(block.head.rows, editorial_table_ok(block) and "h1" or "body") end
       for _, body in ipairs(block.bodies or {}) do
         transform_table_rows(body.head)
         transform_table_rows(body.body)
@@ -1845,10 +1877,17 @@ function Header(el)
     return nil
   end
 
+  local running = ""
+  if os.getenv("MD_RUNNING_MARKS") == "1" and el.level <= 2 then
+    local text = latex_escape(plain_text(el.content):gsub("%s+", " "))
+    running = "\n\\MDRunningH" .. (el.level == 1 and "One" or "Two") .. "{" .. text .. "}"
+  end
+
   -- H1-H5 in off mode are best left to Pandoc's stock writer.
   -- H6 still needs the custom KOMA command introduced by the cleanroom script.
   if fallback_policy == "off" and el.level ~= 6 then
-    return nil
+    if running == "" then return nil end
+    return pandoc.RawBlock("latex", pandoc.write(pandoc.Pandoc({el}), "latex") .. running)
   end
 
   local bookmark_title = bookmark_text_from_inlines(el.content)
@@ -1876,7 +1915,8 @@ function Header(el)
     "}{" ..
     bookmark_title ..
     "}}" ..
-    label
+    label ..
+    running
   )
 end
 
@@ -1906,12 +1946,88 @@ local function smart_table_guards(blocks)
   end
   return out
 end
+-- Conservar TeX nativo y sus enlaces: medir y componer cada celda una
+-- vez, con longtable para la paginación y cabecera repetida.
+local function editorial_table(t, limit)
+  if not editorial_table_ok(t) then return nil end
+  local n=#t.colspecs
+  local headers,bodies={},{}
+  local function convert(rows,dest)
+    for _,row in ipairs(rows or {}) do
+      local cells={}
+      for i,c in ipairs(row.cells) do
+        local inlines=#c.contents>0 and c.contents[1].content or {}
+        cells[i]=md_latex_inlines(inlines)
+      end
+      dest[#dest+1]=cells
+    end
+  end
+  if t.head then convert(t.head.rows,headers) end
+  for _,b in ipairs(t.bodies) do convert(b.body,bodies) end
+  if #headers+#bodies==0 then return nil end
+  local out={"\\MDTableBegin{"..n.."}"}
+  local function measure(rows,role)
+    for _,row in ipairs(rows) do for i,cell in ipairs(row) do
+      out[#out+1]="\\MDTableMeasure{"..i.."}{"..role.."}{"..cell.."}"
+    end end
+  end
+  measure(headers,1); measure(bodies,0)
+  out[#out+1]="\\MDTableWidths"
+  local columns={}
+  for i,col in ipairs(t.colspecs) do
+    local align=col[1]=="AlignRight" and "\\raggedleft" or col[1]=="AlignCenter" and "\\centering" or "\\raggedright"
+    columns[i]=">{"..align.."\\arraybackslash}p{\\csname MDTableWidth"..i.."\\endcsname}"
+  end
+  local specs=table.concat(columns,"")
+  local caption=t.caption and t.caption.long and #t.caption.long==1 and md_latex_inlines(t.caption.long[1].content) or ""
+  local atomic=#bodies<=limit and caption==""
+  if atomic then out[#out+1]="\\noindent\\hbox to\\linewidth{\\hfil\\begin{tabular}{"..specs.."}"
+  else out[#out+1]="\\begin{longtable}[]{"..specs.."}" end
+  if caption~="" then
+    local short=t.caption.short and #t.caption.short>0 and "["..md_latex_inlines(t.caption.short).."]" or ""
+    local label=t.identifier and t.identifier~="" and "\\label{"..t.identifier.."}" or ""
+    out[#out+1]="\\caption"..short.."{"..caption.."}"..label.." \\\\"
+  elseif t.identifier and t.identifier~="" then
+    -- El identificador de tabla sin leyenda conserva un destino de enlace.
+    table.insert(out,2,"\\phantomsection\\label{"..t.identifier.."}")
+  end
+  local function emit(rows,is_header)
+    for i,row in ipairs(rows) do
+      local cells={}
+      for j,c in ipairs(row) do
+        local prefix=is_header and "\\MDTableHeaderFont " or ""
+        if j==1 then prefix=prefix.."\\MDTableMark{"..(is_header and 0 or i).."}" end
+        cells[j]=prefix..c
+      end
+      out[#out+1]=table.concat(cells," & ").." \\\\"
+    end
+  end
+  emit(headers,true)
+  if not atomic then
+    out[#out+1]="\\endfirsthead"
+    emit(headers,true)
+    out[#out+1]="\\endhead"
+    out[#out+1]="\\endfoot"
+    out[#out+1]="\\endlastfoot"
+  end
+  emit(bodies,false)
+  if atomic then out[#out+1]="\\end{tabular}\\hfil}\\par"
+  else out[#out+1]="\\end{longtable}" end
+  out[#out+1]="\\MDTableEnd"
+  return pandoc.RawBlock("latex",table.concat(out,"\n"))
+end
+
 -- Tablas sencillas de hasta cinco filas: una sola caja, sin salto de pagina.
 local function smart_atomic_tables(blocks)
   local limit = tonumber(os.getenv("SMART_TABLE_MAX_ATOMIC_ROWS") or "5") or 5
   limit = math.max(0, math.floor(limit))
   for i, block in ipairs(blocks) do
     if block.t == "Table" then
+      local styled=editorial_table(block,limit)
+      if styled then
+        blocks[i]=styled
+        goto next_table
+      end
       local count = 0
       for _, body in ipairs(block.bodies or {}) do
         count = count + #(body.head or {}) + #(body.body or {})
@@ -1943,6 +2059,7 @@ local function smart_atomic_tables(blocks)
         end
       end
     end
+    ::next_table::
   end
   return blocks
 end

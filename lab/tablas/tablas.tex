@@ -1,0 +1,33 @@
+% Ejecutar: MD_TABLE_FONT_DIR=/ruta/a/fonts luatex tablas.tex
+\pagewidth=210mm \pageheight=297mm
+\pdfvariable minorversion=7
+\pdfvariable horigin=25mm \pdfvariable vorigin=20mm
+\hoffset=0pt \voffset=0pt
+\hsize=160mm \vsize=257mm
+\parindent=0pt \parskip=0pt \offinterlineskip
+\output={\shipout\box255}
+\directlua{tablelab=dofile("tablas.lua")}
+\def\Label#1{\par\noindent\hbox{\directlua{tablelab.label(#1)}}\par}
+\def\Table#1{\par\noindent\hbox to\hsize{\hfil\directlua{tablelab.write(#1)}\hfil}\par}
+\Label{2}\vskip8pt
+\Label{1}\vskip21pt
+\Label{3}\vskip6pt
+\Label{4}\vskip12pt
+\Table{1}\vskip24pt
+\Label{5}\vskip6pt
+\Label{6}\vskip12pt
+\Table{2}
+\vfill\eject
+\Label{2}\vskip8pt
+\Label{7}\vskip8pt
+\Label{8}\vskip17pt
+\Label{9}\vskip9pt
+\Table{3}\vskip17pt
+\Label{10}\vskip9pt
+\Table{4}\vskip22pt
+\Label{11}\vskip6pt
+\Label{12}\vskip10pt
+\Table{5}\vskip10pt
+\Label{13}
+\vfill\eject
+\bye
