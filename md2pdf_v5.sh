@@ -10,7 +10,7 @@
 #   MD_TMP_ROOT=...            raíz de temporales; por defecto /c/TMP (Git Bash) o $TMPDIR|/tmp (Linux).
 #   MD_USER_FONTS_PATH=...     fuentes; por defecto ~/.local/share/md2pdf/fonts/ (Linux) o fuentes de usuario de Windows.
 #   OPENMOJI_IMG_DIR=...       PDFs OpenMoji; por defecto ~/.local/share/md2pdf/openmoji-pdf-rgb (Linux).
-#   MD_CODE_SMART_BREAKS=1     cortes de página en .grid por línea en blanco (0 = como v2).
+#   MD_CODE_SMART_BREAKS=1     cortes de página en bloques de código por línea en blanco.
 #   MD_BREAK_BASE=300          penalización entre filas de un mismo párrafo.
 #   MD_BREAK_BOX=5000          penalización entre filas con trazos de caja.
 #   PDF_A_MODE=1               genera PDF/A; por defecto 1.
@@ -40,12 +40,10 @@
 #   MD_CODE_ANCHOR=│           ancla del margen; vacío o 0 = sin ancla.
 #   MD_CODE_LINENUMBERS=0|1    números de línea (siempre forma, nunca se copian).
 #   MD_CODE_WRAP_INDENT=8      sangría de las filas de continuación; MD_CODE_WRAP_MARK=↳ marca en el margen.
-#
-# Bloques: todos los bloques de código van por la rejilla; las clases terminal, console, output, shell, session,
-#   grid, textgrid y screen se aceptan pero no cambian el resultado.
+#   MD_CODE_HIGHLIGHT=mono    resaltado; old-terminal usa únicamente colores.
 #
 # Nota: emoji color vectorial OpenMoji/PDF opcional con ActualText;
-# sólo promociona clusters seleccionados por emojifont y nunca code/grid.
+# sólo promociona clusters seleccionados por emojifont y nunca en bloques de código.
 
 set -euo pipefail
 export LANG="${LANG:-C.UTF-8}"
@@ -316,7 +314,7 @@ for md_gray_var in MD_H1_GRAY MD_H2_GRAY MD_H3_GRAY MD_H4_GRAY MD_H5_GRAY MD_H6_
 done
 export MD_GRID_TABSIZE
 
-# Cortes de página inteligentes en rejillas (.grid): 1 = penalizaciones por fila.
+# Cortes de página inteligentes en bloques de código: 1 = penalizaciones por fila.
 # El corte preferido es una línea en blanco (penalización 0).
 MD_CODE_SMART_BREAKS="${MD_CODE_SMART_BREAKS:-1}"
 MD_BREAK_BASE="${MD_BREAK_BASE:-300}"    # entre filas de un mismo párrafo
@@ -397,9 +395,8 @@ MD_H5_FONT_CHAIN="${MD_H5_FONT_CHAIN:-h5,main,emojifont,fallback}"
 MD_H6_FONT_CHAIN="${MD_H6_FONT_CHAIN:-h6,header,emojifont,fallback}"
 MD_BODY_FONT_CHAIN="${MD_BODY_FONT_CHAIN:-main,header,emojifont,fallback}"
 MD_CODE_FONT_CHAIN="${MD_CODE_FONT_CHAIN:-mono,emojifont,fallback}"
-MD_GRID_FONT_CHAIN="${MD_GRID_FONT_CHAIN:-mono,emojifont,fallback}"
 
-export MD_FONT_FALLBACK_POLICY MD_HEADER_FONT_CHAIN MD_H1_FONT_CHAIN MD_H2_FONT_CHAIN MD_H3_FONT_CHAIN MD_H4_FONT_CHAIN MD_H5_FONT_CHAIN MD_H6_FONT_CHAIN MD_BODY_FONT_CHAIN MD_CODE_FONT_CHAIN MD_GRID_FONT_CHAIN
+export MD_FONT_FALLBACK_POLICY MD_HEADER_FONT_CHAIN MD_H1_FONT_CHAIN MD_H2_FONT_CHAIN MD_H3_FONT_CHAIN MD_H4_FONT_CHAIN MD_H5_FONT_CHAIN MD_H6_FONT_CHAIN MD_BODY_FONT_CHAIN MD_CODE_FONT_CHAIN
 
 # Viñetas: códigos Unicode hexadecimales, sin U+ ni 0x.
 MD_BULLET_1="${MD_BULLET_1:-2022}" # • Bullet

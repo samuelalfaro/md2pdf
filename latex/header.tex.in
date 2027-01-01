@@ -308,6 +308,28 @@
   }%
 }
 
+% old-terminal: cara regular de UnifontEx, sin cascada ni variantes sintéticas.
+\IfFileExists{\MDUserFontsPath UnifontExMono.ttf}{%
+  \newfontfamily\MDOldTerminalFont[
+    Path={\MDUserFontsPath},
+    UprightFont={UnifontExMono.ttf},
+    BoldFont={UnifontExMono.ttf},
+    ItalicFont={UnifontExMono.ttf},
+    BoldItalicFont={UnifontExMono.ttf},
+    Renderer=HarfBuzz,
+    Scale=1
+  ]{UnifontExMono}%
+}{%
+  \newcommand{\MDOldTerminalFont}{\PackageError{md2pdf}{old-terminal necesita UnifontExMono.ttf}{Instala la fuente en MD_USER_FONTS_PATH.}}%
+}
+\newcommand{\MDOldTerminalChar}[1]{%
+  \iffontchar\font"#1\relax
+    \char"#1\relax
+  \else
+    \PackageError{md2pdf}{old-terminal: U+#1 no cubierto por UnifontExMono}{Usa un bloque normal si necesitas otra fuente.}%
+  \fi
+}
+
 \newcommand{\MDHeading}[2]{\fontsize{#1}{#2}\selectfont}
 % WordSpace no se declara en fontspec; se aplica con \spaceskip,
 % tal como validaron los catálogos de ajuste. Debe ejecutarse tras activar la fuente.
