@@ -16,6 +16,8 @@
 #   PDF_A_MODE=1               genera PDF/A; por defecto 1.
 #   PDF_A_STANDARD=a-2u        a-1b (PDF 1.4), a-2u, a-3u (PDF 1.7); por defecto a-2u.
 #   PDF_A_LANG=es-ES           idioma XMP; por defecto es-ES.
+#   MD_VERAPDF=0|1            valida al final con veraPDF (por defecto 0).
+#   VERAPDF=verapdf           ejecutable de veraPDF o ruta a su lanzador.
 #   PANDOC_GEOMETRY=margin=2.5cm
 #   PANDOC_PAPERSIZE=a4
 #   PANDOC_DOCUMENTCLASS=scrartcl
@@ -80,6 +82,13 @@ PDF_A_STANDARD="${PDF_A_STANDARD:-a-2u}"
 PDFA_LABEL="PDF/A-${PDF_A_STANDARD#a-}"                           # PDF/A-2u
 PDFA_VERSION=1.7; [[ "$PDF_A_STANDARD" == a-1* ]] && PDFA_VERSION=1.4
 PDF_A_LANG="${PDF_A_LANG:-es-ES}"
+MD_VERAPDF="${MD_VERAPDF:-0}"
+VERAPDF="${VERAPDF:-verapdf}"
+[[ "$MD_VERAPDF" =~ ^[01]$ ]] || { echo "MD_VERAPDF debe ser 0 o 1" >&2; exit 1; }
+VERAPDF_STEP="Validando $PDFA_LABEL (veraPDF)"
+if [[ "$MD_VERAPDF" == 0 || "$PDF_A_MODE" != 1 ]]; then
+  VERAPDF_STEP="Validación veraPDF (desactivada)"
+fi
 
 PANDOC_GEOMETRY="${PANDOC_GEOMETRY:-margin=2.5cm}"
 PANDOC_PAPERSIZE="${PANDOC_PAPERSIZE:-a4}"
@@ -504,6 +513,9 @@ INPUT="${1:-}"
 need_cmd perl
 need_cmd pandoc
 need_cmd lualatex
+if [[ "$MD_VERAPDF" == 1 && "$PDF_A_MODE" == 1 ]]; then
+  need_cmd "$VERAPDF"
+fi
 
 # Comprobación estricta de recursos: sin ficheros, no se genera nada.
 # MD_FONT_FILES=lenient permite el respaldo a fuentes del sistema (no determinista).
@@ -1667,6 +1679,34 @@ embedded_font_diagnostics() {
   } >> "$LOG_FILE" 2>&1
 }
 
+validate_pdfa() {
+  if [[ "$MD_VERAPDF" == 0 || "$PDF_A_MODE" != 1 ]]; then
+    echo "Validación omitida (MD_VERAPDF=$MD_VERAPDF, PDF_A_MODE=$PDF_A_MODE)"
+    return 0
+  fi
+
+  # No autodetectar el perfil a partir de los metadatos: contrastar el
+  # PDF realmente publicado con el estándar solicitado por el usuario.
+  local report="$TMPDIR/verapdf.xml" rc=0
+  echo "Validando $OUT_PDF con el perfil $PDFA_LABEL"
+  "$VERAPDF" --format xml --flavour "${PDF_A_STANDARD#a-}" "$OUT_PDF" > "$report" || rc=$?
+  cat "$report"
+  echo "Informe XML: $report"
+  if [[ "$rc" == 1 ]]; then
+    echo "El PDF no cumple $PDFA_LABEL. Se conserva para diagnóstico: $OUT_PDF" >&2
+  elif (( rc != 0 )); then
+    echo "veraPDF no pudo completar la validación (código $rc). Se conserva: $OUT_PDF" >&2
+  # Defensa adicional para lanzadores externos que no propagan el código
+  # de salida: no declarar conformidad sin el resultado positivo en XML.
+  elif [[ ! -s "$report" ]] || ! perl -0777 -ne '
+    exit !(/<validationReport\b(?=[^>]*\bjobEndStatus="normal")(?=[^>]*\bisCompliant="true")[^>]*>/s)
+  ' "$report"; then
+    echo "veraPDF no confirmó la conformidad en su informe XML. Se conserva: $OUT_PDF" >&2
+    rc=1
+  fi
+  return "$rc"
+}
+
 # Main
 # -----------------------------------------------------------------------------
 STEP_TOTAL_SECONDS=0
@@ -1692,6 +1732,7 @@ run_step "Uniendo preambulo y TeX" inject_preamble_into_tex
 run_step "Compilando PDF con LuaLaTeX" compile_pdf
 run_step "Publicando PDF final" publish_pdf
 run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
+run_step "$VERAPDF_STEP" validate_pdfa
 
 #echo "⏱️ Tiempo acumulado de pasos: ${STEP_TOTAL_SECONDS}s"
 echo "🕑 Tiempo total de reloj: $((SECONDS - PIPELINE_START_SECONDS))s"

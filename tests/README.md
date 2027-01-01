@@ -26,4 +26,8 @@ veraPDF 1.30.4: `UTF-8-demo` (normal y con código como formas) pasa PDF/A-2u y 
 `enlaces_stress` pasa PDF/A-1b. Los demás documentos no se han validado todavía.
 La copia de código se ha probado a mano en varios visores (ver el README de la raíz).
 
-`bash tests/page-margins.sh` verifica la composición de las doce zonas con LuaLaTeX, Poppler y Python 3; permite indicar una TTF mediante `MD_TEST_TTF`.
+
+`VERAPDF=/ruta/a/verapdf bash tests/verapdf.sh` verifica el último paso de v5
+con veraPDF real y los PDF de referencia, aislando la compilación (Pandoc y
+LuaLaTeX se sustituyen solo en la prueba). Comprueba perfiles 2u y 1b,
+no conformidad, opciones desactivadas, falta del ejecutable e informes fallidos.

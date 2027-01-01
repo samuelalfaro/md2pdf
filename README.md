@@ -90,6 +90,33 @@ enlace. Los visores que ignoran `/ActualText` (Firefox, Ghostscript) pegan solo 
 Validados con veraPDF 1.30.4 (perfiles 1b y 2u): sin fallos en `tests/UTF-8-demo.md` (con y sin código como formas)
 y en `tests/enlaces_stress.md` (1b).
 
+**Validación final opcional.** Si ya tienes el ejecutable de veraPDF (CLI)
+instalado, puedes incorporarlo al último paso de v5:
+
+```bash
+MD_VERAPDF=1 ./md2pdf_v5.sh tests/Herramientas.md
+MD_VERAPDF=1 PDF_A_STANDARD=a-1b ./md2pdf_v5.sh fichero.md
+MD_VERAPDF=1 VERAPDF=/ruta/a/verapdf ./md2pdf_v5.sh fichero.md
+```
+
+Se valida el PDF publicado, después de inspeccionar las fuentes incrustadas,
+con el perfil explícito derivado de `PDF_A_STANDARD` (nunca autodetectado).
+El informe XML completo se incorpora a `pipeline.log` y a `verapdf.xml`
+en el directorio temporal; `DEBUG=1` (por defecto) los conserva.
+Si el PDF no es conforme, el paso falla y el script devuelve el código
+de veraPDF, pero conserva el PDF para diagnóstico. Los errores de ejecución
+del validador también se propagan. Con `MD_VERAPDF=0` o `PDF_A_MODE=0`
+no se ejecuta veraPDF. No se instala Java ni se cambia Docker en esta fase.
+Si ya se dispone de la imagen local `verapdf/cli:latest`, en Linux puede
+probarse sin instalar la CLI nativa usando el lanzador de prueba:
+
+```bash
+MD_VERAPDF=1 VERAPDF="$PWD/test_tools/verapdf-docker.sh" ./md2pdf_v5.sh fichero.md
+```
+
+El lanzador no descarga imágenes, no usa red y monta solo el PDF en modo
+lectura. Referencia: [CLI de veraPDF](https://docs.verapdf.org/cli/validation/).
+
 **Emoji en color y PDF/A-1.** Los PDF de OpenMoji traen un grupo de transparencia en la página, y PDF/A-1 lo
 prohíbe. Con `a-1*`, el script lo neutraliza al copiar cada asset, lo que exige `qpdf`. Es un parche (deuda
 técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
@@ -118,6 +145,8 @@ técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 | `PDF_A_MODE` | `1` | genera PDF/A |
 | `PDF_A_STANDARD` | `a-2u` | `a-1b`, `a-2u` o `a-3u` |
 | `PDF_A_LANG` | `es-ES` | idioma de los metadatos XMP |
+| `MD_VERAPDF` | `0` | 1 valida el PDF/A final con veraPDF |
+| `VERAPDF` | `verapdf` | ejecutable o ruta al lanzador de veraPDF |
 | `MD_CODE_COPY` | `0` | `1` = código como formas, copia por el ancla con `ActualText` |
 | `MD_CODE_ANCHOR` | `│` | glifo del ancla en el margen; vacío o `0` = sin ancla |
 | `MD_CODE_ANCHOR_COLOR` | `0.6` | gris (`g`) o color (`r g b`, 0–1) del ancla, los números y la marca |
