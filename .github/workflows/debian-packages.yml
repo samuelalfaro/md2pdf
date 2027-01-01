@@ -1,0 +1,52 @@
+name: Debian Trixie packages prototype
+on:
+  push:
+    branches: [gepeto/debian-trixie]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    container: debian:trixie-slim
+    timeout-minutes: 18
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Checkout prerequisites
+        shell: bash
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and verify Debian packages
+        shell: bash
+        run: |
+          ./packaging/debian/tests/packages.sh
+          ./packaging/debian/build.sh
+      - name: Resolve dependencies separately with APT
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd packaging/debian/out
+          apt-get -s --no-install-recommends install ./md2pdf-common_*.deb ./md2pdf-v3_*.deb > /tmp/apt-v3.log
+          apt-get -s --no-install-recommends install ./md2pdf-common_*.deb ./md2pdf-v5_*.deb > /tmp/apt-v5.log
+          if grep -q '^Inst texlive-' /tmp/apt-v3.log; then exit 1; fi
+          if grep -q '^Inst chromium ' /tmp/apt-v5.log; then exit 1; fi
+          grep -E '^Inst (md2pdf|pandoc |chromium |texlive-luatex )' /tmp/apt-{v3,v5}.log
+      - name: Install with APT on clean Trixie
+        shell: bash
+        run: |
+          apt-get install -y --no-install-recommends ./packaging/debian/out/*.deb
+          apt-get install -y --no-install-recommends fonts-dejavu-core fonts-dejavu-mono
+          ./docker/check-tex.sh
+      - name: Generate PDFs with installed engines
+        shell: bash
+        run: ./packaging/debian/tests/trixie-smoke.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: md2pdf-debian-trixie
+          path: packaging/debian/out/*.deb
+          if-no-files-found: error

@@ -1443,6 +1443,13 @@ run_pandoc() {
   if [ -z "$(yaml_scalar title)" ]; then
     title_args=(-M "title-meta=$(derive_title_meta)")
   fi
+  # Trixie trae Pandoc 3.1.11.1; la opción nueva llegó después.
+  # El filtro Lua genera el código, por lo que ambos escritores deben
+  # desactivar el lexer nativo de LaTeX.
+  local pandoc_help highlight_args
+  pandoc_help="$(pandoc --help)" || return
+  highlight_args=(--no-highlight)
+  [[ "$pandoc_help" != *"--syntax-highlighting"* ]] || highlight_args=(--syntax-highlighting=none)
   local source_env=()
   [ "$MD_CODE_COPY" = 1 ] && source_env=(MD_SOURCE_MD="$MD")
   env "${source_env[@]}" pandoc -s "$MD" \
@@ -1452,7 +1459,7 @@ run_pandoc() {
     --pdf-engine=lualatex \
     --lua-filter="$LUA_FILTER" \
     -H "$HEADER" \
-    --syntax-highlighting=none \
+    "${highlight_args[@]}" \
     -V geometry:"$PANDOC_GEOMETRY" \
     -V papersize:"$PANDOC_PAPERSIZE" \
     -V documentclass:"$PANDOC_DOCUMENTCLASS" \
