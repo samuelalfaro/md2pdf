@@ -57,8 +57,8 @@ printf 'OK: HTML y TeX, espacios de fondo, ActualText visible, modo optativo\n'
 \newcommand{\MDGutterBox}[2]{\rule{3pt}{20pt}}
 \newcommand{\MDWrapGutter}{\rule{3pt}{20pt}}
 TEX
-  sed -n '/^\\newcommand{\\MDGridCell}\[2\]/,/^% Fila de código:/p' md2pdf_v5.sh | sed '$d'
-  sed -n '/^\\newcommand{\\MDAnsiGridSetup}/,/^\\def\\MDGridRowRest/p' md2pdf_v5.sh | sed '$d'
+  sed -n '/^\\newcommand{\\MDGridCell}\[2\]/,/^% Fila de código:/p' latex/header.tex.in | sed '$d'
+  sed -n '/^\\newcommand{\\MDAnsiGridSetup}/,/^\\def\\MDGridRowRest/p' latex/header.tex.in | sed '$d'
   cat <<'TEX'
 \begin{document}
 \setbox0=\hbox{\MDAnsiGridCell[2]{FFFFFF}{0000AA}{X}}
