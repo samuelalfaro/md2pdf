@@ -7,6 +7,8 @@ export LANG="${LANG:-C.UTF-8}" LC_ALL="${LC_ALL:-C.UTF-8}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PANDOC="${PANDOC:-pandoc}"
 DEBUG="${DEBUG:-1}"
+VERBOSE="${VERBOSE:-0}"
+SPINNER="${SPINNER:-1}"
 MD_COLOR_EMOJI="${MD_COLOR_EMOJI:-0}"  # Black por compatibilidad con los lectores EPUB.
 MD_EPUB_LANG="${MD_EPUB_LANG:-es-ES}"
 MD_EPUB_SPLIT_LEVEL="${MD_EPUB_SPLIT_LEVEL:-1}"
@@ -35,13 +37,14 @@ need_cmd() { command -v "$1" >/dev/null 2>&1 || fail "No encuentro el comando: $
 [[ $# -ge 1 && $# -le 2 ]] || fail "Uso: $0 fichero.md [salida.epub]"
 [[ -f "$1" ]] || fail "No existe el fichero: $1"
 for cmd in "$PANDOC" perl unzip; do need_cmd "$cmd"; done
-for var in DEBUG MD_COLOR_EMOJI MD_EPUB_TITLE_PAGE MD_EPUBCHECK MD_EPUB_SUBSET; do
+for var in DEBUG VERBOSE SPINNER MD_COLOR_EMOJI MD_EPUB_TITLE_PAGE MD_EPUBCHECK MD_EPUB_SUBSET; do
   [[ "${!var}" =~ ^[01]$ ]] || fail "$var debe ser 0 o 1"
 done
 for var in MD_EPUB_SPLIT_LEVEL MD_EPUB_TOC_DEPTH; do
   [[ "${!var}" =~ ^[1-6]$ ]] || fail "$var debe estar entre 1 y 6"
 done
 [[ "$MD_EPUBCHECK" == 0 ]] || need_cmd "$EPUBCHECK"
+SUBSET_ENABLED=0
 SUBSET_SKIP_REASON=""
 if [[ "$MD_EPUB_SUBSET" == 1 ]]; then
   if ! command -v "$PYTHON" >/dev/null 2>&1; then
@@ -50,6 +53,7 @@ if [[ "$MD_EPUB_SUBSET" == 1 ]]; then
     SUBSET_SKIP_REASON="No está disponible fontTools (python3-fonttools)"
   else
     [[ -f "$SCRIPT_DIR/md2epub-subset.py" ]] || fail "No encuentro md2epub-subset.py"
+    SUBSET_ENABLED=1
   fi
   if [[ -n "$SUBSET_SKIP_REASON" ]]; then
     printf '⚠️ Subconjuntado omitido: %s. Se conservan las fuentes completas.\n' "$SUBSET_SKIP_REASON" >&2
@@ -75,17 +79,60 @@ CSS="$WORK/md2pdf-chromium.css"
 READ_CSS="$WORK/md2epub.css"
 RESULT="$WORK/output.epub"
 : > "$LOG"
+if [[ -n "$SUBSET_SKIP_REASON" ]]; then
+  printf 'Subconjuntado omitido: %s. Se conservan las fuentes completas.\n' "$SUBSET_SKIP_REASON" >> "$LOG"
+fi
 cleanup() {
   local rc=$?
   if [[ "$DEBUG" == 0 && "$rc" == 0 ]]; then rm -rf -- "$WORK"
-  else printf '\nTemporales conservados en: %s\nLog completo: %s\n' "$WORK" "$LOG"; fi
+  else printf '\n⚪ DEBUG=%s\nTemporales conservados en: %s\nLog completo: %s\n' "$DEBUG" "$WORK" "$LOG"; fi
 }
 trap cleanup EXIT
+# El mismo patrón de progreso de los motores PDF. Las funciones deben
+# comunicarse a través de los temporales: se ejecutan en un subproceso.
 run_step() {
-  local label="$1"; shift; local start=$SECONDS rc
-  printf '\n===== %s =====\n' "$label" >> "$LOG"
-  if "$@" >> "$LOG" 2>&1; then printf '✅ %s en %ss\n' "$label" "$((SECONDS-start))"
-  else rc=$?; echo "❌ $label (código $rc)" >&2; tail -50 "$LOG" >&2; return "$rc"; fi
+  if [[ "$1" == --if ]]; then
+    [[ "$2" == 1 ]] || return 0
+    shift 2
+  fi
+  local label="$1"; shift
+  local start=$SECONDS elapsed status pid i spinner_char
+  local spinner='◐◒◑◓' spinner_len=4
+  {
+    echo
+    echo "===== $label ====="
+    date '+Inicio: %Y-%m-%d %H:%M:%S'
+  } >> "$LOG"
+  start=$SECONDS
+  if [[ "$VERBOSE" -eq 1 ]]; then
+    echo "▷ $label"
+    set +e
+    "$@" 2>&1 | tee -a "$LOG"
+    status=${PIPESTATUS[0]}
+    set -e
+  else
+    "$@" >> "$LOG" 2>&1 &
+    pid=$!; i=0
+    if [[ "$SPINNER" -eq 1 && -t 1 ]]; then
+      while kill -0 "$pid" 2>/dev/null; do
+        spinner_char="${spinner:$((i % spinner_len)):1}"
+        printf '\r %s %s... %ss' "$spinner_char" "$label" "$((SECONDS-start))"
+        ((i+=1)); sleep 0.2
+      done
+    else
+      printf '… %s...\n' "$label"
+    fi
+    if wait "$pid"; then status=0; else status=$?; fi
+    [[ "$SPINNER" -ne 1 || ! -t 1 ]] || printf '\r'
+  fi
+  elapsed=$((SECONDS-start))
+  if [[ "$status" -ne 0 ]]; then
+    echo "❌ $label falló en ${elapsed}s. Código: $status" >&2
+    echo "Log: $LOG" >&2
+    tail -n 100 "$LOG" >&2 || true
+    return "$status"
+  fi
+  echo "✅ $label en ${elapsed}s"
 }
 
 DEFAULT_HIGHLIGHT=monochrome
@@ -96,7 +143,6 @@ MD_CHROMIUM_HIGHLIGHT="${MD_CHROMIUM_HIGHLIGHT:-$DEFAULT_HIGHLIGHT}"
 export MD_CHROMIUM_HIGHLIGHT MD_COLOR_EMOJI MD_EPUB_LANG
 export MD_EPUB_SOURCE_MD="$INPUT_ABS" MD_EPUB_FALLBACK_TITLE="$BASE"
 FORMAT='markdown+definition_lists+fenced_code_blocks+backtick_code_blocks+smart'
-FONT_ARGS=()
 prepare_fonts_css() {
   # El CSS fuente no cambia: solo se sustituye la cara emoji si se desea,
   # y se reescriben las rutas relativas para el directorio styles del EPUB.
@@ -112,7 +158,6 @@ prepare_fonts_css() {
     [[ "$font" != */* && "$font" != *\\* && "$font" != . && "$font" != .. ]] || { echo "Nombre de fuente no válido: $font"; return 1; }
     [[ -f "${MD_USER_FONTS_PATH%/}/$font" ]] || { echo "Falta la fuente $font en $MD_USER_FONTS_PATH"; return 1; }
     cp "${MD_USER_FONTS_PATH%/}/$font" "$WORK/fonts/$font" || return
-    FONT_ARGS+=(--epub-embed-font="$WORK/fonts/$font")
     printf 'Fuente completa: %s\n' "$font"
   done
   # HTML5 usa fonts/ como Chromium; EPUB almacena CSS en styles/ y fuentes
@@ -136,7 +181,12 @@ make_html() {
     "${highlight[@]}" "${filters[@]}" --output="$HTML" "$INPUT_ABS"
 }
 make_epub() {
-  local -a highlight=(--highlight-style="$MD_CHROMIUM_HIGHLIGHT")
+  local -a highlight=(--highlight-style="$MD_CHROMIUM_HIGHLIGHT") font_args=()
+  local font
+  for font in "$WORK"/fonts/*; do
+    [[ -f "$font" ]] || { echo "No hay fuentes preparadas"; return 1; }
+    font_args+=(--epub-embed-font="$font")
+  done
   if [[ "$MD_CHROMIUM_HIGHLIGHT" == none ]]; then highlight=(--no-highlight); fi
   local title_page=false
   [[ "$MD_EPUB_TITLE_PAGE" == 0 ]] || title_page=true
@@ -147,17 +197,9 @@ make_epub() {
   "$PANDOC" --from=html --to=epub3 --standalone --toc --toc-depth="$MD_EPUB_TOC_DEPTH" \
     --split-level="$MD_EPUB_SPLIT_LEVEL" --epub-title-page="$title_page" \
     --lua-filter="$LUA_DIR/epub.lua" --css="$READ_CSS" "${highlight[@]}" \
-    "${FONT_ARGS[@]}" --resource-path="$resource_path" --output="$RESULT" "$HTML"
+    "${font_args[@]}" --resource-path="$resource_path" --output="$RESULT" "$HTML"
 }
 subset_fonts() {
-  if [[ "$MD_EPUB_SUBSET" == 0 ]]; then
-    echo "Subconjuntado desactivado; se conservan las fuentes originales"
-    return 0
-  fi
-  if [[ -n "$SUBSET_SKIP_REASON" ]]; then
-    printf 'Subconjuntado omitido: %s. Se conservan las fuentes completas.\n' "$SUBSET_SKIP_REASON"
-    return 0
-  fi
   "$PYTHON" "$SCRIPT_DIR/md2epub-subset.py" "$RESULT"
 }
 inspect_epub() {
@@ -166,19 +208,13 @@ inspect_epub() {
   if [[ "$MD_EPUBCHECK" == 1 ]]; then "$EPUBCHECK" "$RESULT" || return; fi
 }
 publish() { [[ -s "$RESULT" ]] && mv -f -- "$RESULT" "$OUT"; }
-SUBSET_STEP="Subconjuntando fuentes"
-if [[ "$MD_EPUB_SUBSET" == 0 ]]; then
-  SUBSET_STEP="Subconjuntado de fuentes (desactivado)"
-elif [[ -n "$SUBSET_SKIP_REASON" ]]; then
-  SUBSET_STEP="Subconjuntado de fuentes (omitido)"
-fi
 START=$SECONDS
 echo "Generando EPUB: $OUT"
 run_step "Preparando CSS y fuentes" prepare_fonts_css
 run_step "Markdown → HTML5" make_html
 run_step "HTML5 → EPUB 3" make_epub
-run_step "$SUBSET_STEP" subset_fonts
+run_step --if "$SUBSET_ENABLED" "Subconjuntando fuentes" subset_fonts
 run_step "Inspeccionando EPUB" inspect_epub
 run_step "Publicando EPUB final" publish
-echo "🕑 Tiempo total: $((SECONDS-START))s"
+echo "🕑 Tiempo total de reloj: $((SECONDS-START))s"
 echo "🆗 EPUB generado: $OUT"

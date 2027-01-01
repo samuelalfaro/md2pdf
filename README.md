@@ -156,8 +156,8 @@ se elimina la regla de página A4 de la copia temporal del CSS.
 ./md2epub.sh documento.md libro.epub
 MD_EPUBCHECK=1 ./md2epub.sh tests/EPUB.md
 MD_EPUB_SUBSET=1 ./md2epub.sh documento.md libro-ligero.epub
-bash tests/epub.sh
-bash tests/epub-optional.sh
+bash test_tools/epub.sh
+bash test_tools/epub-optional.sh
 ```
 
 Utiliza `pandoc`, Bash, Perl y `unzip`; `epubcheck` es opcional.
@@ -180,6 +180,7 @@ situado junto al script (si existe), o la copia instalada.
 | `MD_EPUBCHECK` | `0` | 1 comprueba el EPUB antes de publicarlo |
 | `MD_EPUB_SUBSET` | `0` | 1 reduce las fuentes si Python y fontTools están disponibles |
 | `PYTHON` | `python3` | Intérprete para el subconjuntado |
+| `SPINNER` / `VERBOSE` | `1` / `0` | Progreso animado en terminal o log en vivo, como los motores PDF |
 
 Por defecto el EPUB incluye **los ficheros TTF completos** declarados en el CSS.
 Con `MD_EPUB_SUBSET=1` y las dependencias opcionales presentes, un paso posterior de fontTools trabaja sobre el EPUB ya

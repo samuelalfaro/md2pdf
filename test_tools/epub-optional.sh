@@ -3,7 +3,7 @@
 set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export DEBUG=0 MD_TMP_ROOT="$tmp" MD_COLOR_EMOJI=0
+export DEBUG=0 MD_TMP_ROOT="$tmp" MD_COLOR_EMOJI=0 SPINNER=0 VERBOSE=0
 export MD_EPUBCHECK=0
 export MD_CHROMIUM_CSS_SOURCE="$PWD/md2pdf-chromium.css"
 export PYTHON_CALLED="$tmp/python-called"
@@ -30,14 +30,18 @@ check_full() {
 
 MD_EPUB_SUBSET=0 PYTHON="$tmp/no-fonttools" ./md2epub.sh "$tmp/prueba.md" "$tmp/off.epub" > "$tmp/off.log" 2>&1
 [[ ! -e "$PYTHON_CALLED" ]]
-grep -q 'desactivado' "$tmp/off.log"
+if grep -qi 'subconjunt' "$tmp/off.log"; then echo 'Se muestra un paso desactivado'; exit 1; fi
+grep -q '^… HTML5 → EPUB 3' "$tmp/off.log"
+grep -q '^✅ HTML5 → EPUB 3 en ' "$tmp/off.log"
 check_full "$tmp/off.epub"
 
 MD_EPUB_SUBSET=1 PYTHON="$tmp/python-inexistente" ./md2epub.sh "$tmp/prueba.md" "$tmp/no-python.epub" > "$tmp/no-python.log" 2>&1
 grep -q 'Subconjuntado omitido: No encuentro' "$tmp/no-python.log"
+if grep -q 'Subconjuntando fuentes' "$tmp/no-python.log"; then exit 1; fi
 check_full "$tmp/no-python.epub"
 
 MD_EPUB_SUBSET=1 PYTHON="$tmp/no-fonttools" ./md2epub.sh "$tmp/prueba.md" "$tmp/no-fonttools.epub" > "$tmp/no-fonttools.log" 2>&1
 [[ -e "$PYTHON_CALLED" ]]
 grep -q 'Subconjuntado omitido: No está disponible fontTools' "$tmp/no-fonttools.log"
+if grep -q 'Subconjuntando fuentes' "$tmp/no-fonttools.log"; then exit 1; fi
 check_full "$tmp/no-fonttools.epub"
