@@ -7,6 +7,16 @@ Gracias a todas las personas y equipos que los hacen posibles.
 Los PDF generados incrustan subconjuntos de estas fuentes y, en v5, dibujos de OpenMoji.
 Quien publique esos PDF debe conservar la atribución que se indica abajo.
 
+Los EPUB de `md2epub.sh` empaquetan las fuentes locales completas o, con
+`MD_EPUB_SUBSET=1`, subconjuntos específicos del libro generados con fontTools.
+El subconjuntado conserva los avisos de copyright y licencia de las fuentes y
+distingue sus nombres internos; no cambia las fuentes instaladas. Al
+redistribuir un EPUB, conserva la página de créditos, los textos de licencia
+y el registro por fuente incorporados en `EPUB/licenses/`, que identifica los ficheros subconjuntados
+(incluido OpenMoji, CC BY-SA 4.0).
+No se les aplica la WTFPL.
+
+
 ## Fuentes y emojis
 
 | Recurso | Autoría | Licencia |
@@ -29,9 +39,9 @@ con emojis de OpenMoji.
 
 - **OpenMoji** y **UnifontEx**: licencias y autoría comprobadas en el README del repositorio
   de OpenMoji y en las páginas del proyecto UnifontEx.
-- **Fira Sans, Abyssinica SIL y Ubuntu Mono**: datos de autoría y licencia tomados de
-  conocimiento general, **pendientes de contrastar** con los ficheros `OFL.txt` / `LICENCE.txt`
-  que acompañan a cada descarga. Esos ficheros son el texto vinculante.
+- **Fira Sans, Abyssinica SIL y Ubuntu Mono**: textos originales de los proyectos
+  o paquetes de distribución, documentados en [fonts/licenses](fonts/licenses/README.md).
+  Deben corresponder a las versiones tipográficas utilizadas.
 - Esto es información, no asesoramiento legal. La condición *ShareAlike* de CC BY-SA sobre los
   PDF que incrustan dibujos de OpenMoji conviene revisarla antes de publicar a gran escala.
 

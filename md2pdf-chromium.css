@@ -215,6 +215,23 @@
      Fontspec aplica MatchLowercase; 11pt en LaTeX no equivale a 11pt CSS. */
   --body-size: 9pt;
   --body-leading: 11.5pt;
+  /* Tablas de ancho natural; Chromium decide el ajuste y la fragmentación. */
+  --table-min-width: 48%;
+  --table-max-width: 94%;
+  --table-body-size: 9.5pt;
+  --table-header-size: 10.5pt;
+  --table-leading: 12.8pt;
+  --table-pad-x: 8pt;
+  --table-pad-y: 4.5pt;
+  --table-radius: 4pt;
+  --table-border-width: 0.45pt;
+  --table-border-color: #454545;
+  --table-rule-width: 0.35pt;
+  --table-rule-color: #454545;
+  --table-header-fill: transparent;
+  --table-odd-fill: transparent;
+  --table-even-fill: #f6f6f6;
+
   --h1-size: 20pt;
   --h1-leading: 23pt;
   --code-size: 10pt;
@@ -391,11 +408,58 @@ pre.numberSource code.sourceCode > span > a:first-child::before { content: none;
 /* Código en línea: contorno redondeado, sin fondo (v5: 0.4pt gris 0.72, radio 2pt, 2pt de holgura). */
 code { padding: 0 2pt; border: 0.4pt solid var(--rule); border-radius: 2pt; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
-table { border-collapse: collapse; width: 100%; font-size: 9.5pt; break-inside: auto; }
+/* Libro de cuentas: ancho natural dentro de un intervalo, celdas nativas.
+   No usar overflow:hidden en la tabla: dejar que Chromium la fragmente. */
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  box-sizing: border-box;
+  width: auto;
+  min-width: var(--table-min-width);
+  max-width: var(--table-max-width);
+  margin-inline: auto;
+  font-family: var(--body-font);
+  font-size: var(--table-body-size);
+  line-height: var(--table-leading);
+  border: var(--table-border-width) solid var(--table-border-color);
+  border-radius: var(--table-radius);
+  break-inside: auto;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+/* Las proporciones automáticas iguales de Pandoc para tablas largas no
+   reflejan su contenido. Dejar que el navegador mida cada columna. */
+table col { width: auto !important; }
 thead { display: table-header-group; }
+tfoot { display: table-footer-group; }
 tr { break-inside: avoid; }
-th, td { border-bottom: 0.5pt solid #ccc; padding: 0.35em 0.5em; text-align: left; vertical-align: top; }
-th { font-weight: 500; background: #f4f4f4; }
+th, td {
+  border: 0;
+  padding: var(--table-pad-y) var(--table-pad-x);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+th :is(a, code), td :is(a, code) { overflow-wrap: anywhere; }
+thead th {
+  font-family: var(--heading-odd-font);
+  font-size: var(--table-header-size);
+  font-weight: 400;
+  background: var(--table-header-fill);
+}
+thead tr:last-child > * { border-bottom: var(--table-rule-width) solid var(--table-rule-color); }
+tbody tr:nth-child(odd) > * { background: var(--table-odd-fill); }
+tbody tr:nth-child(even) > * { background: var(--table-even-fill); }
+/* Pandoc mantiene las clases odd/even; respetarlas si hay varios tbody. */
+tbody tr.odd > * { background: var(--table-odd-fill); }
+tbody tr.even > * { background: var(--table-even-fill); }
+/* Colorear la celda, no la fila, para que las esquinas blancas no se pinten. */
+table > thead tr:first-child > :first-child, table:not(:has(> thead)) > tbody:first-of-type tr:first-child > :first-child { border-top-left-radius: var(--table-radius); }
+table > thead tr:first-child > :last-child, table:not(:has(> thead)) > tbody:first-of-type tr:first-child > :last-child { border-top-right-radius: var(--table-radius); }
+table > tfoot tr:last-child > :first-child, table:not(:has(> tfoot)) > tbody:last-of-type tr:last-child > :first-child { border-bottom-left-radius: var(--table-radius); }
+table > tfoot tr:last-child > :last-child, table:not(:has(> tfoot)) > tbody:last-of-type tr:last-child > :last-child { border-bottom-right-radius: var(--table-radius); }
+caption { caption-side: top; text-align: center; padding-bottom: 4pt; }
+
 a { color: inherit; text-decoration: underline; }
 img, svg { max-width: 100%; }
 
