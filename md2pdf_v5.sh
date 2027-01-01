@@ -34,6 +34,8 @@
 #   MD_MONO_FONT_REGULAR_FILE=UnifontExMono.ttf
 #   MD_FALLBACK_FONT_NAME=Unifont
 #   MD_FALLBACK_FONT_FILE=unifont-17.0.04.otf
+#   MD_MATH_FONT_NAME=Fira Math
+#   MD_MATH_FONT_FILE=FiraMath-Regular.otf
 #
 # Código (ver README.md):
 #   MD_CODE_COPY=0|1           1 = código como formas y copia por el ancla (ActualText).
@@ -211,6 +213,10 @@ MD_FALLBACK_FONT_NAME="${MD_FALLBACK_FONT_NAME:-UnifontExMono}"
 MD_FALLBACK_FONT_FILE="${MD_FALLBACK_FONT_FILE:-UnifontExMono.ttf}"
 #MD_FALLBACK_FONT_NAME="Unifont"
 #MD_FALLBACK_FONT_FILE="unifont-17.0.04.otf"
+
+# Matemáticas: un único fichero OpenType con tabla MATH (lo usa unicode-math).
+MD_MATH_FONT_NAME="${MD_MATH_FONT_NAME:-Fira Math}"
+MD_MATH_FONT_FILE="${MD_MATH_FONT_FILE:-FiraMath-Regular.otf}"
 
 MD_CODE_FONT_SIZE="${MD_CODE_FONT_SIZE:-10pt}"
 MD_CODE_LINE_HEIGHT="${MD_CODE_LINE_HEIGHT:-${MD_CODE_FONT_SIZE}}"
@@ -486,6 +492,7 @@ preflight_resources() {
   done
   [[ -f "${MD_USER_FONTS_PATH}${MD_EMOJI_FONT_FILE}" ]]    || missing+=("${MD_USER_FONTS_PATH}${MD_EMOJI_FONT_FILE}")
   [[ -f "${MD_USER_FONTS_PATH}${MD_FALLBACK_FONT_FILE}" ]] || missing+=("${MD_USER_FONTS_PATH}${MD_FALLBACK_FONT_FILE}")
+  [[ -f "${MD_USER_FONTS_PATH}${MD_MATH_FONT_FILE}" ]]     || missing+=("${MD_USER_FONTS_PATH}${MD_MATH_FONT_FILE}")
   if [[ "${MD_COLOR_EMOJI}" == "1" && ! -d "$OPENMOJI_IMG_DIR" ]]; then
     missing+=("$OPENMOJI_IMG_DIR (carpeta; o usa MD_COLOR_EMOJI=0)")
   fi
@@ -642,6 +649,8 @@ generate_header() {
   [[ -f "${MD_USER_FONTS_PATH%/}/$MD_EMOJI_FONT_FILE" ]] || { MD_EMOJI_BRANCH='#2'; echo "MD-FONT-DIAG MISSING EMOJI: $MD_EMOJI_FONT_FILE" >> "$LOG_FILE"; }
   MD_FALLBACK_BRANCH='#1'
   [[ -f "${MD_USER_FONTS_PATH%/}/$MD_FALLBACK_FONT_FILE" ]] || { MD_FALLBACK_BRANCH='#2'; echo "MD-FONT-DIAG MISSING FALLBACK: $MD_FALLBACK_FONT_FILE" >> "$LOG_FILE"; }
+  MD_MATH_BRANCH='#1'
+  [[ -f "${MD_USER_FONTS_PATH%/}/$MD_MATH_FONT_FILE" ]] || { MD_MATH_BRANCH='#2'; echo "MD-FONT-DIAG MISSING MATH: $MD_MATH_FONT_FILE" >> "$LOG_FILE"; }
   local MD_ATTACH_SOURCE_TEX="" MD_LINK_UNDERLINE_SKIP_BOOL=false
   if [[ "$MD_ATTACH_SOURCE" == 1 ]]; then
     MD_ATTACH_SOURCE_TEX="$(printf '%s\n%s\n' '\usepackage{embedfile}' "\\AtBeginDocument{\\embedfile[desc={Markdown original}]{$(basename "$MD")}}")"
