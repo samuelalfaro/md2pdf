@@ -4,3 +4,6 @@
 *.tex text eol=lf
 *.pdf binary
 *.ttf binary
+
+packaging/windows/*.cmd text eol=crlf
+packaging/windows/*.iss text eol=lf

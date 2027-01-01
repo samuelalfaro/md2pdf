@@ -1,0 +1,37 @@
+name: Windows installer prototype
+on:
+  push:
+    branches: [gepeto/windows-installer]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile installer using Inno Setup
+        shell: pwsh
+        run: |
+          $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if (!$compiler) {
+            $candidate = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            if (!(Test-Path $candidate)) {
+              choco install innosetup -y --no-progress
+              if ($LASTEXITCODE -ne 0) { throw 'Cannot install Inno Setup on disposable runner' }
+            }
+            $compiler = Get-Command $candidate -ErrorAction Stop
+          }
+          & $compiler.Source packaging/windows/md2pdf.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
+      - name: Native installation and launcher smoke test
+        shell: pwsh
+        run: ./packaging/windows/tests/smoke.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: md2pdf-windows-installer
+          path: packaging/windows/out/md2pdf-windows-setup.exe
+          if-no-files-found: error
