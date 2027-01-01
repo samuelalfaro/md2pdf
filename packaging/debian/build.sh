@@ -27,7 +27,14 @@ trap 'rm -rf "$tmp"' EXIT
 export LC_ALL=C.UTF-8
 # Respeta SOURCE_DATE_EPOCH de quien construye; por defecto, última fecha
 # del commit. No incluir archivos del árbol de trabajo ajenos a la distribución.
-export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -C "$repo" log -1 --format=%ct)}"
+if [[ -z "${SOURCE_DATE_EPOCH:-}" ]]; then
+  SOURCE_DATE_EPOCH="$(git -C "$repo" log -1 --format=%ct)" || {
+    echo 'No se pudo leer la fecha del commit; define SOURCE_DATE_EPOCH' >&2
+    exit 2
+  }
+fi
+[[ "$SOURCE_DATE_EPOCH" =~ ^[0-9]+$ ]] || { echo 'SOURCE_DATE_EPOCH no válido' >&2; exit 2; }
+export SOURCE_DATE_EPOCH
 maintainer='md2pdf contributors <14237133+samuelalfaro@users.noreply.github.com>'
 package_root() {
   mkdir -p "$tmp/$1/DEBIAN" "$tmp/$1/usr/share/doc/$1"
@@ -101,7 +108,11 @@ if [[ -n "$resources" ]]; then
   package_root md2pdf-resources
   r="$tmp/md2pdf-resources"
   install -d "$r/usr/share/md2pdf/fonts" "$r/usr/share/doc/md2pdf-resources/licenses"
-  install -m 0644 "$resources/fonts/"*.ttf "$r/usr/share/md2pdf/fonts/"
+  while IFS= read -r f; do
+    if [[ -f "$resources/fonts/$f" ]]; then
+      install -m 0644 "$resources/fonts/$f" "$r/usr/share/md2pdf/fonts/"
+    fi
+  done < <(sed -nE 's/.*url\("fonts\/([^"]+)"\).*/\1/p' "$repo/md2pdf-chromium.css" | sort -u)
   # Copiar avisos sin seguir enlaces fuera de la carpeta de distribución.
   if find "$resources/licenses" -type l -print -quit | grep -q .; then
     echo 'Las licencias no deben ser enlaces simbólicos' >&2; exit 2

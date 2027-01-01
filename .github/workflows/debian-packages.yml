@@ -25,6 +25,8 @@ jobs:
         shell: bash
         run: |
           ./packaging/debian/tests/packages.sh
+          # Runner owns checkout on host; the container runs as root.
+          export SOURCE_DATE_EPOCH="$(git -c safe.directory="$PWD" log -1 --format=%ct)"
           ./packaging/debian/build.sh
       - name: Resolve dependencies separately with APT
         shell: bash
