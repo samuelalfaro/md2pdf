@@ -32,6 +32,7 @@ import io
 from pathlib import Path
 import sys
 import zipfile
+import xml.etree.ElementTree as ET
 from fontTools.ttLib import TTFont
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("epub_subset", "md2epub-subset.py")
@@ -75,7 +76,17 @@ with zipfile.ZipFile(root/"full.epub") as full, zipfile.ZipFile(root/"subset.epu
                 if ca[c] in a["COLR"].ColorLayers:
                     assert layers(a,ca[c]) == layers(b,cb[c]), (name, c)
         assert len(pipeline.read(name)) < len(full.read(name)), name
+        if name.startswith("EPUB/fonts/UbuntuMono-"):
+            font = TTFont(io.BytesIO(pipeline.read(name)))
+            assert font["name"].getDebugName(1).startswith("Ubuntu Mono derivative MD EPUB "), name
     assert (root/"subset.epub").stat().st_size < (root/"full.epub").stat().st_size
     assert pipeline.testzip() is None
+    credits = ET.fromstring(pipeline.read("EPUB/licenses/credits.xhtml"))
+    rows = credits.findall(".//{*}li")
+    assert len(rows) == sum(n.endswith(".ttf") for n in pipeline.namelist())
+    assert all("subconjunto del libro" in "".join(row.itertext()) for row in rows)
+    for n in full.namelist():
+        if n.startswith("EPUB/licenses/md-font-license-"):
+            assert full.read(n) == pipeline.read(n), n
 print("Subconjuntado: contenido íntegro, cobertura, contornos, métricas, licencia y COLRv0 correctos")
 PY

@@ -62,6 +62,19 @@ def check(name):
         assert paths
         for font in paths:
             assert z.read("EPUB/fonts/"+font)==(fonts/font).read_bytes(),font
+        credits = ET.fromstring(z.read("EPUB/licenses/credits.xhtml"))
+        rows = credits.findall(".//{*}li")
+        assert len(rows) == len(paths), (len(rows), len(paths))
+        assert all("fuente original, sin cambios" in "".join(row.itertext()) for row in rows)
+        actual_licenses = {
+            ET.fromstring(z.read(n)).find(".//{*}pre").text.strip()
+            for n in ns if n.startswith("EPUB/licenses/md-font-license-")
+        }
+        license_dir = Path("docker/licenses")
+        expected_licenses = {p.read_text().strip() for p in license_dir.glob("*.txt")}
+        assert actual_licenses == expected_licenses
+        assert any(i.attrib.get("idref") == "md-font-credits" for i in opf.find("{*}spine"))
+        assert not any("licenses/" in a.attrib.get("href", "") for a in ET.fromstring(z.read("EPUB/nav.xhtml")).iter())
         content=[]
         ids={}
         for n in ns:

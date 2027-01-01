@@ -65,7 +65,7 @@ def distinguish_names(font, chars):
     # En Ubuntu la licencia pide distinguir versiones no sustancialmente
     # cambiadas conservando el nombre original. Para las demás, no reutilizar
     # nombres reservados de familias como Abyssinica SIL o UnifontExMono.
-    label = f"{family} EPUB {tag}" if family.startswith("Ubuntu") else f"MD EPUB {tag}"
+    label = f"{family} derivative MD EPUB {tag}" if family.startswith("Ubuntu") else f"MD EPUB {tag}"
     ps = re.sub(r"[^a-zA-Z0-9-]", "", label + "-" + style)[:63]
     values = {1: label, 3: ps, 4: f"{label} {style}", 6: ps,
               16: label, 18: f"{label} {style}", 20: ps, 21: label, 25: ps}

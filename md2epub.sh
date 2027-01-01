@@ -32,11 +32,16 @@ esac
 MD_CHROMIUM_CSS_SOURCE="${MD_CHROMIUM_CSS_SOURCE:-$DEFAULT_CSS}"
 MD_EPUB_CSS_SOURCE="${MD_EPUB_CSS_SOURCE:-$SCRIPT_DIR/md2epub.css}"
 LUA_DIR="${MD2PDF_LUA_DIR:-$SCRIPT_DIR/lua}"
+DEFAULT_LICENSES="$SCRIPT_DIR/docker/licenses"
+if [[ ! -d "$DEFAULT_LICENSES" ]]; then
+  DEFAULT_LICENSES="${MD_USER_FONTS_PATH%/}/../licenses"
+fi
+MD_FONT_LICENSES_PATH="${MD_FONT_LICENSES_PATH:-$DEFAULT_LICENSES}"
 fail() { echo "❌ $*" >&2; exit 1; }
 need_cmd() { command -v "$1" >/dev/null 2>&1 || fail "No encuentro el comando: $1"; }
 [[ $# -ge 1 && $# -le 2 ]] || fail "Uso: $0 fichero.md [salida.epub]"
 [[ -f "$1" ]] || fail "No existe el fichero: $1"
-for cmd in "$PANDOC" perl unzip; do need_cmd "$cmd"; done
+for cmd in "$PANDOC" perl unzip zip cmp; do need_cmd "$cmd"; done
 for var in DEBUG VERBOSE SPINNER MD_COLOR_EMOJI MD_EPUB_TITLE_PAGE MD_EPUBCHECK MD_EPUB_SUBSET; do
   [[ "${!var}" =~ ^[01]$ ]] || fail "$var debe ser 0 o 1"
 done
@@ -65,6 +70,7 @@ fi
 [[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS común: $MD_CHROMIUM_CSS_SOURCE"
 [[ -f "$MD_EPUB_CSS_SOURCE" ]] || fail "No encuentro el CSS EPUB: $MD_EPUB_CSS_SOURCE"
 [[ -f "$LUA_DIR/epub.lua" ]] || fail "No encuentro $LUA_DIR/epub.lua"
+[[ -d "$MD_FONT_LICENSES_PATH" ]] || fail "No encuentro las licencias: $MD_FONT_LICENSES_PATH"
 
 INPUT_ABS="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 INPUT_DIR="$(dirname "$INPUT_ABS")"
@@ -202,6 +208,93 @@ make_epub() {
 subset_fonts() {
   "$PYTHON" "$SCRIPT_DIR/md2epub-subset.py" "$RESULT"
 }
+# Convierte los avisos originales en recursos XHTML de EPUB, sin Python.
+xml_escape() { perl -pe 's/\r//g; s/&/&amp;/g; s/</&lt;/g; s/>/&gt;/g'; }
+include_font_licenses() {
+  local pack="$WORK/licenses-pack" opf manifest spine credits font name license family state id
+  local index=0
+  local -A documents=()
+  mkdir -p "$pack/EPUB/licenses"
+  opf="$pack/EPUB/content.opf"
+  manifest="$pack/manifest.xml"
+  spine="$pack/spine.xml"
+  credits="$pack/EPUB/licenses/credits.xhtml"
+  unzip -p "$RESULT" EPUB/content.opf > "$opf" || return
+  printf '%s\n' '    <item id="md-font-credits" href="licenses/credits.xhtml" media-type="application/xhtml+xml"/>' > "$manifest"
+  printf '%s\n' '    <itemref idref="md-font-credits"/>' > "$spine"
+  cat > "$credits" <<'XHTML'
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="es" lang="es">
+<head><title>Licencias tipográficas</title></head>
+<body><h1>Licencias tipográficas</h1>
+<p>Las fuentes incluidas conservan sus licencias originales. No se aplica la
+WTFPL del generador a estos recursos ni se modifica la licencia del texto del libro.</p>
+<ul>
+XHTML
+  for font in "$WORK"/fonts/*; do
+    name="${font##*/}"
+    case "$name" in
+      FiraSans-*.ttf) license=FiraSans-OFL.txt; family="Fira Sans — SIL OFL 1.1" ;;
+      AbyssinicaSIL-Regular.ttf) license=AbyssinicaSIL-OFL.txt; family="Abyssinica SIL — SIL OFL 1.1" ;;
+      UbuntuMono-*.ttf) license=UbuntuMono-License.txt; family="Ubuntu Mono — Ubuntu Font Licence 1.0" ;;
+      UnifontExMono.ttf) license=UnifontExMono-License.txt; family="UnifontEX — SIL OFL 1.1" ;;
+      OpenMoji-black-glyf.ttf|OpenMoji-color-glyf_colr_0.ttf)
+        license=OpenMoji-CC-BY-SA.txt
+        family="OpenMoji — HfG Schwäbisch Gmünd y colaboradores — CC BY-SA 4.0" ;;
+      *) license="$name.txt"; family="$name — licencia suministrada por el usuario" ;;
+    esac
+    if [[ ! -s "$MD_FONT_LICENSES_PATH/$license" ]]; then
+      echo "Falta la licencia de $name: $MD_FONT_LICENSES_PATH/$license" >&2
+      return 1
+    fi
+    if [[ -z "${documents[$license]:-}" ]]; then
+      index=$((index+1))
+      id="md-font-license-$index"
+      documents[$license]="$id"
+      {
+        printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en"><head><title>'
+        printf '%s' "$family" | xml_escape
+        printf '%s\n' '</title></head><body><h1>'
+        printf '%s' "$family" | xml_escape
+        printf '%s\n' '</h1><pre style="white-space: pre-wrap; overflow-wrap: break-word;">'
+        xml_escape < "$MD_FONT_LICENSES_PATH/$license"
+        printf '%s\n' '</pre><p><a href="credits.xhtml">Créditos</a></p></body></html>'
+      } > "$pack/EPUB/licenses/$id.xhtml" || return
+      printf '    <item id="%s" href="licenses/%s.xhtml" media-type="application/xhtml+xml"/>\n' "$id" "$id" >> "$manifest"
+      printf '    <itemref idref="%s" linear="no"/>\n' "$id" >> "$spine"
+    fi
+    id="${documents[$license]}"
+    unzip -p "$RESULT" "EPUB/fonts/$name" > "$pack/font.tmp" || return
+    state="fuente original, sin cambios"
+    if ! cmp -s "$font" "$pack/font.tmp"; then
+      state="subconjunto del libro; glifos y nombre interno ajustados por md2epub"
+    fi
+    {
+      printf '<li><a href="%s.xhtml">' "$id"
+      printf '%s' "$family" | xml_escape
+      printf '</a>: '
+      printf '%s (%s)' "$name" "$state" | xml_escape
+      printf '</li>\n'
+    } >> "$credits"
+    printf 'Licencia: %s (%s)\n' "$name" "$state"
+  done
+  printf '%s\n' '</ul></body></html>' >> "$credits"
+  # Pandoc usa EPUB/content.opf. Los avisos son recursos del paquete, no
+  # capítulos del índice. Las licencias enlazadas admiten lectura no lineal.
+  MANIFEST_ADDITIONS="$manifest" SPINE_ADDITIONS="$spine" perl -0777 -i -pe '
+    sub read_file {
+      open my $f, "<", $_[0] or die "$_[0]: $!";
+      local $/; return <$f>;
+    }
+    my $m = read_file($ENV{MANIFEST_ADDITIONS});
+    my $s = read_file($ENV{SPINE_ADDITIONS});
+    s{^[ \t]*</manifest>}{$m  </manifest>}m == 1 or die "manifest OPF no encontrado";
+    s{^[ \t]*</spine>}{$s  </spine>}m == 1 or die "spine OPF no encontrado";
+  ' "$opf" || return
+  # Actualizar solo el OPF y las nuevas entradas. mimetype conserva la
+  # primera posición y el método STORE de Pandoc.
+  (cd "$pack" && zip -q -X "$RESULT" EPUB/content.opf EPUB/licenses/*.xhtml)
+}
 inspect_epub() {
   unzip -t "$RESULT" || return
   [[ "$(unzip -p "$RESULT" mimetype)" == application/epub+zip ]] || { echo "mimetype EPUB incorrecto"; return 1; }
@@ -214,6 +307,7 @@ run_step "Preparando CSS y fuentes" prepare_fonts_css
 run_step "Markdown → HTML5" make_html
 run_step "HTML5 → EPUB 3" make_epub
 run_step "Subconjuntando fuentes" subset_fonts
+run_step "Incorporando licencias tipográficas" include_font_licenses
 run_step "Inspeccionando EPUB" inspect_epub
 run_step "Publicando EPUB final" publish
 echo "🕑 Tiempo total de reloj: $((SECONDS-START))s"
