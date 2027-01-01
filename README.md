@@ -108,6 +108,8 @@ Se escriben como en Pandoc: `$…$` en línea y `$$…$$` en bloque.
 - **v3**: Pandoc emite MathML (`--mathml`) y Chromium lo compone con la misma fuente. Al imprimir, Chromium incrusta sus glifos
   como Type 3. Una fórmula que el conversor de Pandoc no entiende (un paquete como `mhchem`, un comando desconocido)
   queda como TeX sin interpretar en lugar de detener la conversión.
+- **EPUB**: `md2epub.sh` emite MathML en las dos etapas (`properties="mathml"` en el OPF) y embebe Fira Math junto a las demás fuentes,
+  con su licencia (`fonts/licenses/FiraMath-OFL.txt`). Que el lector muestre MathML depende de él.
 - **Copia**: en ambos motores, las fórmulas se copian como los símbolos que se ven; no hay una copia en TeX como
   la del código o los enlaces.
 

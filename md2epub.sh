@@ -139,7 +139,7 @@ make_html() {
     filters=(--lua-filter="$LUA_DIR/chromium-code.lua")
     [[ "$MD_CHROMIUM_HIGHLIGHT" != none ]] || highlight=(--highlight-style=pygments)
   fi
-  "$PANDOC" --from="$FORMAT" --to=html5 --standalone --css="$CSS" \
+  "$PANDOC" --from="$FORMAT" --to=html5 --standalone --mathml --css="$CSS" \
     "${highlight[@]}" "${filters[@]}" --output="$HTML" "$INPUT_ABS"
 }
 make_epub() {
@@ -156,7 +156,7 @@ make_epub() {
   # Pandoc importa los bloques; el filtro conserva metadatos y evita IDs dobles.
   local resource_path="$INPUT_DIR:$WORK:$PWD"
   case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) resource_path="$INPUT_DIR;$WORK;$PWD";; esac
-  "$PANDOC" --from=html --to=epub3 --standalone --toc --toc-depth="$MD_EPUB_TOC_DEPTH" \
+  "$PANDOC" --from=html --to=epub3 --standalone --mathml --toc --toc-depth="$MD_EPUB_TOC_DEPTH" \
     --split-level="$MD_EPUB_SPLIT_LEVEL" --epub-title-page="$title_page" \
     --lua-filter="$LUA_DIR/epub.lua" --css="$READ_CSS" "${highlight[@]}" \
     "${font_args[@]}" --resource-path="$resource_path" --output="$RESULT" "$HTML"
@@ -189,6 +189,7 @@ include_font_licenses() {
     url=""
     case "$name" in
       FiraSans-*.ttf) license=FiraSans-OFL.txt; family="Fira Sans — SIL OFL 1.1"; url="https://github.com/bBoxType/FiraSans/blob/master/OFL.txt" ;;
+      FiraMath-*.otf) license=FiraMath-OFL.txt; family="Fira Math — SIL OFL 1.1"; url="https://github.com/firamath/firamath" ;;
       AbyssinicaSIL-Regular.ttf) license=AbyssinicaSIL-OFL.txt; family="Abyssinica SIL — SIL OFL 1.1"; url="https://software.sil.org/abyssinica/" ;;
       UbuntuMono-*.ttf) license=UbuntuMono-License.txt; family="Ubuntu Mono — Ubuntu Font Licence 1.0"; url="https://canonical.com/legal/font-licence" ;;
       UnifontExMono.ttf) license=UnifontExMono-License.txt; family="UnifontEX — SIL OFL 1.1"; url="https://github.com/stgiga/UnifontEX" ;;
