@@ -63,6 +63,11 @@ for script in md2pdf_v3.sh md2pdf_v5.sh md2epub.sh; do
   fi
 done
 printf '# Prueba autónoma\n\nTexto de prueba autocontenido.\n\n```java\n// JAVA\nint x = 1;\n```\n' > "$tmp/prueba.md"
+if [[ -f "$repo/lua/ansi-art.lua" ]]; then
+  printf '\n```{.ascii-art .old-terminal}\n\033[37;44mANSI42\033[0m\n```\n' >> "$tmp/prueba.md"
+  export MD_CODE_COPY=1
+fi
+
 cd "$tmp/isolated space"
 # Ejecutar desde fuera del checkout, sin hojas CSS ni Lua junto al artefacto.
 ./md2pdf_v3.sh "$tmp/prueba.md" "$tmp/single-v3.pdf"
@@ -76,6 +81,9 @@ for v in v3 v5; do
     qpdf --check "$f"
     pdftotext -layout "$f" "$f.txt"
     grep -F 'Texto de prueba autocontenido.' "$f.txt"
+    if [[ -f "$repo/lua/ansi-art.lua" ]]; then
+      grep -F 'ANSI42' "$f.txt"
+    fi
     pdftoppm -f 1 -l 1 -r 72 -png -singlefile "$f" "${f%.pdf}"
   done
   cmp "$tmp/single-$v.pdf.txt" "$tmp/module-$v.pdf.txt"
