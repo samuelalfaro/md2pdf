@@ -83,10 +83,13 @@ with zipfile.ZipFile(root/"full.epub") as full, zipfile.ZipFile(root/"subset.epu
     assert pipeline.testzip() is None
     credits = ET.fromstring(pipeline.read("EPUB/licenses/credits.xhtml"))
     rows = credits.findall(".//{*}li")
-    assert len(rows) == sum(n.endswith(".ttf") for n in pipeline.namelist())
-    assert all("subconjunto del libro" in "".join(row.itertext()) for row in rows)
+    assert len(rows) == 5
+    assert all("subconjuntos" in "".join(row.itertext()) for row in rows)
+    records = pipeline.read("EPUB/licenses/fuentes.tsv").decode().splitlines()[1:]
+    assert len(records) == sum(n.endswith(".ttf") for n in pipeline.namelist())
+    assert all(line.endswith("\tsubconjunto") for line in records)
     for n in full.namelist():
-        if n.startswith("EPUB/licenses/md-font-license-"):
+        if n.startswith("EPUB/licenses/") and n.endswith(".txt"):
             assert full.read(n) == pipeline.read(n), n
 print("Subconjuntado: contenido íntegro, cobertura, contornos, métricas, licencia y COLRv0 correctos")
 PY

@@ -64,17 +64,20 @@ def check(name):
             assert z.read("EPUB/fonts/"+font)==(fonts/font).read_bytes(),font
         credits = ET.fromstring(z.read("EPUB/licenses/credits.xhtml"))
         rows = credits.findall(".//{*}li")
-        assert len(rows) == len(paths), (len(rows), len(paths))
-        assert all("fuente original, sin cambios" in "".join(row.itertext()) for row in rows)
-        actual_licenses = {
-            ET.fromstring(z.read(n)).find(".//{*}pre").text.strip()
-            for n in ns if n.startswith("EPUB/licenses/md-font-license-")
-        }
-        license_dir = Path("docker/licenses")
-        expected_licenses = {p.read_text().strip() for p in license_dir.glob("*.txt")}
-        assert actual_licenses == expected_licenses
-        assert any(i.attrib.get("idref") == "md-font-credits" for i in opf.find("{*}spine"))
-        assert not any("licenses/" in a.attrib.get("href", "") for a in ET.fromstring(z.read("EPUB/nav.xhtml")).iter())
+        assert len(rows) == 5, len(rows)
+        assert all("originales" in "".join(row.itertext()) for row in rows)
+        license_dir = Path("fonts/licenses")
+        expected_licenses = {"EPUB/licenses/"+p.name: p.read_bytes() for p in license_dir.glob("*.txt")}
+        assert expected_licenses and all(z.read(n) == data for n,data in expected_licenses.items())
+        license_records = [x.attrib["href"] for x in meta.findall("{*}link") if x.attrib.get("rel") == "record"]
+        assert {"EPUB/"+n for n in license_records} == set(expected_licenses) | {"EPUB/licenses/fuentes.tsv"}
+        records = z.read("EPUB/licenses/fuentes.tsv").decode().splitlines()[1:]
+        assert {line.split("\t")[0] for line in records} == paths
+        assert all(line.endswith("\toriginal") for line in records)
+        assert any(i.attrib.get("idref") == "md-font-credits" and i.attrib.get("linear") == "no" for i in opf.find("{*}spine"))
+        assert not any(i.attrib.get("idref","").startswith("md-font-license-") for i in opf.find("{*}spine"))
+        assert sum(a.attrib.get("href") == "licenses/credits.xhtml" for a in ET.fromstring(z.read("EPUB/nav.xhtml")).iter()) == 1
+        assert sum(a.attrib.get("src") == "licenses/credits.xhtml" for a in ET.fromstring(z.read("EPUB/toc.ncx")).iter()) == 1
         content=[]
         ids={}
         for n in ns:

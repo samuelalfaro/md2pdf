@@ -172,7 +172,7 @@ situado junto al script (si existe), o la copia instalada.
 | `MD_CHROMIUM_CSS_SOURCE` | CSS común | Misma hoja de estilo editorial de v3 |
 | `MD_EPUB_CSS_SOURCE` | `md2epub.css` junto al script | Adaptación de lectura |
 | `MD_USER_FONTS_PATH` | ruta habitual de md2pdf | Fuentes locales |
-| `MD_FONT_LICENSES_PATH` | `docker/licenses` o junto al directorio de fuentes | Avisos y licencias originales |
+| `MD_FONT_LICENSES_PATH` | `fonts/licenses` o junto al directorio de fuentes | Avisos y licencias originales |
 | `MD_COLOR_EMOJI` | `0` | OpenMoji Black; 1 empaqueta COLRv0 y Black |
 | `MD_CHROMIUM_HIGHLIGHT` | tema editorial | Resaltado de código de Pandoc |
 | `MD_EPUB_LANG` | `es-ES` | Idioma si el YAML no lo especifica |
@@ -197,10 +197,13 @@ es ilegible. Los nombres internos de los subconjuntos distinguen la copia
 específica del libro, manteniendo los avisos de autoría y licencia originales.
 El log detalla cada reducción y el ahorro total. Si no hay ahorro se conserva
 el EPUB original. Las fuentes siguen perteneciendo a sus autores (ver
-[NOTICE.md](NOTICE.md)). El paso de licencias añade una página de créditos al
-final y las licencias completas como documentos XHTML enlazados dentro del
-EPUB, sin modificar el índice. Identifica cada fichero y si fue subconjuntado.
-Se distribuyen los textos originales de [docker/licenses](docker/licenses/README.md);
+[NOTICE.md](NOTICE.md)). El paso de licencias añade una entrada discreta de créditos en el índice,
+con una línea por familia. Los textos completos se guardan intactos en
+`EPUB/licenses/` como recursos de metadatos, fuera de la lectura; un registro
+TSV identifica cada fichero y si fue subconjuntado. Los enlaces de los
+créditos apuntan a los proyectos originales. También se pueden extraer los
+textos completos sin conexión abriendo el EPUB como ZIP.
+Se distribuyen los textos originales de [fonts/licenses](fonts/licenses/README.md);
 si se utilizan fuentes distintas del repertorio habitual, debe proporcionarse
 su aviso y licencia en `MD_FONT_LICENSES_PATH/<fichero.ttf>.txt`.
 Una fuente sin licencia disponible impide publicar el EPUB.

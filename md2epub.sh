@@ -208,39 +208,38 @@ make_epub() {
 subset_fonts() {
   "$PYTHON" "$SCRIPT_DIR/md2epub-subset.py" "$RESULT"
 }
-# Convierte los avisos originales en recursos XHTML de EPUB, sin Python.
+# Licencias como recursos de metadatos: no son capítulos del libro.
 xml_escape() { perl -pe 's/\r//g; s/&/&amp;/g; s/</&lt;/g; s/>/&gt;/g'; }
 include_font_licenses() {
-  local pack="$WORK/licenses-pack" opf manifest spine credits font name license family state id
-  local index=0
-  local -A documents=()
+  local pack="$WORK/licenses-pack" opf manifest metadata credits nav ncx
+  local font name license family url state entry index=0
+  local -a order=() files=()
+  local -A documents=() families=() sources=() counts=() reduced=()
   mkdir -p "$pack/EPUB/licenses"
   opf="$pack/EPUB/content.opf"
+  nav="$pack/EPUB/nav.xhtml"
+  ncx="$pack/EPUB/toc.ncx"
   manifest="$pack/manifest.xml"
-  spine="$pack/spine.xml"
+  metadata="$pack/metadata.xml"
   credits="$pack/EPUB/licenses/credits.xhtml"
   unzip -p "$RESULT" EPUB/content.opf > "$opf" || return
+  unzip -p "$RESULT" EPUB/nav.xhtml > "$nav" || return
+  unzip -p "$RESULT" EPUB/toc.ncx > "$ncx" || return
   printf '%s\n' '    <item id="md-font-credits" href="licenses/credits.xhtml" media-type="application/xhtml+xml"/>' > "$manifest"
-  printf '%s\n' '    <itemref idref="md-font-credits"/>' > "$spine"
-  cat > "$credits" <<'XHTML'
-<?xml version="1.0" encoding="UTF-8"?>
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="es" lang="es">
-<head><title>Licencias tipográficas</title></head>
-<body><h1>Licencias tipográficas</h1>
-<p>Las fuentes incluidas conservan sus licencias originales. No se aplica la
-WTFPL del generador a estos recursos ni se modifica la licencia del texto del libro.</p>
-<ul>
-XHTML
+  : > "$metadata"
+  printf 'fuente\tlicencia\testado\n' > "$pack/EPUB/licenses/fuentes.tsv"
   for font in "$WORK"/fonts/*; do
     name="${font##*/}"
+    url=""
     case "$name" in
-      FiraSans-*.ttf) license=FiraSans-OFL.txt; family="Fira Sans — SIL OFL 1.1" ;;
-      AbyssinicaSIL-Regular.ttf) license=AbyssinicaSIL-OFL.txt; family="Abyssinica SIL — SIL OFL 1.1" ;;
-      UbuntuMono-*.ttf) license=UbuntuMono-License.txt; family="Ubuntu Mono — Ubuntu Font Licence 1.0" ;;
-      UnifontExMono.ttf) license=UnifontExMono-License.txt; family="UnifontEX — SIL OFL 1.1" ;;
+      FiraSans-*.ttf) license=FiraSans-OFL.txt; family="Fira Sans — SIL OFL 1.1"; url="https://github.com/bBoxType/FiraSans/blob/master/OFL.txt" ;;
+      AbyssinicaSIL-Regular.ttf) license=AbyssinicaSIL-OFL.txt; family="Abyssinica SIL — SIL OFL 1.1"; url="https://software.sil.org/abyssinica/" ;;
+      UbuntuMono-*.ttf) license=UbuntuMono-License.txt; family="Ubuntu Mono — Ubuntu Font Licence 1.0"; url="https://canonical.com/legal/font-licence" ;;
+      UnifontExMono.ttf) license=UnifontExMono-License.txt; family="UnifontEX — SIL OFL 1.1"; url="https://github.com/stgiga/UnifontEX" ;;
       OpenMoji-black-glyf.ttf|OpenMoji-color-glyf_colr_0.ttf)
         license=OpenMoji-CC-BY-SA.txt
-        family="OpenMoji — HfG Schwäbisch Gmünd y colaboradores — CC BY-SA 4.0" ;;
+        family="OpenMoji — HfG Schwäbisch Gmünd y colaboradores — CC BY-SA 4.0"
+        url="https://github.com/hfg-gmuend/openmoji/blob/17.0.0/LICENSE.txt" ;;
       *) license="$name.txt"; family="$name — licencia suministrada por el usuario" ;;
     esac
     if [[ ! -s "$MD_FONT_LICENSES_PATH/$license" ]]; then
@@ -249,51 +248,88 @@ XHTML
     fi
     if [[ -z "${documents[$license]:-}" ]]; then
       index=$((index+1))
-      id="md-font-license-$index"
-      documents[$license]="$id"
-      {
-        printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en"><head><title>'
-        printf '%s' "$family" | xml_escape
-        printf '%s\n' '</title></head><body><h1>'
-        printf '%s' "$family" | xml_escape
-        printf '%s\n' '</h1><pre style="white-space: pre-wrap; overflow-wrap: break-word;">'
-        xml_escape < "$MD_FONT_LICENSES_PATH/$license"
-        printf '%s\n' '</pre><p><a href="credits.xhtml">Créditos</a></p></body></html>'
-      } > "$pack/EPUB/licenses/$id.xhtml" || return
-      printf '    <item id="%s" href="licenses/%s.xhtml" media-type="application/xhtml+xml"/>\n' "$id" "$id" >> "$manifest"
-      printf '    <itemref idref="%s" linear="no"/>\n' "$id" >> "$spine"
+      # Los nombres de entrada OPF son URI simples, incluso para fuentes propias.
+      entry="$license"
+      case "$entry" in *[!A-Za-z0-9._-]*) entry="md-font-license-$index.txt";; esac
+      documents[$license]="$entry"
+      families[$license]="$family"
+      sources[$license]="$url"
+      counts[$license]=0
+      reduced[$license]=0
+      order+=("$license")
+      cp "$MD_FONT_LICENSES_PATH/$license" "$pack/EPUB/licenses/$entry" || return
+      files+=("EPUB/licenses/$entry")
+      printf '    <link rel="record" href="licenses/%s" media-type="text/plain"/>\n' "$entry" >> "$metadata"
     fi
-    id="${documents[$license]}"
+    entry="${documents[$license]}"
+    counts[$license]=$((counts[$license]+1))
     unzip -p "$RESULT" "EPUB/fonts/$name" > "$pack/font.tmp" || return
-    state="fuente original, sin cambios"
+    state="original"
     if ! cmp -s "$font" "$pack/font.tmp"; then
-      state="subconjunto del libro; glifos y nombre interno ajustados por md2epub"
+      state="subconjunto"
+      reduced[$license]=$((reduced[$license]+1))
     fi
-    {
-      printf '<li><a href="%s.xhtml">' "$id"
-      printf '%s' "$family" | xml_escape
-      printf '</a>: '
-      printf '%s (%s)' "$name" "$state" | xml_escape
-      printf '</li>\n'
-    } >> "$credits"
+    printf '%s\t%s\t%s\n' "$name" "$entry" "$state" >> "$pack/EPUB/licenses/fuentes.tsv"
     printf 'Licencia: %s (%s)\n' "$name" "$state"
   done
-  printf '%s\n' '</ul></body></html>' >> "$credits"
-  # Pandoc usa EPUB/content.opf. Los avisos son recursos del paquete, no
-  # capítulos del índice. Las licencias enlazadas admiten lectura no lineal.
-  MANIFEST_ADDITIONS="$manifest" SPINE_ADDITIONS="$spine" perl -0777 -i -pe '
+  printf '%s\n' '    <link rel="record" href="licenses/fuentes.tsv" media-type="text/tab-separated-values"/>' >> "$metadata"
+  cat > "$credits" <<'XHTML'
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="es" lang="es">
+<head><title>Licencias tipográficas</title></head>
+<body><h1>Licencias tipográficas</h1>
+<p>Las fuentes conservan sus licencias originales, independientes de la del libro.</p>
+<ul>
+XHTML
+  for license in "${order[@]}"; do
+    family="${families[$license]}"
+    url="${sources[$license]}"
+    state="originales"
+    if (( reduced[$license] == counts[$license] )); then state="subconjuntos";
+    elif (( reduced[$license] > 0 )); then state="${reduced[$license]} de ${counts[$license]} subconjuntos"; fi
+    {
+      printf '<li>'
+      if [[ -n "$url" ]]; then
+        printf '<a href="%s">' "$url"
+        printf '%s' "$family" | xml_escape
+        printf '</a>'
+      else
+        printf '%s' "$family" | xml_escape
+      fi
+      printf ' (%s)</li>\n' "$state"
+    } >> "$credits"
+  done
+  cat >> "$credits" <<'XHTML'
+</ul>
+<p>Los textos completos y el detalle por archivo están dentro del EPUB,
+en <code>EPUB/licenses/</code>; pueden consultarse sin conexión abriendo el EPUB como ZIP.
+Los enlaces anteriores llevan a los proyectos originales.</p>
+<p><a href="../nav.xhtml">Volver al índice</a></p>
+</body></html>
+XHTML
+
+  # Los textos legales son registros asociados al paquete, no recursos
+  # navegables del spine. Solo los créditos figuran como contenido auxiliar.
+  MANIFEST_ADDITIONS="$manifest" METADATA_ADDITIONS="$metadata" perl -0777 -i -pe '
     sub read_file {
       open my $f, "<", $_[0] or die "$_[0]: $!";
       local $/; return <$f>;
     }
     my $m = read_file($ENV{MANIFEST_ADDITIONS});
-    my $s = read_file($ENV{SPINE_ADDITIONS});
+    my $d = read_file($ENV{METADATA_ADDITIONS});
+    s{^[ \t]*</metadata>}{$d  </metadata>}m == 1 or die "metadata OPF no encontrada";
     s{^[ \t]*</manifest>}{$m  </manifest>}m == 1 or die "manifest OPF no encontrado";
-    s{^[ \t]*</spine>}{$s  </spine>}m == 1 or die "spine OPF no encontrado";
+    s{^[ \t]*</spine>}{    <itemref idref="md-font-credits" linear="no"/>\n  </spine>}m == 1 or die "spine OPF no encontrado";
   ' "$opf" || return
-  # Actualizar solo el OPF y las nuevas entradas. mimetype conserva la
-  # primera posición y el método STORE de Pandoc.
-  (cd "$pack" && zip -q -X "$RESULT" EPUB/content.opf EPUB/licenses/*.xhtml)
+  perl -0777 -i -pe '
+    s{(<nav\b[^>]*\bepub:type="toc"[^>]*>.*?)(</ol>\s*</nav>)}{$1<li><a href="licenses/credits.xhtml">Licencias tipográficas</a></li>$2}s
+      or die "Índice EPUB no encontrado";
+  ' "$nav" || return
+  perl -0777 -i -pe '
+    s{</navMap>}{  <navPoint id="md-font-credits-nav"><navLabel><text>Licencias tipográficas</text></navLabel><content src="licenses/credits.xhtml"/></navPoint>\n  </navMap>}
+      or die "Índice NCX no encontrado";
+  ' "$ncx" || return
+  (cd "$pack" && zip -q -X "$RESULT" EPUB/content.opf EPUB/nav.xhtml EPUB/toc.ncx EPUB/licenses/credits.xhtml EPUB/licenses/fuentes.tsv "${files[@]}")
 }
 inspect_epub() {
   unzip -t "$RESULT" || return
