@@ -423,6 +423,18 @@ pre.old-terminal code span:is(.st, .ch, .sc, .ss, .vs) { color: #8B2525; }
 pre.old-terminal code span:is(.dv, .bn, .fl, .cn, .bo) { color: #7A3E8D; }
 pre.old-terminal code span:is(.fu, .bu) { color: #006B72; }
 
+/* ANSI art: conserva los espacios de fondo, incluso al final de las filas.
+   Chromium decide el avance de los caracteres como en el resto del código. */
+pre.old-terminal.ascii-art code > span { white-space: break-spaces; }
+pre.old-terminal.ascii-art code .ansi-color {
+  color: var(--ansi-fg, var(--ink));
+  background: var(--ansi-bg, transparent) !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 /* Código en línea: contorno redondeado, sin fondo (v5: 0.4pt gris 0.72, radio 2pt, 2pt de holgura). */
 code { padding: 0 2pt; border: 0.4pt solid var(--rule); border-radius: 2pt; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 

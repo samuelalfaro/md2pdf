@@ -57,6 +57,9 @@ común sin negrita ni cursiva: en v5 con `MD_CODE_HIGHLIGHT=mono`, en v3 salvo `
 Sin lexer, sigue siendo texto negro. En v5 un glifo ausente en esa fuente es un error explícito, no una
 sustitución silenciosa que pueda incumplir PDF/A.
 
+Experimentalmente, ` {.ascii-art .old-terminal} ` interpreta los colores ANSI SGR (primer plano y fondo),
+sin lexer ni emulación del cursor. Véase [el laboratorio ANSI art](lab/ansi-art/README.md).
+
 - **Margen.** Cada línea lógica lleva un *ancla* (por defecto `│`, en gris) y, si se pide, su número de línea
   (algo más pequeño que el código, del mismo gris). El margen es igual con el código como texto o como forma.
 - **Líneas largas.** Se parten por celdas al ancho disponible. La primera fila lleva el margen; las siguientes

@@ -119,7 +119,7 @@ if [[ "$MD_QPDF" == 1 ]]; then
   need_cmd "$QPDF"
 fi
 [[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS: $MD_CHROMIUM_CSS_SOURCE"
-[[ -f "$LUA_DIR/chromium-code.lua" ]] || fail "No encuentro el filtro Lua: $LUA_DIR/chromium-code.lua"
+[[ -f "$LUA_DIR/chromium-code.lua" && -f "$LUA_DIR/ansi-art.lua" ]] || fail "No encuentro chromium-code.lua o ansi-art.lua en $LUA_DIR"
 
 INPUT_ABS="$(cd "$(dirname "$INPUT")" && pwd)/$(basename "$INPUT")"
 OUT_DIR="$(dirname "$INPUT_ABS")"

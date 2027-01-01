@@ -591,6 +591,17 @@
 \newcommand{\MDGridCell}[2][1]{%
   \makebox[\dimexpr #1\MDGridCellWidth\relax][\MDGridCellAlign]{#2}%
 }
+% ANSI: una sola caja de celda, fondo sólido con 0.3pt de solape de
+% tinta hacia derecha y abajo para evitar juntas por antialiasing.
+% No añade ancho ni alto al cuerpo de la rejilla. Compatible con formas.
+\newcommand{\MDAnsiGridCell}[4][1]{%
+  \hbox{%
+    \if\relax\detokenize{#3}\relax\else
+      \rlap{\smash{\textcolor[HTML]{#3}{\rule[\dimexpr-0.2\MDGridCellHeight-0.3pt\relax]{\dimexpr#1\MDGridCellWidth+0.3pt\relax}{\dimexpr\MDGridCellHeight+0.3pt\relax}}}}%
+    \fi
+    \smash{\MDGridCell[#1]{\if\relax\detokenize{#2}\relax #4\else\textcolor[HTML]{#2}{#4}\fi}}%
+  }%
+}
 % Fila de código: [texto de la línea en hexadecimal UTF-16, para el ancla de copia]{sangría de la línea en columnas}{celdas}.
 % Si no cabe se parte en filas visuales (gridwrap.lua): la primera lleva el margen (número y ancla) y cada
 % continuación una marca en el margen, en la columna del número de línea (o en la del ancla si no hay números),
@@ -607,6 +618,14 @@
       \directlua{codecopy.untint()}%
     \fi
     \hss}%
+}
+% Las dimensiones verticales del arte las fija la rejilla, no el contorno
+% de cada glifo ni la fuente de la numeración/ancla. Sólo dentro de este bloque.
+\newcommand{\MDAnsiGridSetup}{%
+  \let\MDAnsiOriginalGutterBox\MDGutterBox
+  \def\MDGutterBox##1##2{\smash{\MDAnsiOriginalGutterBox{##1}{##2}}}%
+  \let\MDAnsiOriginalWrapGutter\MDWrapGutter
+  \def\MDWrapGutter{\smash{\MDAnsiOriginalWrapGutter}}%
 }
 \newcommand{\MDGridRowStrut}{\rule[-0.2\MDGridCellHeight]{0pt}{\MDGridCellHeight}}
 \def\MDGridRowRest{%
