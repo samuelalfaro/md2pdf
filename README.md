@@ -90,6 +90,33 @@ enlace. Los visores que ignoran `/ActualText` (Firefox, Ghostscript) pegan solo 
 Validados con veraPDF 1.30.4 (perfiles 1b y 2u): sin fallos en `tests/UTF-8-demo.md` (con y sin código como formas)
 y en `tests/enlaces_stress.md` (1b).
 
+**Validación final opcional.** Si ya tienes el ejecutable de veraPDF (CLI)
+instalado, puedes incorporarlo al último paso de v5:
+
+```bash
+MD_VERAPDF=1 ./md2pdf_v5.sh tests/Herramientas.md
+MD_VERAPDF=1 PDF_A_STANDARD=a-1b ./md2pdf_v5.sh fichero.md
+MD_VERAPDF=1 VERAPDF=/ruta/a/verapdf ./md2pdf_v5.sh fichero.md
+```
+
+Se valida el PDF publicado, después de inspeccionar las fuentes incrustadas,
+con el perfil explícito derivado de `PDF_A_STANDARD` (nunca autodetectado).
+El informe XML completo se incorpora a `pipeline.log` y a `verapdf.xml`
+en el directorio temporal; `DEBUG=1` (por defecto) los conserva.
+Si el PDF no es conforme, el paso falla y el script devuelve el código
+de veraPDF, pero conserva el PDF para diagnóstico. Los errores de ejecución
+del validador también se propagan. Con `MD_VERAPDF=0` o `PDF_A_MODE=0`
+no se ejecuta veraPDF. No se instala Java ni se cambia Docker en esta fase.
+Si ya se dispone de la imagen local `verapdf/cli:latest`, en Linux puede
+probarse sin instalar la CLI nativa usando el lanzador de prueba:
+
+```bash
+MD_VERAPDF=1 VERAPDF="$PWD/test_tools/verapdf-docker.sh" ./md2pdf_v5.sh fichero.md
+```
+
+El lanzador no descarga imágenes, no usa red y monta solo el PDF en modo
+lectura. Referencia: [CLI de veraPDF](https://docs.verapdf.org/cli/validation/).
+
 **Emoji en color y PDF/A-1.** Los PDF de OpenMoji traen un grupo de transparencia en la página, y PDF/A-1 lo
 prohíbe. Con `a-1*`, el script lo neutraliza al copiar cada asset, lo que exige `qpdf`. Es un parche (deuda
 técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
@@ -118,6 +145,8 @@ técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 | `PDF_A_MODE` | `1` | genera PDF/A |
 | `PDF_A_STANDARD` | `a-2u` | `a-1b`, `a-2u` o `a-3u` |
 | `PDF_A_LANG` | `es-ES` | idioma de los metadatos XMP |
+| `MD_VERAPDF` | `0` | 1 valida el PDF/A final con veraPDF |
+| `VERAPDF` | `verapdf` | ejecutable o ruta al lanzador de veraPDF |
 | `MD_CODE_COPY` | `0` | `1` = código como formas, copia por el ancla con `ActualText` |
 | `MD_CODE_ANCHOR` | `│` | glifo del ancla en el margen; vacío o `0` = sin ancla |
 | `MD_CODE_ANCHOR_COLOR` | `0.6` | gris (`g`) o color (`r g b`, 0–1) del ancla, los números y la marca |
@@ -127,7 +156,7 @@ técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 | `MD_CODE_WRAP_MARK` | `↳` | marca de continuación en el margen; vacío = sin marca |
 | `MD_LINK_COPY` | `0` | `1` = al copiar un enlace `[texto](url)` se pega con su destino (ver «Copiar enlaces») |
 | `MD_ATTACH_SOURCE` | `0` | **Experimental, sin validar.** `1` = adjunta el Markdown original; no se ha comprobado qué nivel de conformidad PDF/A exige ni se ha pasado por veraPDF |
-| `MD_FOOTER_SHAPE` | `0` | `1` = el número de página se dibuja como forma (no se copia) |
+| `MD_HEADER_FOOTER_COPY` | `0` | `0` = encabezados y pies como formas; `1` = texto copiable |
 | `MD2PDF_LUA_DIR` | `lua/` junto al script | módulos Lua |
 | `MD_CODE_SMART_BREAKS` | `1` | cortes de página inteligentes en el código |
 | `MD_BREAK_BASE` / `MD_BREAK_BOX` | `300` / `5000` | penalización entre filas / entre filas con trazos de caja |
@@ -135,6 +164,63 @@ técnica): la solución buena es regenerar la carpeta de emojis sin el grupo con
 | `MD_TMP_ROOT` | `/tmp` o `/c/TMP` | raíz de temporales |
 | `DEBUG` | `1` | conserva los temporales |
 | `VERBOSE` | `0` | muestra los logs en vivo |
+
+### Encabezados y pies de página (v5)
+
+Cada encabezado y pie tiene tres zonas de una línea, configurables por separado
+para páginas impares (`ODD`) y pares (`EVEN`). El centro está en el centro
+del área de texto; exterior e interior intercambian izquierda y derecha.
+
+| | Interior (`INNER`) | Centro (`CENTER`) | Exterior (`OUTER`) |
+|---|---|---|---|
+| Impar | izquierda | centro | derecha |
+| Par | derecha | centro | izquierda |
+
+Las doce variables siguen el patrón
+`MD_HEADER_{ODD,EVEN}_{INNER,CENTER,OUTER}` y
+`MD_FOOTER_{ODD,EVEN}_{INNER,CENTER,OUTER}`.
+Por defecto, las dos zonas exteriores del pie contienen `\pagemark` (número de
+página); las otras diez están vacías. Asignar una cadena vacía desactiva incluso
+el número de página. Los valores son fragmentos **LaTeX de una línea** (texto
+breve, con los caracteres especiales escapados; cada zona ocupa un tercio).
+Se pueden usar `\pagemark`, `\today`, `\leftmark` (último H1) y `\rightmark`
+(último H2 de la página, o el vigente si no hay uno nuevo); un H1 reinicia H2.
+Las marcas contienen el texto de los títulos, sin enlaces ni imágenes.
+
+El color del texto y el separador horizontal de cada banda son independientes:
+
+| Variables | Valor por defecto | Función |
+|---|---|---|
+| `MD_HEADER_COLOR` / `MD_FOOTER_COLOR` | `0,0,0` | Color del texto (RGB 0–255) |
+| `MD_HEADER_RULE` / `MD_FOOTER_RULE` | `0pt` | Grosor de la línea; cero la desactiva |
+| `MD_HEADER_RULE_COLOR` / `MD_FOOTER_RULE_COLOR` | `120,120,120` | Color de la línea (RGB 0–255) |
+| `MD_HEADER_RULE_GAP` / `MD_FOOTER_RULE_GAP` | `2pt` | Separación de la caja tipográfica |
+
+La línea de cabecera queda debajo del texto y la de pie encima. Ambas recorren
+el ancho del área de texto y son reglas vectoriales, sin transparencia. No
+cambian los saltos de página ni el ancho del cuerpo. Ajusta la separación
+teniendo en cuenta los márgenes de página.
+
+Las fuentes usadas deben cubrir los caracteres elegidos. El estilo `plain`
+respeta la misma configuración y `empty` sigue sin encabezado ni pie.
+
+```bash
+MD_HEADER_EVEN_INNER='\leftmark' \
+MD_HEADER_ODD_INNER='\rightmark' \
+MD_HEADER_ODD_OUTER='\today' \
+MD_HEADER_COLOR=37,64,92 MD_HEADER_RULE=0.5pt MD_HEADER_RULE_COLOR=37,64,92 \
+MD_FOOTER_COLOR=80,80,80 MD_FOOTER_RULE=0.35pt \
+MD_HEADER_FOOTER_COPY=0 \
+./md2pdf_v5.sh tests/PageMargins.md
+```
+
+`MD_HEADER_FOOTER_COPY` sustituye **e invierte** `MD_FOOTER_SHAPE`. Con su valor
+predeterminado `0`, las doce zonas se dibujan mediante contornos TrueType, sin
+texto PDF seleccionable. Si una fuente no permite extraer los contornos, se
+notifica un error en lugar de dejar texto copiable inadvertidamente.
+Con `1` se componen como texto normal; la copia del cuerpo, los enlaces y los
+bloques de código sigue siendo independiente. No se modifica la geometría del
+cuerpo ni el modo de copia de v3.
 
 La cabecera del script lista más variables (fuentes por rol, espaciados, viñetas…); algunas de
 esa lista están desactualizadas respecto al código.
