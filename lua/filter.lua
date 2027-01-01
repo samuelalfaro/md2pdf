@@ -1845,10 +1845,17 @@ function Header(el)
     return nil
   end
 
+  local running = ""
+  if os.getenv("MD_RUNNING_MARKS") == "1" and el.level <= 2 then
+    local text = latex_escape(plain_text(el.content):gsub("%s+", " "))
+    running = "\n\\MDRunningH" .. (el.level == 1 and "One" or "Two") .. "{" .. text .. "}"
+  end
+
   -- H1-H5 in off mode are best left to Pandoc's stock writer.
   -- H6 still needs the custom KOMA command introduced by the cleanroom script.
   if fallback_policy == "off" and el.level ~= 6 then
-    return nil
+    if running == "" then return nil end
+    return pandoc.RawBlock("latex", pandoc.write(pandoc.Pandoc({el}), "latex") .. running)
   end
 
   local bookmark_title = bookmark_text_from_inlines(el.content)
@@ -1876,7 +1883,8 @@ function Header(el)
     "}{" ..
     bookmark_title ..
     "}}" ..
-    label
+    label ..
+    running
   )
 end
 

@@ -6,6 +6,7 @@
 | `CopiaCodigo.md` | Código de varios lenguajes (Python con tabuladores, YAML, Java, JavaScript) con líneas largas y líneas en blanco: ajuste de línea, margen, números y copia con Ctrl+A / Ctrl+C. |
 | `enlaces_stress.md` | Enlaces largos, en negrita, en listas y cerca de los márgenes: subrayado, halo y corona. |
 | `Encabezados.md` | Encabezados con comillas, signos y emoji. |
+| `PageMargins.md` | Tres páginas para comprobar las zonas par/impar, las marcas H1/H2 y la copia del cuerpo. |
 | `Herramientas.md` | Emoji y escrituras mezcladas en encabezados. |
 | `Listas.md` | Listas con código en línea, énfasis y párrafos largos. |
 
