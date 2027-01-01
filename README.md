@@ -37,8 +37,28 @@ MD_CODE_COPY=1 MD_CODE_LINENUMBERS=1 ./md2pdf_v5.sh fichero.md   # código como 
 
 ### Bloques de código
 
-Todos los bloques van por la rejilla, sea cual sea su clase: `terminal`, `console`, `output`, `shell`,
-`session`, `grid`, `textgrid` y `screen` se aceptan, pero ya no cambian el resultado.
+Todos los bloques, con o sin lenguaje, usan la misma presentación: rejilla en v5 y filas HTML alineadas
+por Chromium en v3. `txt` (o `default`) es un lexer neutro; los nombres de lenguajes reconocidos conservan
+su resaltado. No hace falta ninguna clase para activar la rejilla.
+
+La única clase editorial reservada es `old-terminal`. Combina el lenguaje con esta clase mediante atributos
+de cerca estándar de Pandoc:
+
+````markdown
+```{.java .old-terminal}
+public class Demo {}
+```
+````
+
+Usa exclusivamente la cara regular de `UnifontExMono.ttf` (sin cascada de fuentes en v5; en v3 se declara
+sólo esa cara y Chromium conserva su mecanismo de último recurso para caracteres ausentes). El resto de la
+rejilla —numeración, cortes, copia— es el mismo. Al habilitar el lexer, los tokens usan una paleta de color
+común sin negrita ni cursiva: en v5 con `MD_CODE_HIGHLIGHT=mono`, en v3 salvo `MD_CHROMIUM_HIGHLIGHT=none`.
+Sin lexer, sigue siendo texto negro. En v5 un glifo ausente en esa fuente es un error explícito, no una
+sustitución silenciosa que pueda incumplir PDF/A.
+
+Experimentalmente, ` {.ascii-art .old-terminal} ` interpreta los colores ANSI SGR (primer plano y fondo),
+sin lexer ni emulación del cursor. Véase [el laboratorio ANSI art](lab/ansi-art/README.md).
 
 - **Margen.** Cada línea lógica lleva un *ancla* (por defecto `│`, en gris) y, si se pide, su número de línea
   (algo más pequeño que el código, del mismo gris). El margen es igual con el código como texto o como forma.
@@ -352,7 +372,7 @@ bash tests/table-editorial.sh
 ### Estructura del repositorio
 
 - `md2pdf_v5.sh`: el script (LuaLaTeX). `md2pdf_v3.sh` y `md2pdf-chromium.css`: la variante con HTML y Chromium.
-- `lua/`: `filter.lua` (filtro de Pandoc), `fxlib.lua` (efectos de enlaces y código en línea),
+- `lua/`: `filter.lua` (filtro v5), `chromium-code.lua` (filas de código v3), `fxlib.lua` (efectos de enlaces y código en línea),
   `ttfglyph.lua` (contornos de glifo TrueType), `codecopy.lua` (margen y ancla), `gridwrap.lua` (líneas largas),
   `linkcopy.lua` (copia de enlaces), `tablefx.lua` (ancho y pintura de las tablas editoriales).
 - `tests/`: documentos de prueba y sus PDF. `tools/`: utilidades de un solo uso. `docker/` y `Dockerfile`: la imagen.

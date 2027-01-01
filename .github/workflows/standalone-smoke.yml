@@ -1,7 +1,7 @@
 name: Standalone scripts smoke test
 on:
   push:
-    branches: [gepeto/scripts-modulares, gepeto/bash-autocontenido]
+    branches: [gepeto/scripts-modulares, gepeto/bash-autocontenido, gepeto/ascii-art-main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,11 +25,18 @@ jobs:
         shell: bash
         run: |
           apt-get install -y --no-install-recommends \
-            pandoc chromium qpdf poppler-utils perl zip unzip diffutils \
+            pandoc chromium qpdf poppler-utils mupdf-tools perl zip unzip diffutils \
             texlive-luatex texlive-latex-base texlive-latex-recommended texlive-latex-extra \
             texlive-pictures texlive-fonts-recommended texlive-lang-spanish texlive-plain-generic \
             texlive-science lmodern fonts-dejavu-core fonts-dejavu-mono
           bash test_tools/check-tex.sh
+      - name: ANSI and old-terminal regressions
+        shell: bash
+        run: |
+          if [[ -f test_tools/ansi-art.sh ]]; then
+            bash test_tools/old-terminal.sh
+            (cd test_tools && bash ansi-art.sh)
+          fi
       - name: Real round trips with three portable scripts
         shell: bash
         run: bash test_tools/standalone.sh

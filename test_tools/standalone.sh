@@ -63,6 +63,11 @@ for script in md2pdf_v3.sh md2pdf_v5.sh md2epub.sh; do
   fi
 done
 printf '# Prueba autónoma\n\nTexto de prueba autocontenido.\n\n```java\n// JAVA\nint x = 1;\n```\n' > "$tmp/prueba.md"
+if [[ -f "$repo/lua/ansi-art.lua" ]]; then
+  printf '\n```{.ascii-art .old-terminal}\n\033[37;44mANSI42\033[0m\n```\n' >> "$tmp/prueba.md"
+  export MD_CODE_COPY=1
+fi
+
 cd "$tmp/isolated space"
 # Ejecutar desde fuera del checkout, sin hojas CSS ni Lua junto al artefacto.
 ./md2pdf_v3.sh "$tmp/prueba.md" "$tmp/single-v3.pdf"
@@ -76,6 +81,9 @@ for v in v3 v5; do
     qpdf --check "$f"
     pdftotext -layout "$f" "$f.txt"
     grep -F 'Texto de prueba autocontenido.' "$f.txt"
+    if [[ -f "$repo/lua/ansi-art.lua" ]]; then
+      grep -F 'ANSI42' "$f.txt"
+    fi
     pdftoppm -f 1 -l 1 -r 72 -png -singlefile "$f" "${f%.pdf}"
   done
   cmp "$tmp/single-$v.pdf.txt" "$tmp/module-$v.pdf.txt"
@@ -90,6 +98,14 @@ for f in "$tmp/single.epub" "$tmp/module.epub"; do
   done
   unzip -Z1 "$f" | grep '^EPUB/fonts/'
 done
+# Comprobar la representación real, no sólo los espacios del XHTML.
+if [[ -f "$repo/tests/OldTerminal.md" ]] && command -v mutool >/dev/null 2>&1; then
+  ./md2epub.sh "$repo/tests/OldTerminal.md" "$tmp/old-terminal.epub"
+  mutool draw -F txt -o - "$tmp/old-terminal.epub" > "$tmp/old-terminal.txt" 2> "$tmp/mutool.log"
+  [[ "$(grep -Fc '│  UTF-8    │' "$tmp/old-terminal.txt")" == 2 ]]
+  [[ "$(grep -Fc '    String text = "Hola, mundo";' "$tmp/old-terminal.txt")" == 2 ]]
+  echo 'OK: MuPDF conserva la sangría y ambas cajas de OldTerminal'
+fi
 # DEBUG=0 no deja el directorio de recursos de una ejecución correcta.
 if find "$MD_TMP_ROOT" -maxdepth 1 -name 'md2pdf-standalone-*' | grep -q .; then
   echo 'Quedaron recursos autocontenidos tras terminar' >&2; exit 1

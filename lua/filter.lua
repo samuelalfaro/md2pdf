@@ -642,8 +642,6 @@ local font_chains = {
   code = split_csv(os.getenv("MD_CODE_FONT_CHAIN")
       or "mono,emojifont,fallback"),
 
-  grid = split_csv(os.getenv("MD_GRID_FONT_CHAIN")
-      or "mono,emojifont,fallback"),
 }
 
 local function cp_in_ranges(cp, ranges)
@@ -843,7 +841,7 @@ end
 
 -- Color emoji v5.1 -----------------------------------------------------------
 -- El color no decide si algo es emoji: primero decide la cascada tipográfica.
--- Sólo si el cluster ha sido seleccionado por emojifont, y no estamos en code/grid,
+-- Sólo si el cluster ha sido seleccionado por emojifont, y no estamos en código,
 -- se intenta promocionar visualmente a OpenMoji PDF color. Si no hay PDF, queda
 -- el glifo normal de OpenMoji Black / EmojiTextFont.
 local color_emoji_enabled = (os.getenv("MD_COLOR_EMOJI") or "1") == "1"
@@ -1024,7 +1022,6 @@ local function classify_cluster(cluster, context)
 
   if selected == "emojifont"
       and context ~= "code"
-      and context ~= "grid"
       and color_emoji_enabled then
     local asset_hex = openmoji_asset_hex_for_cluster(cluster)
     if asset_hex then
@@ -1365,7 +1362,7 @@ end
 
 -- Experimento: solo estilo visual de celdas, nunca modifica el texto de copia.
 -- Se reutiliza el lexer de Pandoc/Skylighting mediante su writer HTML interno.
-local function mono_styles(text, classes)
+local function code_styles(text, classes, old_terminal)
   if os.getenv("MD_CODE_HIGHLIGHT") ~= "mono" or #classes == 0 then return nil end
   local doc = pandoc.Pandoc({pandoc.CodeBlock(text, pandoc.Attr("", classes, {}))})
   local ok, html = pcall(pandoc.write, doc, "html", {wrap_text = "wrap-none"})
@@ -1374,7 +1371,19 @@ local function mono_styles(text, classes)
   if not body then return nil end
 
   local styles, chunks, stack, offset = {}, {}, {""}, 1
-  local map = {kw="b", cf="b", dt="b", co="i", ["do"]="i", an="i", cv="i"}
+  local map
+  if old_terminal then
+    -- Paleta compartida con Chromium: sólo color.
+    map = {
+      ["kw"]="244B9B", ["cf"]="244B9B", ["dt"]="244B9B", ["im"]="244B9B",
+      ["co"]="526B45", ["do"]="526B45", ["an"]="526B45", ["cv"]="526B45", ["re"]="526B45",
+      ["st"]="8B2525", ["ch"]="8B2525", ["sc"]="8B2525", ["ss"]="8B2525", ["vs"]="8B2525",
+      ["dv"]="7A3E8D", ["bn"]="7A3E8D", ["fl"]="7A3E8D", ["cn"]="7A3E8D", ["bo"]="7A3E8D",
+      ["fu"]="006B72", ["bu"]="006B72",
+    }
+  else
+    map = {kw="b", cf="b", dt="b", co="i", ["do"]="i", an="i", cv="i"}
+  end
   local entities = {amp="&", lt="<", gt=">", quot='"', apos="'", nbsp=utf8.char(160)}
   local function append(s)
     s = s:gsub("&([#%w]+);", function(e)
@@ -1422,7 +1431,16 @@ local function mono_styles(text, classes)
   return styles
 end
 
-local function line_to_grid_cells(line, tabstop, font_context, styles, line_offset)
+-- Glifos directos de la cara activa, sin macros de sustitución de fuentes.
+local function old_terminal_text(text)
+  local glyphs = {}
+  for _, cp in utf8.codes(text) do
+    glyphs[#glyphs+1] = string.format("\\MDOldTerminalChar{%X}", cp)
+  end
+  return table.concat(glyphs)
+end
+
+local function line_to_grid_cells(line, tabstop, font_context, styles, line_offset, ansi)
   -- font_context controla selección de fuente.
   -- La rejilla solo controla presentación.
   font_context = font_context or "code"
@@ -1438,7 +1456,7 @@ local function line_to_grid_cells(line, tabstop, font_context, styles, line_offs
       local n = tabstop - (col % tabstop)
 
       for _ = 1, n do
-        table.insert(cells, { text = " ", width = 1 })
+        table.insert(cells, { text = " ", width = 1, style = type(style) == "table" and style or nil })
       end
 
       col = col + n
@@ -1457,14 +1475,31 @@ local function line_to_grid_cells(line, tabstop, font_context, styles, line_offs
   local indent, leading = 0, true
 
   for _, cell in ipairs(cells) do
-    if leading and cell.text == " " then indent = indent + 1 else leading = false end
-    local visual = render_text_with_policy(cell.text, font_context)
-    if cell.style == "b" then visual = "\\textbf{" .. visual .. "}" end
-    -- La rejilla reserva el avance del glifo, no la corrección itálica de LaTeX.
-    -- \textit añade esa corrección a cada celda; con alineado a la derecha
-    -- adelanta el glifo (p. ej. V junto a A). Un grupo con \itshape no la añade.
-    if cell.style == "i" then visual = "{\\itshape " .. visual .. "}" end
-    table.insert(out, "\\MDGridCell[" .. tostring(cell.width) .. "]{" .. visual .. "}")
+    -- Los espacios con fondo son parte del dibujo, no sangría descartable.
+    if leading and cell.text == " " and not (type(cell.style) == "table" and cell.style.bg) then
+      indent = indent + 1
+    else
+      leading = false
+    end
+    local visual
+    if font_context == "old-terminal" then
+      visual = old_terminal_text(cell.text)
+      if type(cell.style) == "string" then
+        visual = "\\textcolor[HTML]{" .. cell.style .. "}{" .. visual .. "}"
+      end
+    else
+      visual = render_text_with_policy(cell.text, font_context)
+      if cell.style == "b" then visual = "\\textbf{" .. visual .. "}" end
+      -- No introducir la corrección itálica de \textit dentro de la celda.
+      if cell.style == "i" then visual = "{\\itshape " .. visual .. "}" end
+    end
+    if ansi then
+      local style = cell.style or {}
+      table.insert(out, string.format("\\MDAnsiGridCell[%d]{%s}{%s}{%s}",
+        cell.width, style.fg or "", style.bg or "", visual))
+    else
+      table.insert(out, "\\MDGridCell[" .. tostring(cell.width) .. "]{" .. visual .. "}")
+    end
   end
 
   -- La sangría es el número de columnas en blanco al principio: ahí se alinea la marca de continuación.
@@ -1583,7 +1618,7 @@ local function take_original_code_block(el)
   return nil
 end
 
-local function render_grid_block(text, font_context, original_text, styles)
+local function render_grid_block(text, font_context, original_text, styles, ansi)
   -- font_context controla selección de fuente.
   -- MDTextGrid solo controla presentación.
   font_context = font_context or "code"
@@ -1596,10 +1631,16 @@ local function render_grid_block(text, font_context, original_text, styles)
   end
 
   local out = {"\\SmartBeforeCodeBlock", "\\begin{MDTextGrid}"}
+  if font_context == "old-terminal" then
+    table.insert(out, "\\MDOldTerminalFont\\mdseries\\upshape%")
+  end
+  if ansi then table.insert(out, "\\MDAnsiGridSetup%") end
   -- Marca de continuación de las líneas largas, con la misma selección de fuente que el resto del bloque.
   local mark = os.getenv("MD_CODE_WRAP_MARK") or "↳"
   if mark ~= "" then
-    table.insert(out, "\\renewcommand{\\MDContCell}{\\MDGridCell[1]{" .. render_text_with_policy(mark, font_context) .. "}}%")
+    local visual = font_context == "old-terminal" and old_terminal_text(mark)
+        or render_text_with_policy(mark, font_context)
+    table.insert(out, "\\renewcommand{\\MDContCell}{\\MDGridCell[1]{" .. visual .. "}}%")
   end
 
   local lines = {}
@@ -1618,13 +1659,16 @@ local function render_grid_block(text, font_context, original_text, styles)
   local smart = (os.getenv("MD_CODE_SMART_BREAKS") or "1") == "1"
   -- Con margen (ancla de copia o números de línea) la línea en blanco es una fila más y no desaparece al
   -- principio de página: el corte natural pasa de "antes" a "después" del blanco.
-  local blank_rows = (os.getenv("MD_GUTTER_ON") or "0") == "1"
+  local blank_rows = ansi or (os.getenv("MD_GUTTER_ON") or "0") == "1"
   -- El texto de copia (ActualText) solo existe con ancla, es decir, con el código como forma.
   local anchor_on = (os.getenv("MD_ANCHOR_ON") or "0") == "1"
   local base  = tonumber(os.getenv("MD_BREAK_BASE") or "300") or 300
   local boxp  = tonumber(os.getenv("MD_BREAK_BOX") or "5000") or 5000
 
-  local function is_blank(l) return l ~= nil and l:match("^%s*$") ~= nil end
+  local function is_blank(l)
+    if ansi then return l == "" end -- espacios de fondo pintados son celdas
+    return l ~= nil and l:match("^%s*$") ~= nil
+  end
   -- U+2500..U+259F (trazos de caja y bloques): E2 94..96 xx
   local function has_box(l) return l ~= nil and l:find("\226[\148-\150][\128-\191]") ~= nil end
 
@@ -1696,7 +1740,7 @@ local function render_grid_block(text, font_context, original_text, styles)
         while is_blank(lines[j]) do following, j = following + 1, j + 1 end
         copy = source_line .. string.rep("\n", following)
       end
-      local cells, indent = line_to_grid_cells(line, tabstop, font_context, styles, line_offset)
+      local cells, indent = line_to_grid_cells(line, tabstop, font_context, styles, line_offset, ansi)
       table.insert(out, "\\MDGridRow[" .. utf16_hex(copy) .. "]{" .. indent .. "}{" .. cells .. "}%")
     end
     line_offset = line_offset + #line + 1
@@ -1828,12 +1872,22 @@ function Code(el)
   return pandoc.RawInline("latex", raw)
 end
 
+local ansi_art = dofile(pandoc.path.join({pandoc.path.directory(PANDOC_SCRIPT_FILE), "ansi-art.lua"}))
+
 function CodeBlock(el)
-  -- Todo bloque de código va por la rejilla, sea cual sea su clase (terminal, grid, screen…) y la política
-  -- de fuentes: una sola presentación, con margen, ancla de copia y partido de líneas largas.
+  -- Todos usan la misma rejilla. Sólo old-terminal cambia la fuente y el estilo del lexer.
   local original = take_original_code_block(el)
-  local styles = mono_styles(normalize_newlines(el.text), el.classes)
-  return pandoc.RawBlock("latex", render_grid_block(el.text, "code", original, styles))
+  local old_terminal = has_class(el, "old-terminal")
+  if old_terminal and has_class(el, "ascii-art") then
+    local plain, styles = ansi_art.parse(el.text)
+    -- Copiar la obra visible, no secuencias de control del terminal. Conserva
+    -- los espacios y tabs del Markdown original cuando está disponible.
+    local copy = original and ansi_art.parse(original) or plain
+    return pandoc.RawBlock("latex", render_grid_block(plain, "old-terminal", copy, styles, true))
+  end
+  local styles = code_styles(normalize_newlines(el.text), el.classes, old_terminal)
+  return pandoc.RawBlock("latex", render_grid_block(el.text,
+    old_terminal and "old-terminal" or "code", original, styles))
 end
 
 -- Salto de pagina editorial: solo div vacio con clase pagebreak.

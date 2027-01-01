@@ -4,7 +4,7 @@
 # Uso: md2pdf_v3.sh fichero.md [salida.pdf]
 # MD_CHROMIUM_HIGHLIGHT=monochrome|none|nombre|ruta.theme
 #   por defecto: tema editorial junto al script, si existe.
-# MD_CODE_LINENUMBERS=0|1     numeración CSS para bloques reconocidos por Pandoc.
+# MD_CODE_LINENUMBERS=0|1     numeración CSS para todos los bloques de código.
 # MD_CODE_FONT_SIZE=10pt, MD_CODE_LINE_HEIGHT=10.25pt, MD_CODE_INDENT=15pt,
 # MD_CODE_WRAP_INDENT=8      sobreescrituras opcionales del CSS (unidades explícitas).
 # MD_CODE_TRACKING=-0.25pt    espaciado entre caracteres; 0pt lo desactiva.
@@ -20,6 +20,7 @@ export LC_ALL="${LC_ALL:-C.UTF-8}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/bash/pipeline.sh"
+LUA_DIR="${MD2PDF_LUA_DIR:-$SCRIPT_DIR/lua}"
 
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
@@ -52,7 +53,7 @@ if [[ -f "$CSS_DIR/md2pdf-monochrome.theme" ]]; then
 elif [[ -f "$SCRIPT_DIR/md2pdf-monochrome.theme" ]]; then
   DEFAULT_HIGHLIGHT="$SCRIPT_DIR/md2pdf-monochrome.theme"
 fi
-MD_CHROMIUM_HIGHLIGHT="${MD_CHROMIUM_HIGHLIGHT:-$DEFAULT_HIGHLIGHT}"
+export MD_CHROMIUM_HIGHLIGHT="${MD_CHROMIUM_HIGHLIGHT:-$DEFAULT_HIGHLIGHT}"
 MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"
 [[ "$MD_CODE_LINENUMBERS" == 0 || "$MD_CODE_LINENUMBERS" == 1 ]] || { echo "MD_CODE_LINENUMBERS debe ser 0 o 1" >&2; exit 1; }
 
@@ -118,6 +119,7 @@ if [[ "$MD_QPDF" == 1 ]]; then
   need_cmd "$QPDF"
 fi
 [[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS: $MD_CHROMIUM_CSS_SOURCE"
+[[ -f "$LUA_DIR/chromium-code.lua" && -f "$LUA_DIR/ansi-art.lua" ]] || fail "No encuentro chromium-code.lua o ansi-art.lua en $LUA_DIR"
 
 INPUT_ABS="$(cd "$(dirname "$INPUT")" && pwd)/$(basename "$INPUT")"
 OUT_DIR="$(dirname "$INPUT_ABS")"
@@ -256,7 +258,8 @@ markdown_to_HTML5() {
   local title_args=() highlight_args=()
   # La opción antigua permanece compatible con Pandoc 3.1 y 3.15.
   if [[ "$MD_CHROMIUM_HIGHLIGHT" == none ]]; then
-    highlight_args=(--no-highlight)
+    # El filtro antepone default: sin tokens de estilo, pero con filas HTML.
+    highlight_args=(--highlight-style=pygments)
   else
     highlight_args=(--highlight-style="$MD_CHROMIUM_HIGHLIGHT")
   fi
@@ -268,6 +271,7 @@ markdown_to_HTML5() {
   "$PANDOC" \
   --from='markdown+definition_lists+fenced_code_blocks+backtick_code_blocks+smart' \
   --to=html5 --standalone \
+  --lua-filter="$LUA_DIR/chromium-code.lua" \
   --css="$CHROMIUM_CSS" \
   "${highlight_args[@]}" \
   ${title_args[@]+"${title_args[@]}"} \
