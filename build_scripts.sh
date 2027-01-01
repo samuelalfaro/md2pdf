@@ -34,6 +34,10 @@ emit_file() {
 emit_engine() {
   local engine="$1" line
   local dirs=0 pipelines=0 templates=0 lua_dirs=0
+  [[ "$(grep -Fxc '# --- Pipeline ---' "$repo/$engine")" == 1 ]] || {
+    echo "Se requiere un único bloque Pipeline en $engine" >&2
+    return 1
+  }
   {
     IFS= read -r line && [[ "$line" == '#!/usr/bin/env bash' ]] || {
       echo "Falta el shebang Bash de $engine" >&2
@@ -42,6 +46,7 @@ emit_engine() {
     printf '\n# Motor: %s\n' "$engine"
     while IFS= read -r line || [[ -n "$line" ]]; do
       case "$line" in
+        '# --- Pipeline ---') break ;;
         'SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"'|'SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"')
           printf '%s\n' 'SCRIPT_DIR="$bundle"'
           ((dirs+=1))
@@ -99,8 +104,7 @@ build_one() {
   temp=$(mktemp "$out/.$engine-XXXXXXXX")
   {
     printf '%s\n' '#!/usr/bin/env bash' \
-      "# $engine — distribución autocontenida." \
-      '# Motor Bash y recursos de texto integrados.'
+      "# $engine — distribución autocontenida."
     cat "$repo/bash/standalone.sh" || { rm -f -- "$temp"; return 1; }
     printf '\n%s\n' '# --- Motor Bash ---' \
       '# El subshell mantiene independiente el trap EXIT del motor.' \
@@ -109,10 +113,12 @@ build_one() {
       printf '%s\n' 'export MD_CHROMIUM_CSS_SOURCE="${MD_CHROMIUM_CSS_SOURCE:-$bundle/md2pdf-chromium.css}"'
     fi
     emit_engine "$engine" || { rm -f -- "$temp"; return 1; }
-    printf '%s\n' ') # run_engine'
+    printf '%s\n' 'run_pipeline "$@"' ') # run_engine'
     printf '\n%s\n' '# --- Recursos de texto ---' 'unpack_resources() {'
     for f in "${files[@]}"; do emit_file "$f" || { rm -f -- "$temp"; return 1; }; done
-    printf '%s\n' '} # unpack_resources' '' '# --- Punto de entrada ---' 'unpack_resources' 'run_engine "$@"'
+    printf '%s\n' '} # unpack_resources' '' '# --- Pipeline ---' 'run_pipeline() {'
+    sed '1,/^# --- Pipeline ---$/d' "$repo/$engine" || { rm -f -- "$temp"; return 1; }
+    printf '%s\n' '} # run_pipeline' '' 'unpack_resources' 'run_engine "$@"'
   } > "$temp"
   bash -n "$temp" || { rm -f -- "$temp"; return 1; }
   chmod 755 "$temp"

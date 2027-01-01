@@ -293,6 +293,7 @@ inspect_epub() {
   if [[ "$MD_EPUBCHECK" == 1 ]]; then "$EPUBCHECK" "$RESULT" || return; fi
 }
 publish() { [[ -s "$RESULT" ]] && mv -f -- "$RESULT" "$OUT"; }
+# --- Pipeline ---
 pipeline_start
 echo "Generando EPUB: $OUT"
 run_step "Preparando CSS y fuentes" prepare_fonts_css

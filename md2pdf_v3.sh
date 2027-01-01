@@ -251,7 +251,6 @@ for setting in MD_TABLE_BORDER_COLOR:table-border-color MD_TABLE_RULE_COLOR:tabl
   fi
 done
 
-pipeline_start
 
 markdown_to_HTML5() {
   local title_args=() highlight_args=()
@@ -358,6 +357,9 @@ embedded_font_diagnostics() {
     echo "pdffonts no está instalado; inspección de fuentes omitida."
   fi
 }
+
+# --- Pipeline ---
+pipeline_start
 
 # Configuración general al log.
 {

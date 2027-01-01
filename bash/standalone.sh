@@ -1,4 +1,3 @@
-# Inicialización y cierre de la distribución; se ensambla como Bash nativo.
 set -euo pipefail
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) root="${MD_TMP_ROOT:-/c/TMP}" ;;

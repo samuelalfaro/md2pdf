@@ -843,8 +843,26 @@ validate_pdfa() {
   return "$rc"
 }
 
-# Main
-# -----------------------------------------------------------------------------
+# ISSUE
+# Revisar por qué cuando el markdown, contiene horizontal line, tipo:
+#
+# Un parafo
+# ----
+# Otro parrafo
+#
+# Falla al parsearlo como si fuera el yaml, de metadata
+#
+# Sin embargo:
+#
+# Un parafo
+#
+# ----
+#
+# Otro parrafo
+#
+# Funciona perfectamente.
+
+# --- Pipeline ---
 pipeline_start
 STEP_ENABLED[create_pdfa_xmpdata]="$PDF_A_MODE"
 STEP_ENABLED[copy_emoji_assets]="$MD_COLOR_EMOJI"
@@ -870,23 +888,3 @@ run_step "$VERAPDF_STEP" validate_pdfa
 #echo "⏱️ Tiempo acumulado de pasos: ${STEP_TOTAL_SECONDS}s"
 echo "🕑 Tiempo total de reloj: $((SECONDS - PIPELINE_START_SECONDS))s"
 echo "🆗 PDF generado: $OUT_PDF"
-
-
-# ISSUE
-# Revisar por qué cuando el markdown, contiene horizontal line, tipo:
-#
-# Un parafo
-# ----
-# Otro parrafo
-#
-# Falla al parsearlo como si fuera el yaml, de metadata
-#
-# Sin embargo:
-#
-# Un parafo
-#
-# ----
-#
-# Otro parrafo
-#
-# Funciona perfectamente.
