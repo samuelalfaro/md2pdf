@@ -4,7 +4,8 @@
 |---|---|
 | `UTF-8-demo.md` | El UTF-8-demo de Markus Kuhn dentro de un bloque de código: matemáticas, IPA, APL, cajas, griego politónico, georgiano, ruso, tailandés, amárico, runas, braille y tablas de trazos. Origen del modo rejilla; sirve también para revisar los cortes de página (deben caer en línea en blanco). |
 | `CopiaCodigo.md` | Código de varios lenguajes (Python con tabuladores, YAML, Java, JavaScript) con líneas largas y líneas en blanco: ajuste de línea, margen, números y copia con Ctrl+A / Ctrl+C. |
-| `enlaces_stress.md` | Enlaces largos, en negrita, en listas y cerca de los márgenes: subrayado, halo y corona. |
+| `enlaces_stress.md` | Enlaces largos, en negrita, en listas y en celdas: subrayado, halo, corona y copia. |
+| `Tablas.md` | Tabla compacta, tabla larga multipágina, cabecera repetida y leyenda. |
 | `Encabezados.md` | Encabezados con comillas, signos y emoji. |
 | `PageMargins.md` | Tres páginas para comprobar las zonas par/impar, las marcas H1/H2 y la copia del cuerpo. |
 | `Herramientas.md` | Emoji y escrituras mezcladas en encabezados. |
