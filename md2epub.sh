@@ -44,7 +44,10 @@ for var in MD_EPUB_SPLIT_LEVEL MD_EPUB_TOC_DEPTH; do
   [[ "${!var}" =~ ^[1-6]$ ]] || fail "$var debe estar entre 1 y 6"
 done
 [[ "$MD_EPUBCHECK" == 0 ]] || need_cmd "$EPUBCHECK"
-SUBSET_ENABLED=0
+# Solo los pasos opcionales figuran aquí; los demás se ejecutan siempre.
+declare -A STEP_ENABLED=(
+  [subset_fonts]=0
+)
 SUBSET_SKIP_REASON=""
 if [[ "$MD_EPUB_SUBSET" == 1 ]]; then
   if ! command -v "$PYTHON" >/dev/null 2>&1; then
@@ -53,7 +56,7 @@ if [[ "$MD_EPUB_SUBSET" == 1 ]]; then
     SUBSET_SKIP_REASON="No está disponible fontTools (python3-fonttools)"
   else
     [[ -f "$SCRIPT_DIR/md2epub-subset.py" ]] || fail "No encuentro md2epub-subset.py"
-    SUBSET_ENABLED=1
+    STEP_ENABLED[subset_fonts]=1
   fi
   if [[ -n "$SUBSET_SKIP_REASON" ]]; then
     printf '⚠️ Subconjuntado omitido: %s. Se conservan las fuentes completas.\n' "$SUBSET_SKIP_REASON" >&2
@@ -91,11 +94,8 @@ trap cleanup EXIT
 # El mismo patrón de progreso de los motores PDF. Las funciones deben
 # comunicarse a través de los temporales: se ejecutan en un subproceso.
 run_step() {
-  if [[ "$1" == --if ]]; then
-    [[ "$2" == 1 ]] || return 0
-    shift 2
-  fi
   local label="$1"; shift
+  [[ "${STEP_ENABLED[$1]:-1}" == 1 ]] || return 0
   local start=$SECONDS elapsed status pid i spinner_char
   local spinner='◐◒◑◓' spinner_len=4
   {
@@ -213,7 +213,7 @@ echo "Generando EPUB: $OUT"
 run_step "Preparando CSS y fuentes" prepare_fonts_css
 run_step "Markdown → HTML5" make_html
 run_step "HTML5 → EPUB 3" make_epub
-run_step --if "$SUBSET_ENABLED" "Subconjuntando fuentes" subset_fonts
+run_step "Subconjuntando fuentes" subset_fonts
 run_step "Inspeccionando EPUB" inspect_epub
 run_step "Publicando EPUB final" publish
 echo "🕑 Tiempo total de reloj: $((SECONDS-START))s"
