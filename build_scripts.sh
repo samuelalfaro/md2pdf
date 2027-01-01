@@ -13,6 +13,7 @@ out="$(cd "$out" && pwd)"
 # Los recursos son texto: se conservan legibles en here-docs literales.
 emit_file() {
   local file="$1" marker
+  [[ "$file" != *.sh ]] || { echo "Un recurso no puede ser Bash: $file" >&2; return 1; }
   marker="MD2PDF_PAYLOAD_${file//[^A-Za-z0-9]/_}_END"
   [[ -f "$repo/$file" ]] || { echo "Falta $file" >&2; return 1; }
   if grep -Fxq "$marker" "$repo/$file"; then
@@ -28,12 +29,61 @@ emit_file() {
   printf '%s\n' "$marker"
 }
 
+# Sólo se sustituyen las declaraciones de ruta y source conocidas, de forma
+# literal y comprobando su número. El resto del motor se copia sin cambios.
+emit_engine() {
+  local engine="$1" line
+  local dirs=0 pipelines=0 templates=0 lua_dirs=0
+  {
+    IFS= read -r line && [[ "$line" == '#!/usr/bin/env bash' ]] || {
+      echo "Falta el shebang Bash de $engine" >&2
+      return 1
+    }
+    printf '\n# Motor: %s\n' "$engine"
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      case "$line" in
+        'SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"'|'SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"')
+          printf '%s\n' 'SCRIPT_DIR="$bundle"'
+          ((dirs+=1))
+          ;;
+        'source "$SCRIPT_DIR/bash/pipeline.sh"')
+          printf '\n%s\n' '# --- bash/pipeline.sh ---'
+          cat "$repo/bash/pipeline.sh" || return 1
+          printf '\n%s\n' '# --- fin de bash/pipeline.sh ---'
+          ((pipelines+=1))
+          ;;
+        'source "$SCRIPT_DIR/bash/render-template.sh"')
+          printf '\n%s\n' '# --- bash/render-template.sh ---'
+          cat "$repo/bash/render-template.sh" || return 1
+          printf '\n%s\n' '# --- fin de bash/render-template.sh ---'
+          ((templates+=1))
+          ;;
+        'LUA_DIR="${MD2PDF_LUA_DIR:-$(dirname "$SCRIPT_PATH")/lua}"')
+          printf '%s\n' 'LUA_DIR="${MD2PDF_LUA_DIR:-$SCRIPT_DIR/lua}"'
+          ((lua_dirs+=1))
+          ;;
+        'source "$SCRIPT_DIR/bash/'*)
+          echo "Módulo Bash no previsto en $engine: $line" >&2
+          return 1
+          ;;
+        *) printf '%s\n' "$line" ;;
+      esac
+    done
+  } < "$repo/$engine"
+  local expected=0
+  [[ "$engine" != md2pdf_v5.sh ]] || expected=1
+  [[ "$dirs" == 1 && "$pipelines" == 1 && "$templates" == "$expected" && "$lua_dirs" == "$expected" ]] || {
+    echo "Declaraciones de ensamblado incompletas o duplicadas en $engine" >&2
+    return 1
+  }
+}
+
 build_one() {
   local engine="$1" temp f
-  local -a files=("$engine" LICENSE NOTICE.md bash/pipeline.sh)
+  local -a files=(LICENSE NOTICE.md)
   case "$engine" in
     md2pdf_v5.sh)
-      files+=(bash/render-template.sh latex/preamble.tex.in latex/header.tex.in latex/xmpdata.tex.in)
+      files+=(latex/preamble.tex.in latex/header.tex.in latex/xmpdata.tex.in)
       ;;
     md2pdf_v3.sh|md2epub.sh)
       files+=(md2pdf-chromium.css md2pdf-monochrome.theme)
@@ -48,37 +98,18 @@ build_one() {
   fi
   temp=$(mktemp "$out/.$engine-XXXXXXXX")
   {
-    cat <<'RUNNER'
-#!/usr/bin/env bash
-# Distribución autocontenida generada por build_scripts.sh. No editar.
-# Los motores y sus recursos se extraen a una carpeta temporal privada.
-set -euo pipefail
-case "$(uname -s)" in
-  MINGW*|MSYS*|CYGWIN*) root="${MD_TMP_ROOT:-/c/TMP}" ;;
-  *) root="${MD_TMP_ROOT:-${TMPDIR:-/tmp}}" ;;
-esac
-mkdir -p "$root"
-bundle=$(mktemp -d "${root%/}/md2pdf-standalone-XXXXXXXX")
-bundle="$(cd "$bundle" && pwd)"
-finish_bundle() {
-  local rc=$?
-  if [[ "${DEBUG:-1}" == 0 && "$rc" == 0 ]]; then
-    rm -rf -- "$bundle"
-  else
-    printf '\nRecursos autocontenidos conservados en: %s\n' "$bundle"
-  fi
-}
-trap finish_bundle EXIT
-RUNNER
+    printf '%s\n' '#!/usr/bin/env bash' \
+      '# Distribución autocontenida generada por build_scripts.sh. No editar.'
+    cat "$repo/bash/standalone.sh" || { rm -f -- "$temp"; return 1; }
     for f in "${files[@]}"; do emit_file "$f" || { rm -f -- "$temp"; return 1; }; done
-    cat <<'RUNNER'
-# Todo el trabajo del motor queda debajo de la misma raíz temporal.
-export MD_TMP_ROOT="$bundle"
-RUNNER
+    # El subshell nativo conserva el trap EXIT del motor separado del
+    # encargado de retirar el directorio de recursos, también al fallar.
+    printf '\n%s\n' '# Ejecución del motor' '(' 'export MD_TMP_ROOT="$bundle"'
     if [[ "$engine" == md2pdf_v3.sh || "$engine" == md2epub.sh ]]; then
       printf '%s\n' 'export MD_CHROMIUM_CSS_SOURCE="${MD_CHROMIUM_CSS_SOURCE:-$bundle/md2pdf-chromium.css}"'
     fi
-    printf 'bash "$bundle/%s" "$@"\n' "$engine"
+    emit_engine "$engine" || { rm -f -- "$temp"; return 1; }
+    printf '%s\n' ')'
   } > "$temp"
   bash -n "$temp" || { rm -f -- "$temp"; return 1; }
   chmod 755 "$temp"

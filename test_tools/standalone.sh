@@ -28,7 +28,27 @@ mkdir -p "$tmp/isolated space" "$tmp/other build"
 "$repo/build_scripts.sh" "$tmp/isolated space"
 "$repo/build_scripts.sh" "$tmp/other build"
 for script in md2pdf_v3.sh md2pdf_v5.sh md2epub.sh; do
-  cmp "$tmp/isolated space/$script" "$tmp/other build/$script"
+  artifact="$tmp/isolated space/$script"
+  cmp "$artifact" "$tmp/other build/$script"
+  bash -n "$artifact"
+  grep -Fxq 'run_step() {' "$artifact"
+  [[ "$(grep -c '^#!/usr/bin/env bash$' "$artifact")" == 1 ]]
+  if grep -Eq '^cat > "[$]bundle/[^"]+\.sh"|^bash "[$]bundle/|^source "[$]SCRIPT_DIR/bash/' "$artifact"; then
+    echo "Bash materializado como recurso en $script" >&2; exit 1
+  fi
+  if [[ "$script" == md2pdf_v5.sh ]]; then
+    grep -Fxq 'render_template() {' "$artifact"
+  fi
+  # Una salida prematura debe conservar el estado del motor y los recursos,
+  # pero no debe crear ningún fichero Bash, incluso con DEBUG=0.
+  rc_single=0 rc_module=0
+  MD_TMP_ROOT="$tmp/fallo-$script" "$artifact" > "$tmp/$script.failure" 2>&1 || rc_single=$?
+  "$repo/$script" >/dev/null 2>&1 || rc_module=$?
+  [[ "$rc_single" -ne 0 && "$rc_single" == "$rc_module" ]]
+  grep -F 'Recursos autocontenidos conservados en:' "$tmp/$script.failure"
+  if find "$tmp/fallo-$script" -type f -name '*.sh' | grep -q .; then
+    echo "Se extrajo Bash durante la ejecución de $script" >&2; exit 1
+  fi
 done
 printf '# Prueba autónoma\n\nTexto de prueba autocontenido.\n\n```java\n// JAVA\nint x = 1;\n```\n' > "$tmp/prueba.md"
 cd "$tmp/isolated space"
