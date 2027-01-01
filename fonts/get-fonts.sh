@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Descarga las fuentes de docker/fonts.txt y las deja en el directorio destino.
+# Descarga las fuentes de fonts/fonts.txt y las deja en el directorio destino.
 # Uso: get-fonts.sh fonts.txt destino
 # Con FONTS_UNPINNED=1 acepta hashes TODO (los imprime para copiarlos al fichero).
 set -euo pipefail
