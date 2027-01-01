@@ -42,10 +42,18 @@ for var in MD_EPUB_SPLIT_LEVEL MD_EPUB_TOC_DEPTH; do
   [[ "${!var}" =~ ^[1-6]$ ]] || fail "$var debe estar entre 1 y 6"
 done
 [[ "$MD_EPUBCHECK" == 0 ]] || need_cmd "$EPUBCHECK"
+SUBSET_SKIP_REASON=""
 if [[ "$MD_EPUB_SUBSET" == 1 ]]; then
-  need_cmd "$PYTHON"
-  "$PYTHON" -c 'import fontTools.subset' 2>/dev/null || fail "Se necesita fontTools (python3-fonttools) para MD_EPUB_SUBSET=1"
-  [[ -f "$SCRIPT_DIR/md2epub-subset.py" ]] || fail "No encuentro md2epub-subset.py"
+  if ! command -v "$PYTHON" >/dev/null 2>&1; then
+    SUBSET_SKIP_REASON="No encuentro el intérprete Python: $PYTHON"
+  elif ! "$PYTHON" -c 'import fontTools.subset' >/dev/null 2>&1; then
+    SUBSET_SKIP_REASON="No está disponible fontTools (python3-fonttools)"
+  else
+    [[ -f "$SCRIPT_DIR/md2epub-subset.py" ]] || fail "No encuentro md2epub-subset.py"
+  fi
+  if [[ -n "$SUBSET_SKIP_REASON" ]]; then
+    printf '⚠️ Subconjuntado omitido: %s. Se conservan las fuentes completas.\n' "$SUBSET_SKIP_REASON" >&2
+  fi
 fi
 [[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS común: $MD_CHROMIUM_CSS_SOURCE"
 [[ -f "$MD_EPUB_CSS_SOURCE" ]] || fail "No encuentro el CSS EPUB: $MD_EPUB_CSS_SOURCE"
@@ -146,6 +154,10 @@ subset_fonts() {
     echo "Subconjuntado desactivado; se conservan las fuentes originales"
     return 0
   fi
+  if [[ -n "$SUBSET_SKIP_REASON" ]]; then
+    printf 'Subconjuntado omitido: %s. Se conservan las fuentes completas.\n' "$SUBSET_SKIP_REASON"
+    return 0
+  fi
   "$PYTHON" "$SCRIPT_DIR/md2epub-subset.py" "$RESULT"
 }
 inspect_epub() {
@@ -154,12 +166,18 @@ inspect_epub() {
   if [[ "$MD_EPUBCHECK" == 1 ]]; then "$EPUBCHECK" "$RESULT" || return; fi
 }
 publish() { [[ -s "$RESULT" ]] && mv -f -- "$RESULT" "$OUT"; }
+SUBSET_STEP="Subconjuntando fuentes"
+if [[ "$MD_EPUB_SUBSET" == 0 ]]; then
+  SUBSET_STEP="Subconjuntado de fuentes (desactivado)"
+elif [[ -n "$SUBSET_SKIP_REASON" ]]; then
+  SUBSET_STEP="Subconjuntado de fuentes (omitido)"
+fi
 START=$SECONDS
 echo "Generando EPUB: $OUT"
 run_step "Preparando CSS y fuentes" prepare_fonts_css
 run_step "Markdown → HTML5" make_html
 run_step "HTML5 → EPUB 3" make_epub
-run_step "Subconjuntando fuentes" subset_fonts
+run_step "$SUBSET_STEP" subset_fonts
 run_step "Inspeccionando EPUB" inspect_epub
 run_step "Publicando EPUB final" publish
 echo "🕑 Tiempo total: $((SECONDS-START))s"

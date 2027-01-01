@@ -157,10 +157,13 @@ se elimina la regla de página A4 de la copia temporal del CSS.
 MD_EPUBCHECK=1 ./md2epub.sh tests/EPUB.md
 MD_EPUB_SUBSET=1 ./md2epub.sh documento.md libro-ligero.epub
 bash tests/epub.sh
+bash tests/epub-optional.sh
 ```
 
 Utiliza `pandoc`, Bash, Perl y `unzip`; `epubcheck` es opcional.
-Para subconjuntar: Python 3 y fontTools (`sudo apt install python3-fonttools` en Mint/Debian).
+Python 3 y fontTools son opcionales (`sudo apt install python3-fonttools` en Mint/Debian).
+Solo se consultan si `MD_EPUB_SUBSET=1`; si falta cualquiera de los dos,
+se muestra un aviso y se publica el EPUB con las fuentes completas.
 No necesita Chromium, LuaLaTeX ni QPDF. Si no se especifica el CSS común, usa el
 situado junto al script (si existe), o la copia instalada.
 
@@ -175,11 +178,11 @@ situado junto al script (si existe), o la copia instalada.
 | `MD_EPUB_SPLIT_LEVEL` / `MD_EPUB_TOC_DEPTH` | `1` / `3` | Capítulos e índice |
 | `MD_EPUB_TITLE_PAGE` | `0` | 1 crea una página de título |
 | `MD_EPUBCHECK` | `0` | 1 comprueba el EPUB antes de publicarlo |
-| `MD_EPUB_SUBSET` | `0` | 1 reduce las fuentes del EPUB al repertorio del libro |
+| `MD_EPUB_SUBSET` | `0` | 1 reduce las fuentes si Python y fontTools están disponibles |
 | `PYTHON` | `python3` | Intérprete para el subconjuntado |
 
 Por defecto el EPUB incluye **los ficheros TTF completos** declarados en el CSS.
-Con `MD_EPUB_SUBSET=1`, un paso posterior de fontTools trabaja sobre el EPUB ya
+Con `MD_EPUB_SUBSET=1` y las dependencias opcionales presentes, un paso posterior de fontTools trabaja sobre el EPUB ya
 generado, sin alterar XHTML, CSS, metadatos ni recursos. Conserva un repertorio
 común a todas las caras y fallbacks, obtenido del contenido final (incluidos
 índice, SVG y CSS), más caracteres de seguridad para marcadores, numeración,
