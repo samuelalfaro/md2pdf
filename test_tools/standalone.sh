@@ -32,12 +32,12 @@ for script in md2pdf_v3.sh md2pdf_v5.sh md2epub.sh; do
   cmp "$artifact" "$tmp/other build/$script"
   bash -n "$artifact"
   grep -Fxq 'run_step() {' "$artifact"
-  grep -Fxq 'run_engine() (' "$artifact"
-  grep -Fxq ') # run_engine' "$artifact"
+  grep -Fxq 'run_engine() {' "$artifact"
+  grep -Fxq '} # run_engine' "$artifact"
   grep -Fxq 'unpack_resources() {' "$artifact"
   [[ "$(tail -n1 "$artifact")" == 'run_engine "$@"' ]]
   # El motor queda accesible antes de los recursos textuales.
-  motor_line=$(grep -nFx 'run_engine() (' "$artifact" | cut -d: -f1)
+  motor_line=$(grep -nFx 'run_engine() {' "$artifact" | cut -d: -f1)
   resources_line=$(grep -nFx 'unpack_resources() {' "$artifact" | cut -d: -f1)
   pipeline_line=$(grep -nFx 'run_pipeline() {' "$artifact" | cut -d: -f1)
   [[ "$motor_line" -lt "$resources_line" && "$resources_line" -lt "$pipeline_line" ]]
@@ -45,22 +45,18 @@ for script in md2pdf_v3.sh md2pdf_v5.sh md2epub.sh; do
   cmp <(grep '^run_step ' "$repo/$script") <(grep '^run_step ' "$artifact")
   [[ "$(grep -c '^pipeline_start$' "$artifact")" == 1 ]]
   [[ "$(grep -c '^#!/usr/bin/env bash$' "$artifact")" == 1 ]]
-  if grep -Eq '^cat > "[$]bundle/[^"]+\.sh"|^bash "[$]bundle/|^source "[$]SCRIPT_DIR/bash/' "$artifact"; then
+  if grep -Eq '^cat > "[$]resource_dir/[^"]+\.sh"|^bash "[$]resource_dir/|^source "[$]SCRIPT_DIR/bash/' "$artifact"; then
     echo "Bash materializado como recurso en $script" >&2; exit 1
   fi
   if [[ "$script" == md2pdf_v5.sh ]]; then
     grep -Fxq 'render_template() {' "$artifact"
   fi
-  # Una salida prematura debe conservar el estado del motor y los recursos,
-  # pero no debe crear ningún fichero Bash, incluso con DEBUG=0.
+  # Una salida prematura sin entrada no necesita ningún temporal.
   rc_single=0 rc_module=0
   MD_TMP_ROOT="$tmp/fallo-$script" "$artifact" > "$tmp/$script.failure" 2>&1 || rc_single=$?
   "$repo/$script" >/dev/null 2>&1 || rc_module=$?
   [[ "$rc_single" -ne 0 && "$rc_single" == "$rc_module" ]]
-  grep -F 'Recursos autocontenidos conservados en:' "$tmp/$script.failure"
-  if find "$tmp/fallo-$script" -type f -name '*.sh' | grep -q .; then
-    echo "Se extrajo Bash durante la ejecución de $script" >&2; exit 1
-  fi
+  [[ ! -e "$tmp/fallo-$script" ]]
 done
 printf '# Prueba autónoma\n\nTexto de prueba autocontenido.\n\n```java\n// JAVA\nint x = 1;\n```\n' > "$tmp/prueba.md"
 if [[ -f "$repo/lua/ansi-art.lua" ]]; then
@@ -70,9 +66,61 @@ fi
 
 cd "$tmp/isolated space"
 # Ejecutar desde fuera del checkout, sin hojas CSS ni Lua junto al artefacto.
-./md2pdf_v3.sh "$tmp/prueba.md" "$tmp/single-v3.pdf"
-./md2pdf_v5.sh "$tmp/prueba.md" "$tmp/single-v5.pdf"
-./md2epub.sh "$tmp/prueba.md" "$tmp/single.epub"
+# Cada ejecución con DEBUG=1 debe tener una única carpeta raíz, que contiene
+# el log, los productos intermedios y sólo los recursos de su motor.
+check_layout() {
+  local script="$1" root="$2" work resource module
+  local -a dirs lua_expected
+  mapfile -t dirs < <(find "$root" -mindepth 1 -maxdepth 1 -type d)
+  [[ "${#dirs[@]}" == 1 ]]
+  work="${dirs[0]}"
+  [[ "${work##*/}" != md2pdf-standalone-* && -f "$work/pipeline.log" ]]
+  resource="$work/resources"
+  [[ -f "$resource/LICENSE" && -f "$resource/NOTICE.md" ]]
+  case "$script" in
+    md2pdf_v3.sh)
+      lua_expected=(ansi-art.lua chromium-code.lua)
+      [[ -f "$resource/md2pdf-chromium.css" && -f "$work/md2pdf-chromium.css" ]]
+      [[ ! -e "$resource/latex" && ! -e "$resource/md2epub.css" && ! -e "$resource/fonts" ]]
+      ;;
+    md2pdf_v5.sh)
+      lua_expected=(ansi-art.lua codecopy.lua filter.lua fxlib.lua gridwrap.lua linkcopy.lua tablefx.lua ttfglyph.lua)
+      [[ -f "$resource/latex/preamble.tex.in" && -f "$work/preamble-md2pdf.tex" ]]
+      [[ ! -e "$resource/md2pdf-chromium.css" && ! -e "$resource/md2epub.css" && ! -e "$resource/fonts" ]]
+      ;;
+    md2epub.sh)
+      lua_expected=(ansi-art.lua chromium-code.lua epub.lua)
+      [[ -f "$resource/md2epub.css" && -f "$resource/md2epub-subset.py" && -d "$resource/fonts/licenses" ]]
+      [[ -f "$work/md2epub.css" && ! -e "$resource/latex" ]]
+      ;;
+  esac
+  cmp <(printf '%s\n' "${lua_expected[@]}") <(find "$resource/lua" -maxdepth 1 -type f -printf '%f\n' | sort)
+  for module in "${lua_expected[@]}"; do cmp "$resource/lua/$module" "$repo/lua/$module"; done
+  [[ -z "$(find "$work" -name 'md2pdf-standalone-*' -o -name '*.sh')" ]]
+  printf 'OK: un único temporal y recursos propios de %s\n' "$script"
+}
+for engine in md2pdf_v3.sh md2pdf_v5.sh md2epub.sh; do
+  case "$engine" in
+    md2pdf_v3.sh) result=single-v3.pdf ;;
+    md2pdf_v5.sh) result=single-v5.pdf ;;
+    md2epub.sh) result=single.epub ;;
+  esac
+  root="$tmp/debug-$engine"
+  DEBUG=1 MD_TMP_ROOT="$root" "./$engine" "$tmp/prueba.md" "$tmp/$result" > "$tmp/$engine.debug" 2>&1 || { cat "$tmp/$engine.debug"; exit 1; }
+  check_layout "$engine" "$root"
+  [[ "$(grep -ic 'temporales conservados en:' "$tmp/$engine.debug")" == 1 ]]
+  [[ "$(grep -ic 'log completo:' "$tmp/$engine.debug")" == 1 ]]
+  # Error posterior a la creación: se conserva el único temporal incluso con DEBUG=0.
+  root="$tmp/error-$engine"
+  if DEBUG=0 MD_TMP_ROOT="$root" MD2PDF_LUA_DIR="$tmp/no-existe" "./$engine" "$tmp/prueba.md" "$tmp/fallo-$result" > "$tmp/$engine.error" 2>&1; then
+    echo "La ruta Lua inexistente no provocó error: $engine" >&2; exit 1
+  fi
+  [[ "$(find "$root" -mindepth 1 -maxdepth 1 -type d | wc -l)" == 1 ]]
+  [[ "$(find "$root" -name pipeline.log | wc -l)" == 1 ]]
+  [[ "$(grep -ic 'temporales conservados en:' "$tmp/$engine.error")" == 1 ]]
+  # DEBUG=0 correcto: elimina todo el directorio, incluidos los recursos.
+  "./$engine" "$tmp/prueba.md" "$tmp/clean-$result"
+done
 MD_CHROMIUM_CSS_SOURCE="$repo/md2pdf-chromium.css" "$repo/md2pdf_v3.sh" "$tmp/prueba.md" "$tmp/module-v3.pdf"
 "$repo/md2pdf_v5.sh" "$tmp/prueba.md" "$tmp/module-v5.pdf"
 "$repo/md2epub.sh" "$tmp/prueba.md" "$tmp/module.epub"
@@ -107,7 +155,7 @@ if [[ -f "$repo/tests/OldTerminal.md" ]] && command -v mutool >/dev/null 2>&1; t
   echo 'OK: MuPDF conserva la sangría y ambas cajas de OldTerminal'
 fi
 # DEBUG=0 no deja el directorio de recursos de una ejecución correcta.
-if find "$MD_TMP_ROOT" -maxdepth 1 -name 'md2pdf-standalone-*' | grep -q .; then
+if find "$MD_TMP_ROOT" -mindepth 1 -maxdepth 1 | grep -q .; then
   echo 'Quedaron recursos autocontenidos tras terminar' >&2; exit 1
 fi
 echo 'OK: módulos y tres scripts autónomos, PDF visualmente idéntico, EPUB y licencias correctos'

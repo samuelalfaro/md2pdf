@@ -518,13 +518,18 @@ Contiene su código, el ejecutor común y los recursos de texto necesarios
 No descarga nada ni instala dependencias. El constructor ensambla el motor y
 los módulos Bash como código ejecutable directamente (sin extraer scripts ni
 lanzar otro intérprete). Los heredocs literales contienen exclusivamente
-recursos que requieren fichero: se materializan en una carpeta temporal privada.
+recursos que requieren fichero: se materializan en el subdirectorio
+`resources/` del único directorio temporal de cada conversión. No se crea
+un directorio externo `md2pdf-standalone-*`. Cada motor incluye sólo los
+recursos propios: v3 usa CSS, tema y filtros HTML; EPUB añade su CSS, filtro,
+subconjuntador y licencias; v5 usa las plantillas LaTeX y sus módulos Lua.
 El motor `run_engine` aparece primero, los recursos de texto se agrupan en
 `unpack_resources` y la secuencia completa de pasos (`run_pipeline`) queda
 al final. El propio fichero se puede leer, editar y adaptar sin
 el repositorio ni los módulos originales; el Bash se comprueba con `bash -n`.
 `DEBUG=1` conserva también esos recursos para poder reproducir el diagnóstico;
-`DEBUG=0` limpia los temporales al completar correctamente el trabajo.
+`DEBUG=0` limpia los temporales al completar correctamente el trabajo;
+si falla una conversión, conserva su directorio y log.
 
 Los programas externos (Pandoc, Chromium, LuaLaTeX, QPDF, etc.), las TTF y
 los PDF de OpenMoji siguen siendo infraestructura externa. Python y fontTools
