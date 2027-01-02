@@ -76,6 +76,8 @@ cat >> "$tmp/prueba.md" <<'EOF'
 Fórmula inline: $x^2+y^2=z^2$.
 
 $$\frac{1}{2}+\sqrt{3}$$
+
+Código postal: [[_____]]
 EOF
 
 cd "$tmp/isolated space"
@@ -155,6 +157,16 @@ for v in v3 v5; do
   cmp "$tmp/single-$v.png" "$tmp/module-$v.png"
 done
 pdfinfo -meta "$tmp/single-v5.pdf" | grep -q 'pdfaid:'
+# [[_____]] es en v5 un campo de formulario de cinco caracteres, sin NeedAppearances.
+for f in "$tmp/single-v5.pdf" "$tmp/module-v5.pdf"; do
+  qpdf --qdf --object-streams=disable "$f" "$f.qdf"
+  [[ "$(grep -ac '/Subtype /Widget' "$f.qdf")" == 1 ]]
+  grep -aq '/MaxLen 5$' "$f.qdf"
+  if grep -aq '/NeedAppearances' "$f.qdf"; then
+    echo 'El formulario no debe pedir apariencias al visor' >&2; exit 1
+  fi
+done
+echo 'OK: campo de formulario en v5'
 for f in "$tmp/single.epub" "$tmp/module.epub"; do
   unzip -tq "$f"
   unzip -p "$f" EPUB/text/ch001.xhtml | grep -F 'Texto de prueba autocontenido.'
