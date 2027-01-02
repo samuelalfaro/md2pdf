@@ -14,6 +14,12 @@ respuestas debajo, estructura intacta y texto, código, fórmulas y emojis que s
 El resultado se escribe junto al `.md`. Hacen falta Pandoc, el motor de cada script y las fuentes, que se
 descargan con `./fonts/get-fonts.sh`: ver [Instalación](docs/instalacion.md).
 
+**Sin clonar el repositorio.** Cada script existe también en un solo fichero, siempre en su última versión:
+[`md2pdf_v5.sh`](https://github.com/samuelalfaro/md2pdf/releases/download/scripts/md2pdf_v5.sh),
+[`md2pdf_v3.sh`](https://github.com/samuelalfaro/md2pdf/releases/download/scripts/md2pdf_v3.sh) y
+[`md2epub.sh`](https://github.com/samuelalfaro/md2pdf/releases/download/scripts/md2epub.sh). Las instrucciones están en
+[su página de descarga](https://github.com/samuelalfaro/md2pdf/releases/tag/scripts).
+
 ## ¿Cuál uso?
 
 | | `md2pdf_v5.sh` | `md2pdf_v3.sh` | `md2epub.sh` |

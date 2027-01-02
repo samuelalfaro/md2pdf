@@ -49,3 +49,59 @@ jobs:
           name: md2pdf-standalone-scripts
           path: dist/*.sh
           if-no-files-found: error
+  # Tras cada cambio en main, si las pruebas pasan, los scripts quedan en la release
+  # «scripts», siempre en las mismas direcciones y sin necesitar cuenta de GitHub.
+  publish:
+    needs: trixie
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: publish-scripts
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: md2pdf-standalone-scripts
+          path: dist
+      - name: Update the scripts release
+        shell: bash
+        run: |
+          # Si main ya ha avanzado, publicará la ejecución de ese commit.
+          if [[ "$(gh api "repos/$GH_REPO/git/ref/heads/main" -q .object.sha)" != "$GITHUB_SHA" ]]; then
+            echo 'main ha avanzado; no se publica este commit.'; exit 0
+          fi
+          # Con ellos van el descargador de fuentes y sus listas: funciona suelto.
+          cp fonts/get-fonts.sh fonts/fonts.txt dist/
+          [[ ! -f fonts/SHA256SUMS ]] || cp fonts/SHA256SUMS dist/
+          (cd dist && sha256sum -- *.sh > scripts.sha256)
+          cat > notas.md <<EOF
+          Última versión de los scripts autocontenidos: cada uno es un solo fichero, con todo dentro salvo los
+          programas y las fuentes. Se actualiza sola con cada cambio en \`main\` que pasa las pruebas.
+
+          Commit: $GITHUB_SHA ($(git log -1 --format=%cs))
+
+          \`\`\`bash
+          base=https://github.com/$GH_REPO/releases/download/scripts
+          curl -fLO "\$base/md2pdf_v5.sh"      # o md2pdf_v3.sh, o md2epub.sh
+          curl -fLO "\$base/get-fonts.sh" -fLO "\$base/fonts.txt"
+          bash get-fonts.sh                   # solo la primera vez
+          bash md2pdf_v5.sh documento.md
+          \`\`\`
+
+          Programas necesarios: [Instalación](https://github.com/$GH_REPO/blob/main/docs/instalacion.md).
+          EOF
+          if gh release view scripts > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/scripts" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            gh release edit scripts --notes-file notas.md
+          else
+            gh release create scripts --target "$GITHUB_SHA" --prerelease \
+              --title 'Scripts: última versión' --notes-file notas.md
+          fi
+          gh release upload scripts dist/* --clobber
