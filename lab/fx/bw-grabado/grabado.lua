@@ -30,7 +30,7 @@ local size = 72  -- pt visual aprox. en user space
 
 local function fmt(v)
   local s = string.format("%.3f", v)
-  return (s:gsub("0+$", ""):gsub("%.", ""))
+  return (s:gsub("0+$", ""):gsub("%.$", ""))
 end
 
 -- Caja de un glifo en coordenadas de usuario (escala size/units).
