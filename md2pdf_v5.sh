@@ -880,7 +880,7 @@ font_diagnostics() {
 }
 
 embedded_font_diagnostics() {
-  local pdf="$OUT_PDF"
+  local pdf="$TMPDIR/${BASE}.pdf"
   {
     echo "===== MD-FONT-DIAG EMBEDDED ====="
     if command -v pdffonts >/dev/null 2>&1; then
@@ -966,6 +966,13 @@ validate_pdfa_failure() {
 #
 # Funciona perfectamente.
 
+# El TeX completo: plantillas de la cabecera, Pandoc y, delante, el preámbulo
+# (\DocumentMetadata va antes de \documentclass, y Pandoc no deja ponerlo ahí).
+make_tex() {
+  generate_preamble && generate_header && run_pandoc || return
+  inject_preamble_into_tex
+}
+
 # --- Pipeline ---
 pipeline_start
 STEP_ENABLED[create_pdfa_xmpdata]="$PDF_A_MODE"
@@ -979,16 +986,13 @@ fi
 
 run_step "Preparando metadatos PDF/A" create_pdfa_xmpdata
 run_step "Diagnostico de fuentes" font_diagnostics
-run_step "Generando preambulo LaTeX" generate_preamble
-run_step "Generando header LaTeX" generate_header
-run_step "Generando TeX con Pandoc" run_pandoc
+run_step "Markdown → TeX" make_tex
 run_step "Copiando assets OpenMoji usados" copy_emoji_assets
-run_step "Uniendo preambulo y TeX" inject_preamble_into_tex
-run_step "Compilando PDF con LuaLaTeX" compile_pdf
+run_step "TeX → PDF" compile_pdf
 run_step "Comprobando símbolos sin dibujo" check_missing_glyphs
+run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
 run_step "$VERAPDF_STEP" validate_pdfa
 run_step "Publicando PDF final" publish_pdf
-run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
 
 #echo "⏱️ Tiempo acumulado de pasos: ${STEP_TOTAL_SECONDS}s"
 echo "🕑 Tiempo total de reloj: $((SECONDS - PIPELINE_START_SECONDS))s"
