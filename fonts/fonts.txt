@@ -1,10 +1,24 @@
-# URL | SHA256 | ficheros a extraer (nombre base, separados por espacios)
-# Si la URL es un .zip se busca cada fichero por nombre dentro del zip; si es un .ttf se guarda tal cual.
-# SHA256 = TODO  -> el build falla e imprime el hash calculado (o sigue con --build-arg FONTS_UNPINNED=1).
-# URLs SIN VERIFICAR desde el sandbox: confirmarlas en el primer build.
-https://github.com/bBoxType/FiraSans/archive/refs/heads/master.zip | TODO | FiraSans-BoldItalic.ttf FiraSans-Book.ttf FiraSans-BookItalic.ttf FiraSans-ExtraBold.ttf FiraSans-ExtraBoldItalic.ttf FiraSans-ExtraLight.ttf FiraSans-ExtraLightItalic.ttf FiraSans-Heavy.ttf FiraSans-Italic.ttf FiraSans-Medium.ttf FiraSans-Regular.ttf FiraSans-SemiBold.ttf FiraSans-SemiBoldItalic.ttf
-https://github.com/silnrsi/font-abyssinica/releases/download/v2.300/AbyssinicaSIL-2.300.zip | TODO | AbyssinicaSIL-Regular.ttf
-https://assets.ubuntu.com/v1/0cef8205-ubuntu-font-family-0.83.zip | TODO | UbuntuMono-B.ttf UbuntuMono-BI.ttf UbuntuMono-R.ttf UbuntuMono-RI.ttf
-https://github.com/stgiga/UnifontEX/raw/main/UnifontExMono.ttf | TODO | UnifontExMono.ttf
-https://github.com/hfg-gmuend/openmoji/raw/master/font/OpenMoji-black-glyf/OpenMoji-black-glyf.ttf | TODO | OpenMoji-black-glyf.ttf
-https://mirrors.ctan.org/fonts/firamath/FiraMath-Regular.otf | TODO | FiraMath-Regular.otf
+# fichero | URL. Con un .zip, el fichero se busca dentro por su nombre.
+# Las URL apuntan a una versión fija; la huella de cada fichero está en SHA256SUMS.
+FiraSans-BoldItalic.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Italic/FiraSans-BoldItalic.ttf
+FiraSans-Book.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Roman/FiraSans-Book.ttf
+FiraSans-BookItalic.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Italic/FiraSans-BookItalic.ttf
+FiraSans-ExtraBold.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Roman/FiraSans-ExtraBold.ttf
+FiraSans-ExtraBoldItalic.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Italic/FiraSans-ExtraBoldItalic.ttf
+FiraSans-ExtraLight.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Roman/FiraSans-ExtraLight.ttf
+FiraSans-ExtraLightItalic.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Italic/FiraSans-ExtraLightItalic.ttf
+FiraSans-Heavy.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Roman/FiraSans-Heavy.ttf
+FiraSans-Italic.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Italic/FiraSans-Italic.ttf
+FiraSans-Medium.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Roman/FiraSans-Medium.ttf
+FiraSans-Regular.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Roman/FiraSans-Regular.ttf
+FiraSans-SemiBold.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Roman/FiraSans-SemiBold.ttf
+FiraSans-SemiBoldItalic.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Italic/FiraSans-SemiBoldItalic.ttf
+FiraMath-Regular.otf | https://mirrors.ctan.org/fonts/firamath/FiraMath-Regular.otf
+AbyssinicaSIL-Regular.ttf | https://github.com/silnrsi/font-abyssinica/releases/download/v2.300/AbyssinicaSIL-2.300.zip
+UbuntuMono-B.ttf | https://assets.ubuntu.com/v1/0cef8205-ubuntu-font-family-0.83.zip
+UbuntuMono-BI.ttf | https://assets.ubuntu.com/v1/0cef8205-ubuntu-font-family-0.83.zip
+UbuntuMono-R.ttf | https://assets.ubuntu.com/v1/0cef8205-ubuntu-font-family-0.83.zip
+UbuntuMono-RI.ttf | https://assets.ubuntu.com/v1/0cef8205-ubuntu-font-family-0.83.zip
+UnifontExMono.ttf | https://raw.githubusercontent.com/stgiga/UnifontEX/c926e9a579f5a908149eec1d7b728d1a306d36a9/UnifontExMono.ttf
+OpenMoji-black-glyf.ttf | https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/font/OpenMoji-black-glyf/OpenMoji-black-glyf.ttf
+OpenMoji-color-glyf_colr_0.ttf | https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/font/OpenMoji-color-glyf_colr_0/OpenMoji-color-glyf_colr_0.ttf

@@ -12,12 +12,17 @@ posterior a las comprobaciones: si algo falla, el resultado se queda en el direc
 | 1 | Metadatos PDF/A | Diagnóstico de fuentes | CSS y fuentes |
 | 2 | Diagnóstico de fuentes | Markdown → HTML5 (Pandoc) | Markdown → HTML5 (Pandoc) |
 | 3 | Preámbulo y cabecera LaTeX | HTML5 → PDF (Chromium) | Fórmulas a SVG (Chromium, `pdftocairo`) |
-| 4 | Markdown → TeX (Pandoc y filtro Lua) | Comprobar fuentes del PDF | HTML5 → EPUB 3 (Pandoc) |
+| 4 | Markdown → TeX (Pandoc y filtro Lua) | Comprobar símbolos y fuentes | HTML5 → EPUB 3 (Pandoc) |
 | 5 | Emojis OpenMoji usados | Comprobar fórmulas | Comprobar fórmulas |
 | 6 | TeX → PDF (LuaLaTeX, dos pasadas) | Compactar (`qpdf`) | Reducir fuentes (opcional) |
-| 7 | Validar con veraPDF (opcional) | **Publicar** | Licencias e inspección |
+| 7 | Comprobar símbolos; veraPDF (opcional) | **Publicar** | Licencias e inspección |
 | 8 | **Publicar** | Listar fuentes incrustadas | **Publicar** |
 | 9 | Listar fuentes incrustadas | | |
+
+**Símbolos sin dibujo.** Si ninguna fuente tiene un carácter del documento, v5 y v3 no publican: muestran cuál es
+y en qué línea del Markdown está. v5 lo lee del log de LuaLaTeX; v3 compara el texto del HTML con lo que cubren las
+fuentes (necesita `fc-scan`). Los caracteres invisibles no cuentan. El EPUB no se comprueba, porque el lector
+puede usar sus propias fuentes.
 
 **Fuentes en v3.** Tras generar el PDF se comprueba con `pdffonts` que todas las fuentes son las del proyecto y
 están incrustadas. Si Chromium resuelve algún símbolo con una fuente del sistema, se muestra cuál, el PDF no se
