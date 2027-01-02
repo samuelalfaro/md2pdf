@@ -32,15 +32,6 @@ case "$(uname -s)" in
     : "${MD_USER_FONTS_PATH:=${XDG_DATA_HOME:-$HOME/.local/share}/md2pdf/fonts/}"
     DEFAULT_CSS="${XDG_DATA_HOME:-$HOME/.local/share}/md2pdf/md2pdf-chromium.css" ;;
 esac
-[[ -f "$SCRIPT_DIR/md2pdf-chromium.css" ]] && DEFAULT_CSS="$SCRIPT_DIR/md2pdf-chromium.css"
-MD_CHROMIUM_CSS_SOURCE="${MD_CHROMIUM_CSS_SOURCE:-$DEFAULT_CSS}"
-MD_EPUB_CSS_SOURCE="${MD_EPUB_CSS_SOURCE:-$SCRIPT_DIR/md2epub.css}"
-LUA_DIR="${MD2PDF_LUA_DIR:-$SCRIPT_DIR/lua}"
-DEFAULT_LICENSES="$SCRIPT_DIR/fonts/licenses"
-if [[ ! -d "$DEFAULT_LICENSES" ]]; then
-  DEFAULT_LICENSES="${MD_USER_FONTS_PATH%/}/../licenses"
-fi
-MD_FONT_LICENSES_PATH="${MD_FONT_LICENSES_PATH:-$DEFAULT_LICENSES}"
 fail() { echo "❌ $*" >&2; exit 1; }
 need_cmd() { command -v "$1" >/dev/null 2>&1 || fail "No encuentro el comando: $1"; }
 [[ $# -ge 1 && $# -le 2 ]] || fail "Uso: $0 fichero.md [salida.epub]"
@@ -53,6 +44,40 @@ for var in MD_EPUB_SPLIT_LEVEL MD_EPUB_TOC_DEPTH; do
   [[ "${!var}" =~ ^[1-6]$ ]] || fail "$var debe estar entre 1 y 6"
 done
 [[ "$MD_EPUBCHECK" == 0 ]] || need_cmd "$EPUBCHECK"
+INPUT_ABS="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+INPUT_DIR="$(dirname "$INPUT_ABS")"
+BASE="$(basename "$INPUT_ABS")"; BASE="${BASE%.*}"
+OUT="${2:-$INPUT_DIR/$BASE.epub}"
+case "$OUT" in *.epub|*.EPUB) ;; *) OUT="$OUT.epub" ;; esac
+mkdir -p "$(dirname "$OUT")"
+OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
+mkdir -p "$MD_TMP_ROOT"
+WORK="$(mktemp -d "${MD_TMP_ROOT%/}/md2epub-XXXXXXXX")"
+mkdir -p "$WORK/fonts"
+WORK="$(cd "$WORK" && pwd)"
+LOG_FILE="$WORK/pipeline.log"
+HTML="$WORK/$BASE.html"
+CSS="$WORK/md2pdf-chromium.css"
+READ_CSS="$WORK/md2epub.css"
+RESULT="$WORK/output.epub"
+: > "$LOG_FILE"
+cleanup() {
+  local rc=$?
+  if [[ "$DEBUG" == 0 && "$rc" == 0 ]]; then rm -rf -- "$WORK"
+  else printf '\n⚪ DEBUG=%s\nTemporales conservados en: %s\nLog completo: %s\n' "$DEBUG" "$WORK" "$LOG_FILE"; fi
+}
+trap cleanup EXIT
+
+RESOURCE_DIR="$SCRIPT_DIR"
+[[ -f "$RESOURCE_DIR/md2pdf-chromium.css" ]] && DEFAULT_CSS="$RESOURCE_DIR/md2pdf-chromium.css"
+MD_CHROMIUM_CSS_SOURCE="${MD_CHROMIUM_CSS_SOURCE:-$DEFAULT_CSS}"
+MD_EPUB_CSS_SOURCE="${MD_EPUB_CSS_SOURCE:-$RESOURCE_DIR/md2epub.css}"
+LUA_DIR="${MD2PDF_LUA_DIR:-$RESOURCE_DIR/lua}"
+DEFAULT_LICENSES="$RESOURCE_DIR/fonts/licenses"
+if [[ ! -d "$DEFAULT_LICENSES" ]]; then
+  DEFAULT_LICENSES="${MD_USER_FONTS_PATH%/}/../licenses"
+fi
+MD_FONT_LICENSES_PATH="${MD_FONT_LICENSES_PATH:-$DEFAULT_LICENSES}"
 # Solo los pasos opcionales figuran aquí; los demás se ejecutan siempre.
 STEP_ENABLED[subset_fonts]=0
 SUBSET_SKIP_REASON=""
@@ -62,7 +87,7 @@ if [[ "$MD_EPUB_SUBSET" == 1 ]]; then
   elif ! "$PYTHON" -c 'import fontTools.subset' >/dev/null 2>&1; then
     SUBSET_SKIP_REASON="No está disponible fontTools (python3-fonttools)"
   else
-    [[ -f "$SCRIPT_DIR/md2epub-subset.py" ]] || fail "No encuentro md2epub-subset.py"
+    [[ -f "$RESOURCE_DIR/md2epub-subset.py" ]] || fail "No encuentro md2epub-subset.py"
     STEP_ENABLED[subset_fonts]=1
   fi
   if [[ -n "$SUBSET_SKIP_REASON" ]]; then
@@ -74,7 +99,7 @@ if [[ "$MD_EPUB_MATH_SVG" == 1 ]]; then
   MATH_SKIP_REASON=""
   command -v "$CHROMIUM" >/dev/null 2>&1 || MATH_SKIP_REASON="No encuentro Chromium: $CHROMIUM"
   command -v "$PDFTOCAIRO" >/dev/null 2>&1 || MATH_SKIP_REASON="No encuentro pdftocairo (poppler-utils)"
-  [[ -f "$SCRIPT_DIR/md2epub-math.js" ]] || MATH_SKIP_REASON="No encuentro md2epub-math.js"
+  [[ -f "$RESOURCE_DIR/md2epub-math.js" ]] || MATH_SKIP_REASON="No encuentro md2epub-math.js"
   if [[ -n "$MATH_SKIP_REASON" ]]; then
     printf '⚠️ Respaldo SVG de fórmulas omitido: %s. Los lectores sin MathML no las mostrarán.\n' "$MATH_SKIP_REASON" >&2
   else
@@ -86,36 +111,14 @@ fi
 [[ -f "$LUA_DIR/epub.lua" ]] || fail "No encuentro $LUA_DIR/epub.lua"
 [[ -d "$MD_FONT_LICENSES_PATH" ]] || fail "No encuentro las licencias: $MD_FONT_LICENSES_PATH"
 
-INPUT_ABS="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
-INPUT_DIR="$(dirname "$INPUT_ABS")"
-BASE="$(basename "$INPUT_ABS")"; BASE="${BASE%.*}"
-OUT="${2:-$INPUT_DIR/$BASE.epub}"
-case "$OUT" in *.epub|*.EPUB) ;; *) OUT="$OUT.epub" ;; esac
-mkdir -p "$(dirname "$OUT")"
-OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
-mkdir -p "$MD_TMP_ROOT"
-WORK="$(mktemp -d "${MD_TMP_ROOT%/}/md2epub-XXXXXXXX")"
-mkdir -p "$WORK/fonts"
-LOG_FILE="$WORK/pipeline.log"
-HTML="$WORK/$BASE.html"
-CSS="$WORK/md2pdf-chromium.css"
-READ_CSS="$WORK/md2epub.css"
-RESULT="$WORK/output.epub"
-: > "$LOG_FILE"
 if [[ -n "$SUBSET_SKIP_REASON" ]]; then
   printf 'Subconjuntado omitido: %s. Se conservan las fuentes completas.\n' "$SUBSET_SKIP_REASON" >> "$LOG_FILE"
 fi
-cleanup() {
-  local rc=$?
-  if [[ "$DEBUG" == 0 && "$rc" == 0 ]]; then rm -rf -- "$WORK"
-  else printf '\n⚪ DEBUG=%s\nTemporales conservados en: %s\nLog completo: %s\n' "$DEBUG" "$WORK" "$LOG_FILE"; fi
-}
-trap cleanup EXIT
 
 DEFAULT_HIGHLIGHT=monochrome
 CSS_DIR="$(dirname "$MD_CHROMIUM_CSS_SOURCE")"
 if [[ -f "$CSS_DIR/md2pdf-monochrome.theme" ]]; then DEFAULT_HIGHLIGHT="$CSS_DIR/md2pdf-monochrome.theme"
-elif [[ -f "$SCRIPT_DIR/md2pdf-monochrome.theme" ]]; then DEFAULT_HIGHLIGHT="$SCRIPT_DIR/md2pdf-monochrome.theme"; fi
+elif [[ -f "$RESOURCE_DIR/md2pdf-monochrome.theme" ]]; then DEFAULT_HIGHLIGHT="$RESOURCE_DIR/md2pdf-monochrome.theme"; fi
 MD_CHROMIUM_HIGHLIGHT="${MD_CHROMIUM_HIGHLIGHT:-$DEFAULT_HIGHLIGHT}"
 export MD_CHROMIUM_HIGHLIGHT MD_COLOR_EMOJI MD_EPUB_LANG
 export MD_EPUB_SOURCE_MD="$INPUT_ABS" MD_EPUB_FALLBACK_TITLE="$BASE"
@@ -174,7 +177,7 @@ math_measure() {
   local count
   count="$(math_count)"
   if ((count == 0)); then echo "Sin fórmulas"; return 0; fi
-  cp "$SCRIPT_DIR/md2epub-math.js" "$WORK/md2epub-math.js" || return
+  cp "$RESOURCE_DIR/md2epub-math.js" "$WORK/md2epub-math.js" || return
   sed 's#</body>#<script src="md2epub-math.js"></script></body>#' "$HTML" > "$WORK/math-src.html" || return
   local -a chrome=("$CHROMIUM" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage
     --disable-background-networking --disable-extensions --no-first-run)
@@ -252,7 +255,7 @@ normalize_svg_names() {
   (cd "$dir" && zip -q -X0 "$RESULT" mimetype && zip -q -X -D -r9 "$RESULT" . -x mimetype) || return
 }
 subset_fonts() {
-  "$PYTHON" "$SCRIPT_DIR/md2epub-subset.py" "$RESULT"
+  "$PYTHON" "$RESOURCE_DIR/md2epub-subset.py" "$RESULT"
 }
 # Licencias como recursos de metadatos: no son capítulos del libro.
 xml_escape() { perl -pe 's/\r//g; s/&/&amp;/g; s/</&lt;/g; s/>/&gt;/g'; }
