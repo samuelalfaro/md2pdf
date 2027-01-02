@@ -1,11 +1,28 @@
 name: Standalone scripts smoke test
+# Instala LaTeX y Chromium (más de 500 MB): solo al cambiar main, o a mano. Las pull
+# request pasan las comprobaciones ligeras de pull-request.yml.
 on:
   push:
-    branches: [main, gepeto/scripts-modulares, gepeto/bash-autocontenido, gepeto/ascii-art-main, gepeto/temporales-autocontenidos]
-  pull_request:
+    branches: [main]
+    # Nada de esto llega a los scripts ni a sus pruebas.
+    paths-ignore:
+      - README.md
+      - docs/**
+      - lab/**
+      - docker/**
+      - Dockerfile
+      - packaging/**
+      - tools/**
+      - tests/*.pdf
+      - tests/*.epub
+      - .github/workflows/pull-request.yml
+      - .github/workflows/docker-image.yml
+      - .github/workflows/debian-packages.yml
   workflow_dispatch:
 permissions:
   contents: read
+# De varios cambios seguidos, se prueba y publica el último.
+concurrency: scripts-${{ github.ref }}
 jobs:
   trixie:
     runs-on: ubuntu-latest
@@ -53,12 +70,11 @@ jobs:
   # «scripts», siempre en las mismas direcciones y sin necesitar cuenta de GitHub.
   publish:
     needs: trixie
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
-    concurrency: publish-scripts
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -73,10 +89,6 @@ jobs:
       - name: Update the scripts release
         shell: bash
         run: |
-          # Si main ya ha avanzado, publicará la ejecución de ese commit.
-          if [[ "$(gh api "repos/$GH_REPO/git/ref/heads/main" -q .object.sha)" != "$GITHUB_SHA" ]]; then
-            echo 'main ha avanzado; no se publica este commit.'; exit 0
-          fi
           # Con ellos van el descargador de fuentes y sus listas: funciona suelto.
           cp fonts/get-fonts.sh fonts/fonts.txt dist/
           [[ ! -f fonts/SHA256SUMS ]] || cp fonts/SHA256SUMS dist/
