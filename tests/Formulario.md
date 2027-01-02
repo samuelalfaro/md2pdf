@@ -4,8 +4,12 @@ lang: es
 
 # Solicitud de inscripción
 
-Escribe `[[____]]` en el Markdown y md2pdf v5 lo convierte en un campo que se puede rellenar.
-El número de guiones bajos es el máximo de caracteres y marca el ancho de la caja.
+> Ejemplo de Formulario
+
+Escribe `[[____]]` en el Markdown y md2pdf v5 lo convierte en un campo
+que se puede rellenar.
+El número de guiones bajos es el máximo de caracteres y marca el ancho
+de la caja.
 
 ## Datos personales
 
@@ -21,10 +25,10 @@ Código postal: [[_____]] Localidad: [[_________________________]]
 
 ## Contacto
 
-| Medio    | Dato                               | Horario       |
-|----------|------------------------------------|---------------|
-| Teléfono | [[____________]]                   | [[__________]] |
-| Correo   | [[______________________________]] | [[__________]] |
+| Medio    | Dato                               | Horario           |
+|----------|------------------------------------|-------------------|
+| Teléfono | [[____________]]                   | [[_____________]] |
+| Correo   | [[______________________________]] | [[_____________]] |
 
 ## Curso
 
@@ -35,6 +39,9 @@ Código postal: [[_____]] Localidad: [[_________________________]]
 
 Observaciones:
 
+[[________________________________________________________________________________________________________________________]]
+[[________________________________________________________________________________________________________________________]]
+[[________________________________________________________________________________________________________________________]]
 [[________________________________________________________________________________________________________________________]]
 
 ## Lo que no es un campo
