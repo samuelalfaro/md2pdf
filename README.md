@@ -114,6 +114,9 @@ Se escriben como en Pandoc: `$…$` en línea y `$$…$$` en bloque.
   como Type 3. Una fórmula que el conversor de Pandoc no entiende (un paquete como `mhchem`, un comando desconocido)
   queda como TeX sin interpretar: el pipeline la lista, termina con error y no publica; el PDF (o EPUB) queda en el
   directorio temporal para revisarlo.
+- **Fuentes en v3**: tras generar el PDF se comprueba con `pdffonts` que todas las fuentes son las del proyecto y
+  están incrustadas. Si Chromium resuelve algún símbolo con una fuente del sistema, se muestra cuál, el PDF no se
+  publica y queda en el directorio temporal. Sin `pdffonts` o `fc-scan` la comprobación se omite.
 - **EPUB**: `md2epub.sh` emite MathML en las dos etapas (`properties="mathml"` en el OPF) y embebe Fira Math junto a las demás fuentes,
   con su licencia (`fonts/licenses/FiraMath-OFL.txt`). Muchos lectores no soportan MathML (MuPDF, Kindle), así que cada
   fórmula lleva también una imagen SVG de respaldo: Chromium compone el MathML, `pdftocairo` lo pasa a SVG y el CSS
@@ -168,9 +171,11 @@ Se valida el PDF publicado, después de inspeccionar las fuentes incrustadas,
 con el perfil explícito derivado de `PDF_A_STANDARD` (nunca autodetectado).
 El informe XML completo se incorpora a `pipeline.log` y a `verapdf.xml`
 en el directorio temporal; `DEBUG=1` (por defecto) los conserva.
-Si el PDF no es conforme, el paso falla y el script devuelve el código
-de veraPDF, pero conserva el PDF para diagnóstico. Los errores de ejecución
-del validador también se propagan. Con `MD_VERAPDF=0` o `PDF_A_MODE=0`
+La validación se hace sobre el PDF de los temporales, antes de publicarlo.
+Si no es conforme, el paso falla, muestra las reglas incumplidas (cláusula y
+número de comprobaciones fallidas), no publica nada y deja el PDF y el informe
+en el directorio temporal, que en ese caso se conserva aunque `DEBUG=0`.
+Los errores de ejecución del validador también se propagan. Con `MD_VERAPDF=0` o `PDF_A_MODE=0`
 no se ejecuta veraPDF. No se instala Java ni se cambia Docker en esta fase.
 Si ya se dispone de la imagen local `verapdf/cli:latest`, en Linux puede
 probarse sin instalar la CLI nativa usando el lanzador de prueba:
