@@ -89,6 +89,9 @@ artefactos sin mantener otras variantes del código.
 `test_tools/standalone.sh` prueba la distribución y la versión modular en una
 infraestructura preparada, comparando texto y primera página de los PDF.
 
+Con cada cambio en `main` que pasa las pruebas, el CI los construye y actualiza la release
+[`scripts`](https://github.com/samuelalfaro/md2pdf/releases/tag/scripts), junto con `get-fonts.sh` y sus listas.
+
 ## Estructura del repositorio
 
 - `md2pdf_v5.sh`: el script (LuaLaTeX). `md2pdf_v3.sh` y `md2pdf-chromium.css`: la variante con HTML y Chromium.
