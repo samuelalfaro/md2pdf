@@ -387,5 +387,6 @@ run_step "HTML5 → PDF" HTML5_to_PDF
 run_step "PostProcesado (qpdf)" postprocess_pdf
 run_step "Publicando PDF final" publish_pdf
 run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
+report_math_failures
 echo "🕑 Tiempo total: $((SECONDS-PIPELINE_START_SECONDS))s"
 echo "🆗 PDF generado: $OUT_PDF"

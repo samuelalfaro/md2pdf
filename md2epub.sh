@@ -304,5 +304,6 @@ run_step "Subconjuntando fuentes" subset_fonts
 run_step "Incorporando licencias tipográficas" include_font_licenses
 run_step "Inspeccionando EPUB" inspect_epub
 run_step "Publicando EPUB final" publish
+report_math_failures
 echo "🕑 Tiempo total de reloj: $((SECONDS-PIPELINE_START_SECONDS))s"
 echo "🆗 EPUB generado: $OUT"
