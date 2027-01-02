@@ -336,6 +336,37 @@ font_diagnostics() {
   command -v pdffonts || true
 }
 
+# Chromium no avisa si ninguna fuente tiene un símbolo: pinta un recuadro. Se
+# compara el texto del HTML con los caracteres que cubren las fuentes copiadas.
+check_missing_glyphs() {
+  if ! command -v fc-scan >/dev/null 2>&1; then
+    echo "fc-scan no está instalado; comprobación de símbolos omitida."
+    return 0
+  fi
+  fc-scan --format '%{charset}\n' "$TMPDIR"/fonts/* > "$TMPDIR/glifos-disponibles.txt"
+  COVERAGE="$TMPDIR/glifos-disponibles.txt" perl -CSD -0777 -ne '
+    open my $f, "<", $ENV{COVERAGE} or die "No se puede leer $ENV{COVERAGE}: $!\n";
+    my %has;
+    for (split " ", <$f>) {
+      my ($from, $to) = split /-/;
+      $has{$_} = 1 for hex($from) .. hex($to // $from);
+    }
+    s/<(head|style|script|annotation)\b.*?<\/\1>//sg; s/<!--.*?-->//sg; s/<[^>]*>//g;
+    s/&#x([0-9a-f]+);/chr hex $1/gie; s/&#(\d+);/chr $1/ge;
+    for (split //) {
+      next if $has{ord $_} || $seen{$_}++ || /[\s\p{Cc}\p{Default_Ignorable_Code_Point}]/;
+      printf "%04X\n", ord $_;
+    }
+  ' "$HTML" > "$TMPDIR/glifos-ausentes.txt"
+  [[ ! -s "$TMPDIR/glifos-ausentes.txt" ]] || return 1
+  echo "Todos los símbolos del documento tienen dibujo."
+}
+
+check_missing_glyphs_failure() {
+  report_missing_glyphs "$TMPDIR/glifos-ausentes.txt" "$INPUT_ABS" || return 1
+  echo "❌ PDF no publicado; queda en los temporales: $GENERATED_PDF"
+}
+
 # Comprueba que todas las fuentes del PDF son de las copiadas en $TMPDIR/fonts y
 # están incrustadas. Si Chromium tira de una fuente del sistema para un glifo que
 # no cubren las nuestras, el PDF no se publica. Sin pdffonts o fc-scan se omite.
@@ -422,6 +453,7 @@ echo "Generando PDF: $OUT_PDF"
 run_step "Diagnostico de fuentes" font_diagnostics
 run_step "Markdown → HTML5" markdown_to_HTML5
 run_step "HTML5 → PDF" HTML5_to_PDF
+run_step "Comprobando símbolos sin dibujo" check_missing_glyphs
 run_step "Comprobando fuentes del PDF" check_pdf_fonts
 stop_on_math_failures "PDF" "$GENERATED_PDF"
 run_step "PostProcesado (qpdf)" postprocess_pdf

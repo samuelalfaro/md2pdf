@@ -75,3 +75,22 @@ stop_on_math_failures() {
   echo "❌ $1 generado con fórmulas sin convertir; no se publica: $2" >&2
   exit 1
 }
+
+# Símbolos que ninguna fuente del proyecto dibuja: un código hexadecimal por línea
+# en $1. Los muestra con su línea en el Markdown ($2); devuelve 1 si no hay ninguno.
+report_missing_glyphs() {
+  [[ -s "$1" ]] || return 1
+  MD_SRC="$2" perl -Mutf8 -CS -e '
+    my @codes = map { chomp; $_ } <STDIN>;
+    open my $s, "<:encoding(UTF-8)", $ENV{MD_SRC}; my @md = <$s>;
+    printf "⚠️  %d símbolo%s sin dibujo en las fuentes del proyecto; en el resultado faltaría%s:\n",
+      scalar @codes, @codes == 1 ? "" : "s", @codes == 1 ? "" : "n";
+    for my $code (@codes) {
+      my $c = chr hex $code;
+      my @at = grep { index($md[$_], $c) >= 0 } 0 .. $#md;
+      my $where = @at ? "línea " . join(", ", map { $_ + 1 } @at[0 .. ($#at < 4 ? $#at : 4)]) . (@at > 5 ? "..." : "")
+                      : "no está escrito tal cual: lo pone una fórmula o la plantilla";
+      printf "     %s U+%s (%s)\n", $c =~ /\p{Graph}/ && $c !~ /\p{Co}/ ? $c : "·", $code, $where;
+    }
+  ' < "$1"
+}

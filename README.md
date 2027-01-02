@@ -11,8 +11,8 @@ respuestas debajo, estructura intacta y texto, código, fórmulas y emojis que s
 ./md2epub.sh   apuntes.md     # EPUB 3
 ```
 
-El resultado se escribe junto al `.md`. Hacen falta Pandoc, el motor de cada script y las fuentes:
-ver [Instalación](docs/instalacion.md).
+El resultado se escribe junto al `.md`. Hacen falta Pandoc, el motor de cada script y las fuentes, que se
+descargan con `./fonts/get-fonts.sh`: ver [Instalación](docs/instalacion.md).
 
 ## ¿Cuál uso?
 

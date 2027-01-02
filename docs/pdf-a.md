@@ -43,7 +43,6 @@ MD_VERAPDF=1 VERAPDF="$PWD/test_tools/verapdf-docker.sh" ./md2pdf_v5.sh fichero.
 El lanzador no descarga imágenes, no usa red y monta solo el PDF en modo
 lectura. Referencia: [CLI de veraPDF](https://docs.verapdf.org/cli/validation/).
 
-**Emoji en color y PDF/A-1.** Los PDF de OpenMoji traen un grupo de transparencia en la página, y PDF/A-1 lo
-prohíbe. Con `a-1*`, el script lo neutraliza al copiar cada asset, lo que exige `qpdf`. Es un parche (deuda
-técnica): la solución buena es regenerar la carpeta de emojis sin el grupo
-(script `openmoji-sin-grupo.sh`, en la rama `tools_emojis`) y quitar el parche.
+**Emoji en color y PDF/A-1.** PDF/A-1 no admite transparencia. Los PDF de OpenMoji de la release ya vienen sin grupo de
+transparencia; los seis dibujos que la usan de verdad salen con la fuente negra en PDF/A-1. Una carpeta de PDF de otra
+procedencia puede no cumplir: descárgala de nuevo con `fonts/get-fonts.sh`.

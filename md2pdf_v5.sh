@@ -351,8 +351,16 @@ export MD_VERTICAL_MATRIX
 
 # Emoji color v5.1: 1 = OpenMoji PDF color + ActualText en texto normal; 0 = fuente emoji negra.
 # No se aplica a inline-code ni codeblocks: ahí siempre manda la cascada tipográfica normal.
-MD_COLOR_EMOJI="${MD_COLOR_EMOJI:-1}"
-export MD_COLOR_EMOJI OPENMOJI_IMG_DIR EMOJI_LIST
+# Sin elección expresa y sin los PDF de OpenMoji, se usa la negra.
+if [[ -z "${MD_COLOR_EMOJI:-}" ]]; then
+  if [[ -d "$OPENMOJI_IMG_DIR" ]]; then
+    MD_COLOR_EMOJI=1
+  else
+    MD_COLOR_EMOJI=0
+    echo "Emojis en blanco y negro: no están los PDF de color en $OPENMOJI_IMG_DIR" >&2
+  fi
+fi
+export MD_COLOR_EMOJI OPENMOJI_IMG_DIR EMOJI_LIST PDF_A_MODE PDF_A_STANDARD
 
 # Smart horizontal rules / smart-lines.
 SMART_HR_KEEP_LINES="${SMART_HR_KEEP_LINES:-10}"
@@ -507,6 +515,7 @@ preflight_resources() {
     printf '   %s\n' "${missing[@]}" >&2
     if [[ "$MD_FONT_FILES" == "strict" ]]; then
       echo "   Carpeta de fuentes: $MD_USER_FONTS_PATH  (cámbiala con MD_USER_FONTS_PATH)" >&2
+      echo "   Para descargarlas: fonts/get-fonts.sh, en el repositorio de md2pdf" >&2
       exit 1
     fi
     echo "⚠️  MD_FONT_FILES=lenient: se continúa con respaldo a fuentes del sistema." >&2
@@ -602,18 +611,7 @@ copy_emoji_assets() {
       continue
     fi
 
-    if [[ "$PDF_A_STANDARD" == a-1* ]]; then
-      # PARCHE (deuda técnica). PDF/A-1 prohíbe grupos de transparencia en los XObject de formulario y LuaTeX
-      # copia el /Group de la página incluida; los PDF de OpenMoji lo traen (resto del generador) aunque sean
-      # rellenos planos. Aquí se renombra la clave, con la misma longitud, y el PDF sigue siendo válido.
-      # Los PDF de OpenMoji son PDF 1.5 con flujos de objetos: el /Group va comprimido y hay que descomprimirlo (qpdf).
-      # Solución buena: regenerar la carpeta openmoji-pdf-rgb sin grupo de página y quitar este parche (y qpdf).
-      command -v qpdf >/dev/null 2>&1 || fail "PDF/A-1 con emoji en color necesita qpdf (parche del /Group de OpenMoji)"
-      qpdf --object-streams=disable --stream-data=preserve "$src" "$out.plain" \
-        && LC_ALL=C sed 's#/Group#/Grxxp#g' "$out.plain" > "$out" && rm -f "$out.plain"
-    else
-      cp "$src" "$out"
-    fi
+    cp "$src" "$out"
     echo "Asset emoji copiado: $out_name desde ${asset_hex}.pdf"
   done < "$EMOJI_LIST"
 }
@@ -808,7 +806,10 @@ compile_pdf_failure() {
       }
     }
     print "  Log de TeX: $ENV{TEXLOG}\n";
-  '
+  ' && return 0
+  # LuaLaTeX también se cae si a una fuente solo se le piden símbolos que no tiene.
+  check_missing_glyphs >/dev/null && return 1
+  check_missing_glyphs_failure
 }
 
 compile_pdf() {
@@ -830,6 +831,23 @@ compile_pdf() {
       fi
     done
   )
+}
+
+# LuaLaTeX no falla ante un símbolo que su fuente no tiene: lo omite y lo anota en
+# su log. Aquí se convierte en un fallo, para no publicar un PDF incompleto.
+# Los caracteres invisibles (ZWJ, selectores de variante...) no cuentan.
+check_missing_glyphs() {
+  perl -CS -ne '
+    next unless /^Missing character: There is no .* \(U\+([0-9A-F]+)\) in font/;
+    print "$1\n" unless $seen{$1}++ || chr(hex $1) =~ /[\p{Default_Ignorable_Code_Point}\p{Cc}]/;
+  ' "$TMPDIR/${BASE}.log" > "$TMPDIR/glifos-ausentes.txt"
+  [[ ! -s "$TMPDIR/glifos-ausentes.txt" ]] || return 1
+  echo "Todos los símbolos del documento tienen dibujo."
+}
+
+check_missing_glyphs_failure() {
+  report_missing_glyphs "$TMPDIR/glifos-ausentes.txt" "$INPUT_ABS" || return 1
+  echo "❌ PDF no publicado. Temporales: $TMPDIR"
 }
 
 publish_pdf() {
@@ -967,6 +985,7 @@ run_step "Generando TeX con Pandoc" run_pandoc
 run_step "Copiando assets OpenMoji usados" copy_emoji_assets
 run_step "Uniendo preambulo y TeX" inject_preamble_into_tex
 run_step "Compilando PDF con LuaLaTeX" compile_pdf
+run_step "Comprobando símbolos sin dibujo" check_missing_glyphs
 run_step "$VERAPDF_STEP" validate_pdfa
 run_step "Publicando PDF final" publish_pdf
 run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics

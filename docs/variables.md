@@ -9,7 +9,7 @@ Las de EPUB están en [EPUB 3](epub.md); las de tablas, en [Tablas](tablas.md); 
 |---|---|---|
 | `MD_USER_FONTS_PATH` | según plataforma | carpeta de fuentes |
 | `OPENMOJI_IMG_DIR` | según plataforma | PDFs de OpenMoji |
-| `MD_COLOR_EMOJI` | `1` | `0` desactiva los emojis en color; código siempre en negro |
+| `MD_COLOR_EMOJI` | `1` si están los PDF de OpenMoji | `0` desactiva los emojis en color; código siempre en negro |
 | `MD_FONT_FILES` | `strict` | `lenient` permite caer a fuentes del sistema |
 | `MD_MATH_FONT_FILE` | `FiraMath-Regular.otf` | fichero de la fuente matemática (v5) |
 | `MD_MATH_FONT_NAME` | `Fira Math` | nombre de respaldo si falta el fichero y `MD_FONT_FILES=lenient` |

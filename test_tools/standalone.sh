@@ -200,6 +200,20 @@ for engine in md2pdf_v3.sh md2epub.sh; do
   grep -F 'fórmulas sin convertir; no se publica' "$tmp/math-error.log"
   [[ ! -e "$out" && "$(find "$root" -name pipeline.log | wc -l)" == 1 ]]
 done
+# Un carácter que ninguna fuente dibuja (uso privado) detiene la publicación. En
+# v5 va junto a otro del respaldo: así LuaLaTeX termina bien y actúa el control.
+# En octal: con LC_ALL=C, printf no convierte \\u.
+printf '# Símbolo ausente\n\nAntes \342\226\223 A\363\260\200\201B después.\n' > "$tmp/hueco.md"
+for engine in md2pdf_v3.sh md2pdf_v5.sh; do
+  out="$tmp/hueco-$engine.pdf"; log="$tmp/hueco-$engine.log"
+  if DEBUG=0 MD_TMP_ROOT="$tmp/hueco-$engine" "./$engine" "$tmp/hueco.md" "$out" > "$log" 2>&1; then
+    echo "Se publicó un PDF incompleto con $engine" >&2; exit 1
+  fi
+  grep -F 'U+F0001 (línea 3)' "$log" || { cat "$log"; exit 1; }
+  grep -F 'PDF no publicado' "$log"
+  [[ ! -e "$out" ]]
+done
+echo 'OK: un símbolo sin dibujo no se publica en silencio'
 # Los controles previos a publicar deben conservar el PDF de diagnóstico,
 # incluso con DEBUG=0. Simulamos sólo la respuesta del inspector/validador:
 # los PDF se generan de verdad y los motores siguen usando sus fuentes.
