@@ -168,15 +168,18 @@ math_file_url() {
   esac
 }
 math_fallback() {
-  local count pages_html pdf i scale=12
+  local count pages_html pdf meta i scale=12
   count="$( (grep -o '<math' "$HTML" || true) | wc -l)"
   if ((count == 0)); then echo "Sin fórmulas"; return 0; fi
   cp "$SCRIPT_DIR/md2epub-math.js" "$WORK/md2epub-math.js" || return
   sed 's#</body>#<script src="md2epub-math.js"></script></body>#' "$HTML" > "$WORK/math-src.html" || return
-  pages_html="$WORK/math-pages.html"; pdf="$WORK/math-pages.pdf"
+  pages_html="$WORK/math-pages.html"; pdf="$WORK/math-pages.pdf"; meta="$WORK/math-meta.txt"
   local -a chrome=("$CHROMIUM" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage
     --disable-background-networking --disable-extensions --no-first-run)
-  "${chrome[@]}" --virtual-time-budget=10000 --dump-dom "$(math_file_url "$WORK/math-src.html")#pages" > "$pages_html" || return
+  # Chromium solo mide y pagina; el HTML del EPUB se edita como texto más abajo.
+  "${chrome[@]}" --virtual-time-budget=10000 --dump-dom "$(math_file_url "$WORK/math-src.html")" > "$pages_html" || return
+  perl -0ne 'print "$1\n" if m{<pre id="md-math-meta"[^>]*>(.*?)</pre>}s' "$pages_html" > "$meta" || return
+  [[ "$(wc -l < "$meta")" -ge "$count" ]] || { echo "Chromium midió menos fórmulas de las esperadas ($count)"; return 1; }
   "${chrome[@]}" --no-pdf-header-footer "--print-to-pdf=$pdf" "$(math_file_url "$pages_html")" || return
   [[ -s "$pdf" ]] || { echo "Chromium no generó el PDF de fórmulas"; return 1; }
   mkdir -p "$WORK/images"
@@ -186,9 +189,19 @@ math_fallback() {
     # lo escala después; el CSS (em) fija el tamaño visible.
     S="$scale" perl -0pi -e 's/(<svg [^>]*?width=")([\d.]+)(" height=")([\d.]+)"/$1.($2*$ENV{S}).$3.($4*$ENV{S}).q(")/e' "$WORK/images/f$i.svg" || return
   done
-  "${chrome[@]}" --virtual-time-budget=10000 --dump-dom "$(math_file_url "$WORK/math-src.html")#wrap" > "$WORK/math-wrapped.html" || return
-  grep -q 'md-fb' "$WORK/math-wrapped.html" || { echo "No se pudo preparar el HTML con respaldo"; return 1; }
-  mv -f -- "$WORK/math-wrapped.html" "$HTML" || return
+  # <math> no se anida: cada fórmula pasa a <span class="md-mm"> más su <img>.
+  META="$meta" perl -0pi -e '
+    BEGIN { open my $m, "<", $ENV{META} or die; { local $/ = "\n"; chomp(@m = <$m>) } $i = 0 }
+    s{(<math\b.*?</math>)}{
+      my $math = $1;
+      my ($h, $d, $block) = split " ", $m[$i];
+      my ($alt) = $math =~ m{<annotation[^>]*>(.*?)</annotation>}s;
+      $alt =~ s/"/&quot;/g;
+      my $style = "height:${h}em" . ($block ? "" : ";vertical-align:-${d}em");
+      my $cls = $block ? "md-fb md-fb-block" : "md-fb";
+      "<span class=\"md-mm\">$math</span><img class=\"$cls\" src=\"images/f" . $i++ . ".svg\" alt=\"$alt\" style=\"$style\" />"
+    }gse' "$HTML" || return
+  grep -q 'class="md-fb' "$HTML" || { echo "No se pudo añadir el respaldo al HTML"; return 1; }
   printf '%s fórmulas con respaldo SVG\n' "$count"
 }
 make_epub() {
