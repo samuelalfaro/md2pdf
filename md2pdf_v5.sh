@@ -22,7 +22,7 @@
 #   PANDOC_PAPERSIZE=a4
 #   PANDOC_DOCUMENTCLASS=scrartcl
 #   MD_HEADER_FOOTER_COPY=0|1         0 = encabezados y pies como formas (por defecto), 1 = texto.
-#   MD_HEADER_{ODD,EVEN}_{INNER,CENTER,OUTER} / MD_FOOTER_{ODD,EVEN}_{INNER,CENTER,OUTER}: ver README.md.
+#   MD_HEADER_{ODD,EVEN}_{INNER,CENTER,OUTER} / MD_FOOTER_{ODD,EVEN}_{INNER,CENTER,OUTER}: ver docs/encabezados-y-pies.md.
 #
 #   MD_USER_FONTS_PATH=...
 #   MD_MAIN_FONT_NAME=Fira Sans
@@ -37,7 +37,7 @@
 #   MD_MATH_FONT_NAME=Fira Math
 #   MD_MATH_FONT_FILE=FiraMath-Regular.otf
 #
-# Código (ver README.md):
+# Código (ver docs/codigo-y-enlaces.md):
 #   MD_CODE_COPY=0|1           1 = código como formas y copia por el ancla (ActualText).
 #   MD_CODE_ANCHOR=│           ancla del margen; vacío o 0 = sin ancla.
 #   MD_CODE_LINENUMBERS=0|1    números de línea (siempre forma, nunca se copian).
@@ -54,7 +54,6 @@ SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
 source "$SCRIPT_DIR/bash/pipeline.sh"
 source "$SCRIPT_DIR/bash/render-template.sh"
-LATEX_DIR="$SCRIPT_DIR/latex"
 
 # --- Rutas dependientes del sistema ---------------------------------------
 # Cada variable sigue pudiendo sobrescribirse desde el entorno.
@@ -233,6 +232,11 @@ MD_INLINE_CODE_PAD_X="${MD_INLINE_CODE_PAD_X:-2pt}"
 MD_INLINE_CODE_PAD_TOP="${MD_INLINE_CODE_PAD_TOP:-0pt}"
 MD_INLINE_CODE_PAD_BOTTOM="${MD_INLINE_CODE_PAD_BOTTOM:--0.5pt}"
 MD_INLINE_CODE_RADIUS="${MD_INLINE_CODE_RADIUS:-2pt}"
+# Campos de formulario ([[___]]): caja tenue con solo el borde inferior. La fuente va completa en el PDF.
+MD_FIELD_FONT_FILE="${MD_FIELD_FONT_FILE:-$MD_MONO_FONT_REGULAR_FILE}"
+MD_FIELD_FILL_GRAY="${MD_FIELD_FILL_GRAY:-0.95}"
+MD_FIELD_BORDER_GRAY="${MD_FIELD_BORDER_GRAY:-0.45}"
+MD_FIELD_BORDER_WIDTH="${MD_FIELD_BORDER_WIDTH:-0.5pt}"
 # Enlaces (efecto fx "link"): subrayado y halo. Solo colores sólidos y clips, sin transparencia.
 # El halo es el trazo blanco que sale de los glifos y corta el subrayado bajo los descendentes.
 MD_LINK_UNDERLINE_OFFSET="${MD_LINK_UNDERLINE_OFFSET:-1.2pt}"      # distancia de la línea a la línea base
@@ -425,11 +429,12 @@ need_cmd() { command -v "$1" >/dev/null 2>&1 || fail "No encuentro el comando re
 usage() { echo "Uso: $(basename "$0") fichero.md [salida.pdf]"; }
 
 cleanup() {
-  if [ "${DEBUG}" -eq 0 ]; then
+  local rc=$?
+  if [[ "$DEBUG" -eq 0 && "$rc" -eq 0 ]]; then
     rm -rf "$TMPDIR"
   else
     echo
-    echo "⚪ DEBUG=1"
+    echo "⚪ DEBUG=$DEBUG"
     echo "temporales conservados en:"
     echo "  $TMPDIR"
     echo "Log completo:"
@@ -516,13 +521,18 @@ BASE_SAFE="$(printf '%s' "$BASE" | tr -c '[:alnum:]_.-' '_')"
 TS="$(date +%Y%m%d_%H%M%S)"
 
 mkdir -p "$MD_TMP_ROOT"
-TMPDIR="${MD_TMP_ROOT%/}/md2pdf-${TS}-${BASE_SAFE}-$$"
-mkdir -p "$TMPDIR"
+TMPDIR="$(mktemp -d "${MD_TMP_ROOT%/}/md2pdf-${TS}-${BASE_SAFE}-$$-XXXXXXXX")"
+TMPDIR="$(cd "$TMPDIR" && pwd)"
+LOG_FILE="$TMPDIR/pipeline.log"
+: > "$LOG_FILE"
 trap cleanup EXIT
 
+RESOURCE_DIR="$SCRIPT_DIR"
+LATEX_DIR="$RESOURCE_DIR/latex"
+
 # Código Lua (filtro de pandoc y librería fx) en ficheros aparte, junto al script.
-LUA_DIR="${MD2PDF_LUA_DIR:-$(dirname "$SCRIPT_PATH")/lua}"
-[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/ansi-art.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" && -f "$LUA_DIR/codecopy.lua" && -f "$LUA_DIR/gridwrap.lua" && -f "$LUA_DIR/linkcopy.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, ansi-art.lua, fxlib.lua, ttfglyph.lua, codecopy.lua, gridwrap.lua, linkcopy.lua)"
+LUA_DIR="${MD2PDF_LUA_DIR:-$RESOURCE_DIR/lua}"
+[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/ansi-art.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" && -f "$LUA_DIR/codecopy.lua" && -f "$LUA_DIR/gridwrap.lua" && -f "$LUA_DIR/linkcopy.lua" && -f "$LUA_DIR/formfield.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, ansi-art.lua, fxlib.lua, ttfglyph.lua, codecopy.lua, gridwrap.lua, linkcopy.lua, formfield.lua)"
 
 MD="$TMPDIR/${BASE}.md"
 PREAMBLE="$TMPDIR/preamble-md2pdf.tex"
@@ -533,7 +543,6 @@ LUA_FILTER="$LUA_DIR/filter.lua"
 EMOJI_LIST="$TMPDIR/${BASE}.emoji-list"
   export MD_BULLET_TEX_FILE="$TMPDIR/md-list-bullets.tex"
 PDFA_XMPDATA="$TMPDIR/${BASE}.xmpdata"
-LOG_FILE="$TMPDIR/pipeline.log"
 OUT_PDF="$OUT_DIR/${BASE}.pdf"
 
 # Segundo parámetro opcional: nombre (o ruta) del PDF resultante.
@@ -546,7 +555,6 @@ if [ -n "${2:-}" ]; then
 fi
 
 cp "$INPUT_ABS" "$MD"
-: > "$LOG_FILE"
 
 create_pdfa_xmpdata() {
   local title subtitle author lang keywords creator producer
@@ -875,26 +883,50 @@ validate_pdfa() {
     return 0
   fi
 
-  # No autodetectar el perfil a partir de los metadatos: contrastar el
-  # PDF realmente publicado con el estándar solicitado por el usuario.
-  local report="$TMPDIR/verapdf.xml" rc=0
-  echo "Validando $OUT_PDF con el perfil $PDFA_LABEL"
-  "$VERAPDF" --format xml --flavour "${PDF_A_STANDARD#a-}" "$OUT_PDF" > "$report" || rc=$?
+  # No autodetectar el perfil a partir de los metadatos: contrastar el PDF
+  # con el estándar solicitado por el usuario. Se valida el PDF de los
+  # temporales: si no cumple, no se publica.
+  local pdf="$TMPDIR/${BASE}.pdf" report="$TMPDIR/verapdf.xml" rc=0
+  [ -f "$pdf" ] || fail "No se generó el PDF esperado: $pdf"
+  echo "Validando $pdf con el perfil $PDFA_LABEL"
+  "$VERAPDF" --format xml --flavour "${PDF_A_STANDARD#a-}" "$pdf" > "$report" || rc=$?
   cat "$report"
   echo "Informe XML: $report"
   if [[ "$rc" == 1 ]]; then
-    echo "El PDF no cumple $PDFA_LABEL. Se conserva para diagnóstico: $OUT_PDF" >&2
+    echo "El PDF no cumple $PDFA_LABEL."
   elif (( rc != 0 )); then
-    echo "veraPDF no pudo completar la validación (código $rc). Se conserva: $OUT_PDF" >&2
+    echo "veraPDF no pudo completar la validación (código $rc)."
   # Defensa adicional para lanzadores externos que no propagan el código
   # de salida: no declarar conformidad sin el resultado positivo en XML.
   elif [[ ! -s "$report" ]] || ! perl -0777 -ne '
     exit !(/<validationReport\b(?=[^>]*\bjobEndStatus="normal")(?=[^>]*\bisCompliant="true")[^>]*>/s)
   ' "$report"; then
-    echo "veraPDF no confirmó la conformidad en su informe XML. Se conserva: $OUT_PDF" >&2
+    echo "veraPDF no confirmó la conformidad en su informe XML."
     rc=1
   fi
   return "$rc"
+}
+
+# Resume en pantalla las reglas incumplidas del informe de veraPDF y dice dónde
+# queda el PDF, que no se publica.
+validate_pdfa_failure() {
+  local pdf="$TMPDIR/${BASE}.pdf" report="$TMPDIR/verapdf.xml"
+  [[ -s "$report" ]] || return 1
+  PDFA_LABEL="$PDFA_LABEL" perl -0777 -ne '
+    my $n = 0;
+    while (/<rule\b([^>]*\bstatus="failed"[^>]*)>\s*<description>(.*?)<\/description>/sg) {
+      my ($a, $d) = ($1, $2);
+      my ($c) = $a =~ /clause="([^"]*)"/;
+      my ($t) = $a =~ /testNumber="([^"]*)"/;
+      my ($f) = $a =~ /failedChecks="([^"]*)"/;
+      $d =~ s/&quot;/"/g; $d =~ s/&lt;/</g; $d =~ s/&gt;/>/g; $d =~ s/&amp;/&/g; $d =~ s/\s+/ /g;
+      print "⚠️ El PDF no cumple $ENV{PDFA_LABEL}:\n" unless $n++;
+      print "   $c-$t (×$f): $d\n";
+    }
+    exit($n ? 0 : 1);
+  ' "$report" || return 1
+  echo "❌ PDF no publicado; queda en los temporales: $pdf"
+  echo "   Informe completo: $report"
 }
 
 # ISSUE
@@ -935,9 +967,9 @@ run_step "Generando TeX con Pandoc" run_pandoc
 run_step "Copiando assets OpenMoji usados" copy_emoji_assets
 run_step "Uniendo preambulo y TeX" inject_preamble_into_tex
 run_step "Compilando PDF con LuaLaTeX" compile_pdf
+run_step "$VERAPDF_STEP" validate_pdfa
 run_step "Publicando PDF final" publish_pdf
 run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
-run_step "$VERAPDF_STEP" validate_pdfa
 
 #echo "⏱️ Tiempo acumulado de pasos: ${STEP_TOTAL_SECONDS}s"
 echo "🕑 Tiempo total de reloj: $((SECONDS - PIPELINE_START_SECONDS))s"

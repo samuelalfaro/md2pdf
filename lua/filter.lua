@@ -2223,7 +2223,33 @@ local function vertical_kind(block)
   end
   return nil
 end
+-- Campos de formulario: [[___]] -> \MDField{n}, con n = número de guiones bajos.
+-- El código y las fórmulas no son Str, así que no se tocan. Tampoco los títulos
+-- (se copian en marcadores y cabeceras) ni los enlaces (un campo no cabe dentro).
+local function form_fields(blocks)
+  local function keep(el) return el, false end
+  return blocks:walk({
+    traverse = "topdown",
+    Header = keep,
+    Link = keep,
+    Str = function(el)
+      local out, pos = {}, 1
+      while true do
+        local first, last, marks = el.text:find("%[%[(_+)%]%]", pos)
+        if not first then break end
+        if first > pos then out[#out + 1] = pandoc.Str(el.text:sub(pos, first - 1)) end
+        out[#out + 1] = pandoc.RawInline("latex", "\\MDField{" .. #marks .. "}")
+        pos = last + 1
+      end
+      if pos == 1 then return nil end
+      if pos <= #el.text then out[#out + 1] = pandoc.Str(el.text:sub(pos)) end
+      return out
+    end,
+  })
+end
+
 function Pandoc(doc)
+  doc.blocks = form_fields(doc.blocks)
   doc.blocks = smart_quote_guards(doc.blocks)
   doc.blocks = smart_table_guards(doc.blocks)
   doc.blocks = transform_blocks_with_policy(doc.blocks)

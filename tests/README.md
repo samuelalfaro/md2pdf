@@ -13,6 +13,7 @@
 | `Formulas.md` | Fórmulas en línea y en bloque: alturas, cortes de línea, matrices, casos, desbordes, símbolos y contextos (listas, citas, tablas, títulos, enlaces). |
 | `FormulasErrores.md` | Fórmulas que LaTeX no entiende (paquete ausente, comando inexistente, llaves sin cerrar): el fallo debe señalar la fórmula. |
 | `Notas.md` | Notas al pie: muchas a la vez, largas, con código y fórmulas, en títulos, listas, citas, tablas y enlaces, y cruzando de página. |
+| `Formulario.md` | Campos de formulario de v5 (`[[____]]`) en párrafos, listas, citas y tablas, de 1 a 120 caracteres; el código no se convierte. |
 
 ## Nombre de los PDF
 
@@ -28,10 +29,10 @@ Cada `.md` tiene sus PDF junto a él:
 
 veraPDF 1.30.4: `UTF-8-demo` (normal y con código como formas) pasa PDF/A-2u y PDF/A-1b;
 `enlaces_stress` pasa PDF/A-1b. Los demás documentos no se han validado todavía.
-La copia de código se ha probado a mano en varios visores (ver el README de la raíz).
+La copia de código se ha probado a mano en varios visores (ver [Copiar código desde el PDF](../docs/codigo-y-enlaces.md#copiar-código-desde-el-pdf)).
 
 
-`VERAPDF=/ruta/a/verapdf bash tests/verapdf.sh` verifica el último paso de v5
+`VERAPDF=/ruta/a/verapdf bash test_tools/verapdf.sh` verifica el último paso de v5
 con veraPDF real y los PDF de referencia, aislando la compilación (Pandoc y
 LuaLaTeX se sustituyen solo en la prueba). Comprueba perfiles 2u y 1b,
 no conformidad, opciones desactivadas, falta del ejecutable e informes fallidos.

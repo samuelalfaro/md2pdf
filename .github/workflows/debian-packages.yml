@@ -43,7 +43,7 @@ jobs:
         run: |
           apt-get install -y --no-install-recommends ./packaging/debian/out/*.deb
           apt-get install -y --no-install-recommends fonts-dejavu-core fonts-dejavu-mono
-          ./docker/check-tex.sh
+          bash test_tools/check-tex.sh
       - name: Generate PDFs with installed engines
         shell: bash
         run: ./packaging/debian/tests/trixie-smoke.sh

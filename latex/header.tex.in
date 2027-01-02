@@ -284,6 +284,23 @@
       \setmathfont[Scale=MatchLowercase]{@@MD_MATH_FONT_NAME@@}%
     }{\relax}%
   }%
+  \MDApplyMathFallback
+}
+
+% Fira Math no trae ⋮ ⋰ ⋱ (\vdots, \adots, \ddots), ni los alfabetos
+% caligráfico y gótico (\mathcal, \mathfrak), ni sus "agujeros" de Unicode
+% (ℋ ℒ ℱ ℜ ℑ ...). Esos símbolos, y solo esos, se toman de la fuente de
+% respaldo, la misma que cubre el texto.
+\newcommand{\MDApplyMathFallback}{%
+  \MDIfFallbackFileTF{%
+    \setmathfont[
+      Path={\MDUserFontsPath},
+      range={"22EE,"22F0,"22F1,
+             "210B,"210C,"2110,"2111,"2112,"211B,"211C,"2128,
+             "212C,"212D,"212F,"2130,"2131,"2133,"2134,
+             "1D49C-"1D4CF,"1D504-"1D537}
+    ]{@@MD_FALLBACK_FONT_FILE@@}%
+  }{\relax}%
 }
 
 % Emoji ------------------------------------------------------------------
@@ -701,6 +718,8 @@ codecopy = dofile("@@LUA_DIR@@/codecopy.lua")
 gridwrap = dofile("@@LUA_DIR@@/gridwrap.lua")
 linkcopy = dofile("@@LUA_DIR@@/linkcopy.lua")
 tablefx = dofile("@@LUA_DIR@@/tablefx.lua")
+formfield = dofile("@@LUA_DIR@@/formfield.lua")
+formfield.configure("@@MD_USER_FONTS_PATH@@@@MD_FIELD_FONT_FILE@@")
 tablefx.configure{
   radius="@@MD_TABLE_RADIUS@@",border_width="@@MD_TABLE_BORDER_WIDTH@@",rule_width="@@MD_TABLE_RULE_WIDTH@@",
   border="@@MD_TABLE_BORDER_COLOR@@",rule="@@MD_TABLE_RULE_COLOR@@",
@@ -734,6 +753,67 @@ do
   } })
 end
 \end{luacode*}
+% MD-FIELD-MACROS-BEGIN
+% Campos de formulario: \MDField{n} sale de [[___]], con n = número de guiones bajos,
+% que es a la vez el máximo de caracteres y la medida del ancho (n caracteres + 1em).
+% La página dibuja la caja; encima va el campo, transparente.
+\definecolor{MDFieldFill}{gray}{@@MD_FIELD_FILL_GRAY@@}
+\definecolor{MDFieldBorder}{gray}{@@MD_FIELD_BORDER_GRAY@@}
+\newcount\MDFieldCount
+\newdimen\MDFieldSize
+\newdimen\MDFieldW
+\newdimen\MDFieldH
+\newdimen\MDFieldD
+\newif\ifMDFieldMeasure % al medir celdas solo cuenta el ancho: no se crea el campo
+\ExplSyntaxOn
+% La fuente y el formulario se declaran con el primer campo: sin campos, el PDF no cambia.
+\cs_new_protected:Npn \__mdfield_init:
+  {
+    \pdfmanagement_add:nne {Catalog/AcroForm/DR/Font} {MDMono}
+      { \directlua{tex.sprint(tostring(formfield.font()))}~0~R }
+    \pdfmanagement_add:nnn {Catalog/AcroForm} {DA} {(/MDMono~10~Tf~0~g)}
+    \cs_gset_protected:Npn \__mdfield_init: { }
+  }
+\cs_new_protected:Npn \__mdfield_annot:n #1
+  {
+    \__mdfield_init:
+    \global\advance\MDFieldCount by 1\relax
+    \pdfannot_box:nnne { \MDFieldW } { \MDFieldH } { \MDFieldD }
+      {
+        /Subtype/Widget /FT/Tx /F~4 /Ff~4194304 /Q~0 /MaxLen~#1
+        /T(campo\the\MDFieldCount) /TU(Campo~\the\MDFieldCount)
+        /DA(/MDMono~\dim_to_decimal_in_bp:n{\MDFieldSize}~Tf~0~g)
+        /AP<</N~\directlua{tex.sprint(tostring(formfield.appearance(\number\MDFieldW,\number\dimexpr\MDFieldH+\MDFieldD\relax)))}~0~R>>
+      }
+    \pdfmanagement_add:nne {Catalog/AcroForm} {Fields} { \pdfannot_box_ref_last: }
+  }
+\cs_new_eq:NN \MDFieldAnnot \__mdfield_annot:n
+\ExplSyntaxOff
+\DeclareRobustCommand{\MDField}[1]{%
+  \leavevmode
+  \begingroup
+  % Mismo cuerpo que el código en línea, con la escala que tenga su fuente.
+  {\ttfamily\selectfont\global\MDFieldSize=\directlua{tex.sprint(tostring(font.getfont(font.current()).size))}sp\relax}%
+  \MDFieldW=\directlua{tex.sprint(tostring(formfield.width(#1,\number\MDFieldSize)))}sp\relax
+  \ifdim\MDFieldW>\linewidth \MDFieldW=\linewidth\fi
+  % Altura para las mayúsculas con tilde (los visores recortan al rectángulo) sin separar líneas.
+  \MDFieldH=0.97\MDFieldSize
+  \MDFieldD=0.3\MDFieldSize
+  \ifMDFieldMeasure
+    \hbox to\MDFieldW{\hss}%
+  \else
+    % Un campo largo baja entero a la línea siguiente si no cabe en la actual.
+    \ifdim\MDFieldW>0.5\linewidth
+      \hskip 0pt plus 1fil\penalty0\hskip 0pt plus -1fil\relax
+    \fi
+    \hbox to\MDFieldW{%
+      \rlap{\textcolor{MDFieldFill}{\vrule width\MDFieldW height\MDFieldH depth\MDFieldD}}%
+      \rlap{\textcolor{MDFieldBorder}{\vrule width\MDFieldW height\dimexpr @@MD_FIELD_BORDER_WIDTH@@-\MDFieldD\relax depth\MDFieldD}}%
+      \MDFieldAnnot{#1}\hss}%
+  \fi
+  \endgroup
+}
+% MD-FIELD-MACROS-END
 % Citas: sangria compacta; la fuente se selecciona por contexto Lua.
 \renewenvironment{quote}{%
   \list{}{\setlength{\leftmargin}{@@MD_QUOTE_INDENT@@}%
@@ -819,6 +899,7 @@ end
 }
 \newcommand{\MDTableMeasure}[3]{%
   \begingroup
+  \MDFieldMeasuretrue
   \let\MDLinkBegin\relax\let\MDLinkEnd\relax
   \let\MDInlineBegin\relax\let\MDInlineEnd\relax
   \def\MDLinkWordBegin##1##2##3{}\let\MDLinkWordEnd\relax

@@ -20,20 +20,19 @@ export LC_ALL="${LC_ALL:-C.UTF-8}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/bash/pipeline.sh"
-LUA_DIR="${MD2PDF_LUA_DIR:-$SCRIPT_DIR/lua}"
 
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
     MD_PLATFORM=windows
     : "${MD_TMP_ROOT:=/c/TMP}"
     : "${MD_USER_FONTS_PATH:=$(cygpath -m "${LOCALAPPDATA:-$HOME/AppData/Local}")/Microsoft/Windows/Fonts/}"
-    : "${MD_CHROMIUM_CSS_SOURCE:=C:/Trabajo/md2pdf-chromium.css}"
+    DEFAULT_CSS=C:/Trabajo/md2pdf-chromium.css
     ;;
   *)
     MD_PLATFORM=linux
     : "${MD_TMP_ROOT:=${TMPDIR:-/tmp}}"
     : "${MD_USER_FONTS_PATH:=${XDG_DATA_HOME:-$HOME/.local/share}/md2pdf/fonts/}"
-    : "${MD_CHROMIUM_CSS_SOURCE:=${XDG_DATA_HOME:-$HOME/.local/share}/md2pdf/md2pdf-chromium.css}"
+    DEFAULT_CSS="${XDG_DATA_HOME:-$HOME/.local/share}/md2pdf/md2pdf-chromium.css"
     ;;
 esac
 MD_USER_FONTS_PATH="${MD_USER_FONTS_PATH%/}/"
@@ -46,14 +45,6 @@ CHROMIUM="${CHROMIUM:-chromium}"
 QPDF="${QPDF:-qpdf}"
 MD_QPDF="${MD_QPDF:-1}"
 MD_COLOR_EMOJI="${MD_COLOR_EMOJI:-1}"
-DEFAULT_HIGHLIGHT=monochrome
-CSS_DIR="$(dirname "$MD_CHROMIUM_CSS_SOURCE")"
-if [[ -f "$CSS_DIR/md2pdf-monochrome.theme" ]]; then
-  DEFAULT_HIGHLIGHT="$CSS_DIR/md2pdf-monochrome.theme"
-elif [[ -f "$SCRIPT_DIR/md2pdf-monochrome.theme" ]]; then
-  DEFAULT_HIGHLIGHT="$SCRIPT_DIR/md2pdf-monochrome.theme"
-fi
-export MD_CHROMIUM_HIGHLIGHT="${MD_CHROMIUM_HIGHLIGHT:-$DEFAULT_HIGHLIGHT}"
 MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"
 [[ "$MD_CODE_LINENUMBERS" == 0 || "$MD_CODE_LINENUMBERS" == 1 ]] || { echo "MD_CODE_LINENUMBERS debe ser 0 o 1" >&2; exit 1; }
 
@@ -118,8 +109,6 @@ need_cmd "$CHROMIUM"
 if [[ "$MD_QPDF" == 1 ]]; then
   need_cmd "$QPDF"
 fi
-[[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS: $MD_CHROMIUM_CSS_SOURCE"
-[[ -f "$LUA_DIR/chromium-code.lua" && -f "$LUA_DIR/ansi-art.lua" ]] || fail "No encuentro chromium-code.lua o ansi-art.lua en $LUA_DIR"
 
 INPUT_ABS="$(cd "$(dirname "$INPUT")" && pwd)/$(basename "$INPUT")"
 OUT_DIR="$(dirname "$INPUT_ABS")"
@@ -129,8 +118,9 @@ BASE_SAFE="$(printf '%s' "$BASE" | tr -c '[:alnum:]_.-' '_')"
 TS="$(date +%Y%m%d_%H%M%S)"
 
 mkdir -p "$MD_TMP_ROOT"
-TMPDIR="${MD_TMP_ROOT%/}/md2pdf-${TS}-${BASE_SAFE}-$$"
+TMPDIR="$(mktemp -d "${MD_TMP_ROOT%/}/md2pdf-${TS}-${BASE_SAFE}-$$-XXXXXXXX")"
 mkdir -p "$TMPDIR/fonts"
+TMPDIR="$(cd "$TMPDIR" && pwd)"
 LOG_FILE="$TMPDIR/pipeline.log"
 HTML="$TMPDIR/${BASE}.html"
 GENERATED_PDF="$TMPDIR/${BASE}.pdf"
@@ -160,6 +150,20 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
+
+RESOURCE_DIR="$SCRIPT_DIR"
+MD_CHROMIUM_CSS_SOURCE="${MD_CHROMIUM_CSS_SOURCE:-$DEFAULT_CSS}"
+LUA_DIR="${MD2PDF_LUA_DIR:-$RESOURCE_DIR/lua}"
+DEFAULT_HIGHLIGHT=monochrome
+CSS_DIR="$(dirname "$MD_CHROMIUM_CSS_SOURCE")"
+if [[ -f "$CSS_DIR/md2pdf-monochrome.theme" ]]; then
+  DEFAULT_HIGHLIGHT="$CSS_DIR/md2pdf-monochrome.theme"
+elif [[ -f "$RESOURCE_DIR/md2pdf-monochrome.theme" ]]; then
+  DEFAULT_HIGHLIGHT="$RESOURCE_DIR/md2pdf-monochrome.theme"
+fi
+export MD_CHROMIUM_HIGHLIGHT="${MD_CHROMIUM_HIGHLIGHT:-$DEFAULT_HIGHLIGHT}"
+[[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS: $MD_CHROMIUM_CSS_SOURCE"
+[[ -f "$LUA_DIR/chromium-code.lua" && -f "$LUA_DIR/ansi-art.lua" ]] || fail "No encuentro chromium-code.lua o ansi-art.lua en $LUA_DIR"
 
 # Chromium en Linux resuelve las fuentes con fontconfig. Se le da una configuración
 # que solo ve las fuentes copiadas arriba: lo que no cubran sale como glifo vacío
@@ -332,6 +336,39 @@ font_diagnostics() {
   command -v pdffonts || true
 }
 
+# Comprueba que todas las fuentes del PDF son de las copiadas en $TMPDIR/fonts y
+# están incrustadas. Si Chromium tira de una fuente del sistema para un glifo que
+# no cubren las nuestras, el PDF no se publica. Sin pdffonts o fc-scan se omite.
+check_pdf_fonts() {
+  if ! command -v pdffonts >/dev/null 2>&1 || ! command -v fc-scan >/dev/null 2>&1; then
+    echo "pdffonts o fc-scan no están instalados; comprobación de fuentes omitida."
+    return 0
+  fi
+  local allowed="$TMPDIR/fonts-allowed.txt" bad="$TMPDIR/fonts-unexpected.txt"
+  fc-scan --format '%{postscriptname}\n' "$TMPDIR"/fonts/* | sort -u > "$allowed"
+  pdffonts "$GENERATED_PDF" | awk -v allowed="$allowed" '
+    BEGIN { while ((getline l < allowed) > 0) ok[l] = 1 }
+    NR > 2 {
+      name = $1; sub(/^[A-Z]+\+/, "", name)
+      if ($(NF-4) == "no" || !(name in ok)) print name (($(NF-4) == "no") ? " (no incrustada)" : "")
+    }' | sort -u > "$bad"
+  if [[ -s "$bad" ]]; then
+    echo "Fuentes en el PDF que no son las del proyecto:"
+    cat "$bad"
+    return 1
+  fi
+  echo "Todas las fuentes del PDF son las del proyecto y están incrustadas."
+}
+
+check_pdf_fonts_failure() {
+  local bad="$TMPDIR/fonts-unexpected.txt"
+  [[ -s "$bad" ]] || return 1
+  echo "⚠️ El PDF usa fuentes que no son las del proyecto (o no están incrustadas):"
+  sed 's/^/   /' "$bad"
+  echo "   Suele ser un símbolo que las fuentes del proyecto no cubren y que Chromium resuelve con otra."
+  echo "❌ PDF no publicado; queda en los temporales: $GENERATED_PDF"
+}
+
 postprocess_pdf() {
   if [[ "$MD_QPDF" == 0 ]]; then
     echo "QPDF desactivado (MD_QPDF=0)"
@@ -385,6 +422,7 @@ echo "Generando PDF: $OUT_PDF"
 run_step "Diagnostico de fuentes" font_diagnostics
 run_step "Markdown → HTML5" markdown_to_HTML5
 run_step "HTML5 → PDF" HTML5_to_PDF
+run_step "Comprobando fuentes del PDF" check_pdf_fonts
 stop_on_math_failures "PDF" "$GENERATED_PDF"
 run_step "PostProcesado (qpdf)" postprocess_pdf
 run_step "Publicando PDF final" publish_pdf
