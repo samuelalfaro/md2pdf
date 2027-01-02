@@ -65,8 +65,9 @@ make_deb() {
 common=md2pdf-common
 package_root "$common"; doc_code "$common"
 r="$tmp/$common"
-install -d "$r/usr/lib/md2pdf" "$r/usr/share/md2pdf/lua"
+install -d "$r/usr/lib/md2pdf" "$r/usr/lib/md2pdf/bash" "$r/usr/share/md2pdf/lua"
 install -m 0755 "$here/launch.sh" "$r/usr/lib/md2pdf/launch.sh"
+install -m 0644 "$repo/bash/pipeline.sh" "$repo/bash/render-template.sh" "$r/usr/lib/md2pdf/bash/"
 install -m 0644 "$repo/md2pdf-chromium.css" "$repo/md2pdf-monochrome.theme" "$r/usr/share/md2pdf/"
 install -m 0644 "$repo/lua/"*.lua "$r/usr/share/md2pdf/lua/"
 make_deb "$common" 'bash, coreutils, findutils, grep, sed, perl, pandoc (>= 3.1.11.1), poppler-utils' 'md2pdf-resources' 'Common scripts and styles for md2pdf'
@@ -83,8 +84,9 @@ make_deb md2pdf-v3 "md2pdf-common (= $version), chromium, qpdf, fontconfig" 'md2
 
 package_root md2pdf-v5; doc_code md2pdf-v5
 r="$tmp/md2pdf-v5"
-install -d "$r/usr/bin" "$r/usr/lib/md2pdf"
+install -d "$r/usr/bin" "$r/usr/lib/md2pdf" "$r/usr/lib/md2pdf/latex"
 install -m 0755 "$repo/md2pdf_v5.sh" "$r/usr/lib/md2pdf/"
+install -m 0644 "$repo/latex/header.tex.in" "$repo/latex/preamble.tex.in" "$repo/latex/xmpdata.tex.in" "$r/usr/lib/md2pdf/latex/"
 for name in md2pdf md2pdf_v5 md2pdf_v5.sh; do
   ln -s ../lib/md2pdf/launch.sh "$r/usr/bin/$name"
 done
