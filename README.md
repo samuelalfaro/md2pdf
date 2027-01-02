@@ -105,6 +105,9 @@ Se escriben como en Pandoc: `$…$` en línea y `$$…$$` en bloque.
 
 - **v5**: LuaLaTeX con `unicode-math` y **Fira Math** como fuente matemática (`MD_MATH_FONT_FILE`, `MD_MATH_FONT_NAME`),
   con el mismo `Scale=MatchLowercase` que el texto. El fichero `FiraMath-Regular.otf` se busca junto al resto de fuentes.
+  Fira Math no incluye `\vdots`, `\ddots`, `\adots`, los alfabetos `\mathcal` y `\mathfrak`, ni `\Re` y `\Im`;
+  esos símbolos se toman de la fuente de respaldo (UnifontEx, `MD_FALLBACK_FONT_FILE`) sin añadir ninguna familia nueva.
+  Fira Math solo existe en peso normal: las fórmulas dentro de negritas o títulos no engrosan.
   Si LuaLaTeX falla, el pipeline resume los errores (comando desconocido, llaves o `$` sin cerrar) con el fragmento
   afectado y, para los comandos desconocidos, la línea probable del `.md`; el log completo se indica al final.
 - **v3**: Pandoc emite MathML (`--mathml`) y Chromium lo compone con la misma fuente. Al imprimir, Chromium incrusta sus glifos

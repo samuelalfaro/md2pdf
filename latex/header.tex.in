@@ -284,6 +284,23 @@
       \setmathfont[Scale=MatchLowercase]{@@MD_MATH_FONT_NAME@@}%
     }{\relax}%
   }%
+  \MDApplyMathFallback
+}
+
+% Fira Math no trae ⋮ ⋰ ⋱ (\vdots, \adots, \ddots), ni los alfabetos
+% caligráfico y gótico (\mathcal, \mathfrak), ni sus "agujeros" de Unicode
+% (ℋ ℒ ℱ ℜ ℑ ...). Esos símbolos, y solo esos, se toman de la fuente de
+% respaldo, la misma que cubre el texto.
+\newcommand{\MDApplyMathFallback}{%
+  \MDIfFallbackFileTF{%
+    \setmathfont[
+      Path={\MDUserFontsPath},
+      range={"22EE,"22F0,"22F1,
+             "210B,"210C,"2110,"2111,"2112,"211B,"211C,"2128,
+             "212C,"212D,"212F,"2130,"2131,"2133,"2134,
+             "1D49C-"1D4CF,"1D504-"1D537}
+    ]{@@MD_FALLBACK_FONT_FILE@@}%
+  }{\relax}%
 }
 
 % Emoji ------------------------------------------------------------------
