@@ -332,6 +332,39 @@ font_diagnostics() {
   command -v pdffonts || true
 }
 
+# Comprueba que todas las fuentes del PDF son de las copiadas en $TMPDIR/fonts y
+# están incrustadas. Si Chromium tira de una fuente del sistema para un glifo que
+# no cubren las nuestras, el PDF no se publica. Sin pdffonts o fc-scan se omite.
+check_pdf_fonts() {
+  if ! command -v pdffonts >/dev/null 2>&1 || ! command -v fc-scan >/dev/null 2>&1; then
+    echo "pdffonts o fc-scan no están instalados; comprobación de fuentes omitida."
+    return 0
+  fi
+  local allowed="$TMPDIR/fonts-allowed.txt" bad="$TMPDIR/fonts-unexpected.txt"
+  fc-scan --format '%{postscriptname}\n' "$TMPDIR"/fonts/* | sort -u > "$allowed"
+  pdffonts "$GENERATED_PDF" | awk -v allowed="$allowed" '
+    BEGIN { while ((getline l < allowed) > 0) ok[l] = 1 }
+    NR > 2 {
+      name = $1; sub(/^[A-Z]+\+/, "", name)
+      if ($(NF-4) == "no" || !(name in ok)) print name (($(NF-4) == "no") ? " (no incrustada)" : "")
+    }' | sort -u > "$bad"
+  if [[ -s "$bad" ]]; then
+    echo "Fuentes en el PDF que no son las del proyecto:"
+    cat "$bad"
+    return 1
+  fi
+  echo "Todas las fuentes del PDF son las del proyecto y están incrustadas."
+}
+
+check_pdf_fonts_failure() {
+  local bad="$TMPDIR/fonts-unexpected.txt"
+  [[ -s "$bad" ]] || return 1
+  echo "⚠️ El PDF usa fuentes que no son las del proyecto (o no están incrustadas):"
+  sed 's/^/   /' "$bad"
+  echo "   Suele ser un símbolo que las fuentes del proyecto no cubren y que Chromium resuelve con otra."
+  echo "❌ PDF no publicado; queda en los temporales: $GENERATED_PDF"
+}
+
 postprocess_pdf() {
   if [[ "$MD_QPDF" == 0 ]]; then
     echo "QPDF desactivado (MD_QPDF=0)"
@@ -385,6 +418,7 @@ echo "Generando PDF: $OUT_PDF"
 run_step "Diagnostico de fuentes" font_diagnostics
 run_step "Markdown → HTML5" markdown_to_HTML5
 run_step "HTML5 → PDF" HTML5_to_PDF
+run_step "Comprobando fuentes del PDF" check_pdf_fonts
 stop_on_math_failures "PDF" "$GENERATED_PDF"
 run_step "PostProcesado (qpdf)" postprocess_pdf
 run_step "Publicando PDF final" publish_pdf
