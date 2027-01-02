@@ -55,6 +55,7 @@ jobs:
             bash test_tools/old-terminal.sh
             (cd test_tools && bash ansi-art.sh)
           fi
+          bash test_tools/grid-pagination.sh
       - name: Real round trips with three portable scripts
         shell: bash
         run: bash test_tools/standalone.sh

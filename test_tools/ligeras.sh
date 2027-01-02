@@ -21,6 +21,6 @@ for script in md2pdf_v3.sh md2pdf_v5.sh md2epub.sh; do
 done
 echo 'OK: scripts autocontenidos reproducibles y con sus módulos'
 
-for t in old-terminal emoji-actualtext grid-pagination monocromo-grid v3-editorial; do
+for t in old-terminal emoji-actualtext monocromo-grid v3-editorial; do
   bash "test_tools/$t.sh"
 done
