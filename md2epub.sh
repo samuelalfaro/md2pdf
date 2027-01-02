@@ -69,7 +69,7 @@ if [[ "$MD_EPUB_SUBSET" == 1 ]]; then
     printf '⚠️ Subconjuntado omitido: %s. Se conservan las fuentes completas.\n' "$SUBSET_SKIP_REASON" >&2
   fi
 fi
-STEP_ENABLED[math_fallback]=0
+STEP_ENABLED[math_measure]=0 STEP_ENABLED[math_to_svg]=0 STEP_ENABLED[math_patch_html]=0
 if [[ "$MD_EPUB_MATH_SVG" == 1 ]]; then
   MATH_SKIP_REASON=""
   command -v "$CHROMIUM" >/dev/null 2>&1 || MATH_SKIP_REASON="No encuentro Chromium: $CHROMIUM"
@@ -78,7 +78,7 @@ if [[ "$MD_EPUB_MATH_SVG" == 1 ]]; then
   if [[ -n "$MATH_SKIP_REASON" ]]; then
     printf '⚠️ Respaldo SVG de fórmulas omitido: %s. Los lectores sin MathML no las mostrarán.\n' "$MATH_SKIP_REASON" >&2
   else
-    STEP_ENABLED[math_fallback]=1
+    STEP_ENABLED[math_measure]=1 STEP_ENABLED[math_to_svg]=1 STEP_ENABLED[math_patch_html]=1
   fi
 fi
 [[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS común: $MD_CHROMIUM_CSS_SOURCE"
@@ -167,30 +167,44 @@ math_file_url() {
     *) printf 'file://%s' "$path" ;;
   esac
 }
-math_fallback() {
-  local count pages_html pdf meta i scale=12
-  count="$( (grep -o '<math' "$HTML" || true) | wc -l)"
+# Los tres pasos de fórmulas comparten ficheros en $WORK: math-pages.html y
+# math-meta.txt (medidas), math-pages.pdf y images/fN.svg.
+math_count() { (grep -o '<math' "$HTML" || true) | wc -l; }
+math_measure() {
+  local count
+  count="$(math_count)"
   if ((count == 0)); then echo "Sin fórmulas"; return 0; fi
   cp "$SCRIPT_DIR/md2epub-math.js" "$WORK/md2epub-math.js" || return
   sed 's#</body>#<script src="md2epub-math.js"></script></body>#' "$HTML" > "$WORK/math-src.html" || return
-  pages_html="$WORK/math-pages.html"; pdf="$WORK/math-pages.pdf"; meta="$WORK/math-meta.txt"
   local -a chrome=("$CHROMIUM" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage
     --disable-background-networking --disable-extensions --no-first-run)
-  # Chromium solo mide y pagina; el HTML del EPUB se edita como texto más abajo.
-  "${chrome[@]}" --virtual-time-budget=10000 --dump-dom "$(math_file_url "$WORK/math-src.html")" > "$pages_html" || return
-  perl -0ne 'print "$1\n" if m{<pre id="md-math-meta"[^>]*>(.*?)</pre>}s' "$pages_html" > "$meta" || return
-  [[ "$(wc -l < "$meta")" -ge "$count" ]] || { echo "Chromium midió menos fórmulas de las esperadas ($count)"; return 1; }
-  "${chrome[@]}" --no-pdf-header-footer "--print-to-pdf=$pdf" "$(math_file_url "$pages_html")" || return
-  [[ -s "$pdf" ]] || { echo "Chromium no generó el PDF de fórmulas"; return 1; }
+  # Chromium mide y deja una fórmula por página; el HTML del EPUB no se toca aquí.
+  "${chrome[@]}" --virtual-time-budget=10000 --dump-dom "$(math_file_url "$WORK/math-src.html")" > "$WORK/math-pages.html" || return
+  perl -0ne 'print "$1\n" if m{<pre id="md-math-meta"[^>]*>(.*?)</pre>}s' "$WORK/math-pages.html" > "$WORK/math-meta.txt" || return
+  [[ "$(wc -l < "$WORK/math-meta.txt")" -ge "$count" ]] || { echo "Chromium midió menos fórmulas de las esperadas ($count)"; return 1; }
+  "${chrome[@]}" --no-pdf-header-footer "--print-to-pdf=$WORK/math-pages.pdf" "$(math_file_url "$WORK/math-pages.html")" || return
+  [[ -s "$WORK/math-pages.pdf" ]] || { echo "Chromium no generó el PDF de fórmulas"; return 1; }
+  printf '%s fórmulas medidas e impresas\n' "$count"
+}
+math_to_svg() {
+  local count i scale=12
+  count="$(math_count)"
+  if ((count == 0)); then echo "Sin fórmulas"; return 0; fi
   mkdir -p "$WORK/images"
   for ((i = 0; i < count; i++)); do
-    "$PDFTOCAIRO" -svg -f $((i + 1)) -l $((i + 1)) "$pdf" "$WORK/images/f$i.svg" || return
+    "$PDFTOCAIRO" -svg -f $((i + 1)) -l $((i + 1)) "$WORK/math-pages.pdf" "$WORK/images/f$i.svg" || return
     # Tamaño intrínseco grande: MuPDF rasteriza el SVG a su tamaño declarado y
     # lo escala después; el CSS (em) fija el tamaño visible.
     S="$scale" perl -0pi -e 's/(<svg [^>]*?width=")([\d.]+)(" height=")([\d.]+)"/$1.($2*$ENV{S}).$3.($4*$ENV{S}).q(")/e' "$WORK/images/f$i.svg" || return
   done
+  printf '%s SVG\n' "$count"
+}
+math_patch_html() {
+  local count
+  count="$(math_count)"
+  if ((count == 0)); then echo "Sin fórmulas"; return 0; fi
   # <math> no se anida: cada fórmula pasa a <span class="md-mm"> más su <img>.
-  META="$meta" perl -0pi -e '
+  META="$WORK/math-meta.txt" perl -0pi -e '
     BEGIN { open my $m, "<", $ENV{META} or die; { local $/ = "\n"; chomp(@m = <$m>) } $i = 0 }
     s{(<math\b.*?</math>)}{
       my $math = $1;
@@ -202,7 +216,7 @@ math_fallback() {
       "<span class=\"md-mm\">$math</span><img class=\"$cls\" src=\"images/f" . $i++ . ".svg\" alt=\"$alt\" style=\"$style\" />"
     }gse' "$HTML" || return
   grep -q 'class="md-fb' "$HTML" || { echo "No se pudo añadir el respaldo al HTML"; return 1; }
-  printf '%s fórmulas con respaldo SVG\n' "$count"
+  printf '%s fórmulas con respaldo en el HTML\n' "$count"
 }
 make_epub() {
   local -a highlight=(--highlight-style="$MD_CHROMIUM_HIGHLIGHT") font_args=()
@@ -375,7 +389,9 @@ pipeline_start
 echo "Generando EPUB: $OUT"
 run_step "Preparando CSS y fuentes" prepare_fonts_css
 run_step "Markdown → HTML5" make_html
-run_step "Fórmulas → SVG" math_fallback
+run_step "Fórmulas: medir con Chromium" math_measure
+run_step "Fórmulas: PDF → SVG" math_to_svg
+run_step "Fórmulas: añadir respaldo al HTML" math_patch_html
 run_step "HTML5 → EPUB 3" make_epub
 run_step "Normalizando nombres de SVG" normalize_svg_names
 run_step "Subconjuntando fuentes" subset_fonts
