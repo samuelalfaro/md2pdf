@@ -202,7 +202,8 @@ for engine in md2pdf_v3.sh md2epub.sh; do
 done
 # Un carácter que ninguna fuente dibuja (uso privado) detiene la publicación. En
 # v5 va junto a otro del respaldo: así LuaLaTeX termina bien y actúa el control.
-printf '# Símbolo ausente\n\nAntes \u2593 A\U000F0001B después.\n' > "$tmp/hueco.md"
+# En octal: con LC_ALL=C, printf no convierte \\u.
+printf '# Símbolo ausente\n\nAntes \342\226\223 A\363\260\200\201B después.\n' > "$tmp/hueco.md"
 for engine in md2pdf_v3.sh md2pdf_v5.sh; do
   out="$tmp/hueco-$engine.pdf"; log="$tmp/hueco-$engine.log"
   if DEBUG=0 MD_TMP_ROOT="$tmp/hueco-$engine" "./$engine" "$tmp/hueco.md" "$out" > "$log" 2>&1; then
