@@ -149,11 +149,12 @@ CHROMIUM_CSS="$TMPDIR/md2pdf-chromium.css"
 : > "$LOG_FILE"
 
 cleanup() {
-  if [[ "$DEBUG" -eq 0 ]]; then
+  local rc=$?
+  if [[ "$DEBUG" -eq 0 && "$rc" -eq 0 ]]; then
     rm -rf "$TMPDIR"
   else
     echo
-    echo "⚪ DEBUG=1"
+    echo "⚪ DEBUG=$DEBUG"
     echo "Temporales conservados en: $TMPDIR"
     echo "Log completo: $LOG_FILE"
   fi
@@ -384,9 +385,9 @@ echo "Generando PDF: $OUT_PDF"
 run_step "Diagnostico de fuentes" font_diagnostics
 run_step "Markdown → HTML5" markdown_to_HTML5
 run_step "HTML5 → PDF" HTML5_to_PDF
+stop_on_math_failures "PDF" "$GENERATED_PDF"
 run_step "PostProcesado (qpdf)" postprocess_pdf
 run_step "Publicando PDF final" publish_pdf
 run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
-report_math_failures
 echo "🕑 Tiempo total: $((SECONDS-PIPELINE_START_SECONDS))s"
 echo "🆗 PDF generado: $OUT_PDF"

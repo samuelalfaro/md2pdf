@@ -51,7 +51,7 @@ run_step() {
 }
 
 # Pandoc no falla ante una fórmula que no entiende: avisa en el log y la deja
-# como TeX literal. Se recoge del log para que el resumen final no diga "todo bien".
+# como TeX literal. Devuelve 1 (tras listarlas) si hay alguna, como haría LuaLaTeX.
 report_math_failures() {
   local found
   found="$(sed -n 's/^\[WARNING\] Could not convert TeX math \(.*\), rendering as TeX:$/\1/p' "$LOG_FILE")"
@@ -61,4 +61,14 @@ report_math_failures() {
     sed 's/^/     /' <<< "$found"
     echo "   Detalle en el log: $LOG_FILE"
   } >&2
+  return 1
+}
+
+# Corta el pipeline antes de publicar. El fichero generado queda en el
+# directorio temporal para poder revisarlo. $1: qué es ("PDF"), $2: su ruta.
+stop_on_math_failures() {
+  report_math_failures && return 0
+  echo "🕑 Tiempo total: $((SECONDS-PIPELINE_START_SECONDS))s"
+  echo "❌ $1 generado con fórmulas sin convertir; no se publica: $2" >&2
+  exit 1
 }

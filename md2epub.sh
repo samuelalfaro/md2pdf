@@ -393,11 +393,11 @@ run_step "Fórmulas: medir con Chromium" math_measure
 run_step "Fórmulas: PDF → SVG" math_to_svg
 run_step "Fórmulas: añadir respaldo al HTML" math_patch_html
 run_step "HTML5 → EPUB 3" make_epub
+stop_on_math_failures "EPUB" "$RESULT"
 run_step "Normalizando nombres de SVG" normalize_svg_names
 run_step "Subconjuntando fuentes" subset_fonts
 run_step "Incorporando licencias tipográficas" include_font_licenses
 run_step "Inspeccionando EPUB" inspect_epub
 run_step "Publicando EPUB final" publish
-report_math_failures
 echo "🕑 Tiempo total de reloj: $((SECONDS-PIPELINE_START_SECONDS))s"
 echo "🆗 EPUB generado: $OUT"
