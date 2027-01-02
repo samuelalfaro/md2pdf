@@ -755,6 +755,54 @@ fix_pdf_metadata_strings() {
   }' "$TEX"
 }
 
+# Resumen de los errores de TeX para run_step: uno por lugar del .tex, sin la
+# cascada que provoca el primero. Devuelve 1 (y run_step muestra el log) si no
+# hay nada que resumir.
+compile_pdf_failure() {
+  local texlog="$TMPDIR/${BASE}.log" body_line=0
+  [[ -f "$texlog" ]] && grep -q '^!' "$texlog" || return 1
+  body_line="$(grep -n -m1 '\\begin{document}' "$TEX" | cut -d: -f1 || true)"
+  TEXLOG="$texlog" MD_SRC="$INPUT_ABS" BODY_LINE="${body_line:-0}" perl -e '
+    local $/; open my $f, "<", $ENV{TEXLOG} or exit 1; my $log = <$f>; close $f;
+    open my $s, "<", $ENV{MD_SRC}; my @md = do { local $/ = "\n"; $s ? <$s> : () };
+    my @err;
+    while ($log =~ /^! ([^\n]*)\n(?:(?!l\.\d|! )[^\n]*\n){0,8}l\.(\d+) ([^\n]*)\n([^\n]*)\n/mg) {
+      my ($msg, $n, $ctx, $rest) = ($1, $2, $3, $4);
+      if (@err && $err[-1]{n} == $n) { $err[-1]{extra}++; next }
+      push @err, { msg => $msg, n => $n, ctx => $ctx, rest => $rest, extra => 0 };
+    }
+    exit 1 unless @err;
+    printf "\nLuaLaTeX no pudo componer el documento: %d problema%s\n", scalar @err, @err == 1 ? "" : "s";
+    my $i = 0;
+    for my $e (@err) {
+      my ($what, $macro);
+      if ($e->{msg} =~ /^Undefined control sequence/) {
+        ($macro) = $e->{ctx} =~ /(\\[A-Za-z@]+)\s*$/;
+        $what = "Comando desconocido " . ($macro // "");
+      } elsif ($e->{msg} =~ /^Missing \$ inserted/) {
+        $what = "Fórmula sin cerrar o símbolo matemático fuera de una fórmula";
+      } elsif ($e->{msg} =~ /extra \}|Missing \} inserted|Too many \}|Paragraph ended before/) {
+        $what = "Llaves sin cerrar o de más";
+      } else {
+        $what = $e->{msg};
+      }
+      my $snippet = "$e->{ctx} $e->{rest}";
+      $snippet =~ s/\\MDUseMainFont\s*\{([^{}]*)\}/$1/g;   # envoltorio interno de md2pdf
+      $snippet =~ s/\\MDUseMainFont\s*//g;
+      $snippet =~ s/\s+/ /g; $snippet =~ s/^ | $//g;
+      $snippet = substr($snippet, 0, 97) . "..." if length $snippet > 100;
+      my $where = $e->{n} < $ENV{BODY_LINE} ? "en la plantilla de md2pdf (línea $e->{n} del .tex), no en el documento"
+                : ($snippet =~ /\\[(\[]/ ? "en una fórmula" : "cerca de") . ": $snippet";
+      printf "  %d. %s — %s%s\n", ++$i, $what, $where, $e->{extra} ? " (+$e->{extra} errores en cascada)" : "";
+      if ($macro && @md) {
+        my @lines = grep { $md[$_] =~ /\Q$macro\E(?![A-Za-z@])/ } 0 .. $#md;
+        printf "     Probablemente en la línea %s del .md\n", join(", ", map { $_ + 1 } @lines[0 .. ($#lines < 2 ? $#lines : 2)]) if @lines;
+      }
+    }
+    print "  Log de TeX: $ENV{TEXLOG}\n";
+  '
+}
+
 compile_pdf() {
   (
     cd "$TMPDIR"

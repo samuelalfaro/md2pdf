@@ -44,7 +44,10 @@ run_step() {
   if [[ "$status" -ne 0 ]]; then
     echo "❌ $label falló en ${elapsed}s. Código: $status" >&2
     echo "Log: $LOG_FILE" >&2
-    tail -n 100 "$LOG_FILE" >&2 || true
+    # Un paso puede explicar su fallo definiendo <función>_failure; si no existe
+    # o devuelve error, se muestran las últimas líneas del log.
+    if declare -F "${1}_failure" >/dev/null && "${1}_failure" >&2; then :
+    else tail -n 100 "$LOG_FILE" >&2 || true; fi
     return "$status"
   fi
   echo "✅ $label en ${elapsed}s"
