@@ -280,4 +280,5 @@ fi
 if find "$MD_TMP_ROOT" -mindepth 1 -maxdepth 1 | grep -q .; then
   echo 'Quedaron recursos autocontenidos tras terminar' >&2; exit 1
 fi
+(cd "$repo" && bash test_tools/notas.sh)
 echo 'OK: módulos y tres scripts autónomos, PDF visualmente idéntico, EPUB y licencias correctos'
