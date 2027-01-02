@@ -213,22 +213,26 @@ EOF
 chmod +x "$tmp/inspectores/"*
 for variant in single module; do
   scripts="$tmp/isolated space"
-  [[ "$variant" != module ]] || scripts="$repo"
+  css_env=()
+  if [[ "$variant" == module ]]; then
+    scripts="$repo"
+    css_env=(MD_CHROMIUM_CSS_SOURCE="$repo/md2pdf-chromium.css")
+  fi
   for version in v3 v5; do
     root="$tmp/rechazo-$variant-$version"
     out="$tmp/rechazo-$variant-$version.pdf"
     log="$tmp/rechazo-$variant-$version.log"
     if [[ "$version" == v3 ]]; then
-      if PATH="$tmp/inspectores:$PATH" MD_TMP_ROOT="$root" DEBUG=0 "$scripts/md2pdf_v3.sh" "$tmp/prueba.md" "$out" > "$log" 2>&1; then
+      if env "${css_env[@]}" PATH="$tmp/inspectores:$PATH" MD_TMP_ROOT="$root" DEBUG=0 "$scripts/md2pdf_v3.sh" "$tmp/prueba.md" "$out" > "$log" 2>&1; then
         echo 'Se publicó un PDF con fuente ajena' >&2; exit 1
       fi
-      grep -F 'NoEsFuenteDelProyecto' "$log"
+      grep -F 'NoEsFuenteDelProyecto' "$log" || { cat "$log"; exit 1; }
       [[ "$(find "$root" -name fonts-unexpected.txt | wc -l)" == 1 ]]
     else
       if MD_VERAPDF=1 VERAPDF="$tmp/inspectores/verapdf" MD_TMP_ROOT="$root" DEBUG=0 "$scripts/md2pdf_v5.sh" "$tmp/prueba.md" "$out" > "$log" 2>&1; then
         echo 'Se publicó un PDF no conforme pese al XML negativo' >&2; exit 1
       fi
-      grep -F 'Glyph .notdef de prueba' "$log"
+      grep -F 'Glyph .notdef de prueba' "$log" || { cat "$log"; exit 1; }
       [[ "$(find "$root" -name verapdf.xml | wc -l)" == 1 ]]
     fi
     grep -F 'PDF no publicado' "$log"
