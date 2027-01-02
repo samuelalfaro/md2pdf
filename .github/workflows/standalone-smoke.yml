@@ -1,0 +1,50 @@
+name: Standalone scripts smoke test
+on:
+  push:
+    branches: [gepeto/scripts-modulares, gepeto/bash-autocontenido, gepeto/ascii-art-main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  trixie:
+    runs-on: ubuntu-latest
+    container: debian:trixie-slim
+    timeout-minutes: 18
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Checkout prerequisites
+        shell: bash
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Reference infrastructure
+        shell: bash
+        run: |
+          apt-get install -y --no-install-recommends \
+            pandoc chromium qpdf poppler-utils mupdf-tools perl zip unzip diffutils \
+            texlive-luatex texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-pictures texlive-fonts-recommended texlive-lang-spanish texlive-plain-generic \
+            texlive-science lmodern fonts-dejavu-core fonts-dejavu-mono
+          bash test_tools/check-tex.sh
+      - name: ANSI and old-terminal regressions
+        shell: bash
+        run: |
+          if [[ -f test_tools/ansi-art.sh ]]; then
+            bash test_tools/old-terminal.sh
+            (cd test_tools && bash ansi-art.sh)
+          fi
+      - name: Real round trips with three portable scripts
+        shell: bash
+        run: bash test_tools/standalone.sh
+      - name: Build distribution artifacts
+        shell: bash
+        run: ./build_scripts.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: md2pdf-standalone-scripts
+          path: dist/*.sh
+          if-no-files-found: error

@@ -10,15 +10,19 @@
 #   MD_TMP_ROOT=...            raíz de temporales; por defecto /c/TMP (Git Bash) o $TMPDIR|/tmp (Linux).
 #   MD_USER_FONTS_PATH=...     fuentes; por defecto ~/.local/share/md2pdf/fonts/ (Linux) o fuentes de usuario de Windows.
 #   OPENMOJI_IMG_DIR=...       PDFs OpenMoji; por defecto ~/.local/share/md2pdf/openmoji-pdf-rgb (Linux).
-#   MD_CODE_SMART_BREAKS=1     cortes de página en .grid por línea en blanco (0 = como v2).
+#   MD_CODE_SMART_BREAKS=1     cortes de página en bloques de código por línea en blanco.
 #   MD_BREAK_BASE=300          penalización entre filas de un mismo párrafo.
 #   MD_BREAK_BOX=5000          penalización entre filas con trazos de caja.
 #   PDF_A_MODE=1               genera PDF/A; por defecto 1.
 #   PDF_A_STANDARD=a-2u        a-1b (PDF 1.4), a-2u, a-3u (PDF 1.7); por defecto a-2u.
 #   PDF_A_LANG=es-ES           idioma XMP; por defecto es-ES.
+#   MD_VERAPDF=0|1            valida al final con veraPDF (por defecto 0).
+#   VERAPDF=verapdf           ejecutable de veraPDF o ruta a su lanzador.
 #   PANDOC_GEOMETRY=margin=2.5cm
 #   PANDOC_PAPERSIZE=a4
 #   PANDOC_DOCUMENTCLASS=scrartcl
+#   MD_HEADER_FOOTER_COPY=0|1         0 = encabezados y pies como formas (por defecto), 1 = texto.
+#   MD_HEADER_{ODD,EVEN}_{INNER,CENTER,OUTER} / MD_FOOTER_{ODD,EVEN}_{INNER,CENTER,OUTER}: ver README.md.
 #
 #   MD_USER_FONTS_PATH=...
 #   MD_MAIN_FONT_NAME=Fira Sans
@@ -30,22 +34,27 @@
 #   MD_MONO_FONT_REGULAR_FILE=UnifontExMono.ttf
 #   MD_FALLBACK_FONT_NAME=Unifont
 #   MD_FALLBACK_FONT_FILE=unifont-17.0.04.otf
+#   MD_MATH_FONT_NAME=Fira Math
+#   MD_MATH_FONT_FILE=FiraMath-Regular.otf
 #
 # Código (ver README.md):
 #   MD_CODE_COPY=0|1           1 = código como formas y copia por el ancla (ActualText).
 #   MD_CODE_ANCHOR=│           ancla del margen; vacío o 0 = sin ancla.
 #   MD_CODE_LINENUMBERS=0|1    números de línea (siempre forma, nunca se copian).
 #   MD_CODE_WRAP_INDENT=8      sangría de las filas de continuación; MD_CODE_WRAP_MARK=↳ marca en el margen.
-#
-# Bloques: todos los bloques de código van por la rejilla; las clases terminal, console, output, shell, session,
-#   grid, textgrid y screen se aceptan pero no cambian el resultado.
+#   MD_CODE_HIGHLIGHT=mono    resaltado; old-terminal usa únicamente colores.
 #
 # Nota: emoji color vectorial OpenMoji/PDF opcional con ActualText;
-# sólo promociona clusters seleccionados por emojifont y nunca code/grid.
+# sólo promociona clusters seleccionados por emojifont y nunca en bloques de código.
 
 set -euo pipefail
 export LANG="${LANG:-C.UTF-8}"
 export LC_ALL="${LC_ALL:-C.UTF-8}"
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
+source "$SCRIPT_DIR/bash/pipeline.sh"
+source "$SCRIPT_DIR/bash/render-template.sh"
+LATEX_DIR="$SCRIPT_DIR/latex"
 
 # --- Rutas dependientes del sistema ---------------------------------------
 # Cada variable sigue pudiendo sobrescribirse desde el entorno.
@@ -78,6 +87,13 @@ PDF_A_STANDARD="${PDF_A_STANDARD:-a-2u}"
 PDFA_LABEL="PDF/A-${PDF_A_STANDARD#a-}"                           # PDF/A-2u
 PDFA_VERSION=1.7; [[ "$PDF_A_STANDARD" == a-1* ]] && PDFA_VERSION=1.4
 PDF_A_LANG="${PDF_A_LANG:-es-ES}"
+MD_VERAPDF="${MD_VERAPDF:-0}"
+VERAPDF="${VERAPDF:-verapdf}"
+[[ "$MD_VERAPDF" =~ ^[01]$ ]] || { echo "MD_VERAPDF debe ser 0 o 1" >&2; exit 1; }
+VERAPDF_STEP="Validando $PDFA_LABEL (veraPDF)"
+if [[ "$MD_VERAPDF" == 0 || "$PDF_A_MODE" != 1 ]]; then
+  VERAPDF_STEP="Validación veraPDF (desactivada)"
+fi
 
 PANDOC_GEOMETRY="${PANDOC_GEOMETRY:-margin=2.5cm}"
 PANDOC_PAPERSIZE="${PANDOC_PAPERSIZE:-a4}"
@@ -198,6 +214,10 @@ MD_FALLBACK_FONT_FILE="${MD_FALLBACK_FONT_FILE:-UnifontExMono.ttf}"
 #MD_FALLBACK_FONT_NAME="Unifont"
 #MD_FALLBACK_FONT_FILE="unifont-17.0.04.otf"
 
+# Matemáticas: un único fichero OpenType con tabla MATH (lo usa unicode-math).
+MD_MATH_FONT_NAME="${MD_MATH_FONT_NAME:-Fira Math}"
+MD_MATH_FONT_FILE="${MD_MATH_FONT_FILE:-FiraMath-Regular.otf}"
+
 MD_CODE_FONT_SIZE="${MD_CODE_FONT_SIZE:-10pt}"
 MD_CODE_LINE_HEIGHT="${MD_CODE_LINE_HEIGHT:-${MD_CODE_FONT_SIZE}}"
 
@@ -221,7 +241,45 @@ MD_LINK_UNDERLINE_COLOR="${MD_LINK_UNDERLINE_COLOR:-0}"            # gris "g" o 
 MD_LINK_HALO_OFFSET="${MD_LINK_HALO_OFFSET:-0.9pt}"                # distancia del halo a la envolvente del glifo; 0pt = sin halo
 MD_LINK_HALO_COLOR="${MD_LINK_HALO_COLOR:-1}"                      # color del papel (blanco); "0.95 0.65 0.90" para depurar
 MD_LINK_COPY="${MD_LINK_COPY:-0}"                                  # 1 = al copiar un enlace [texto](url) se pega con su destino (ActualText en la primera y la última palabra)
-MD_FOOTER_SHAPE="${MD_FOOTER_SHAPE:-0}"                            # 1 = el número de página del pie se dibuja como forma (sin texto PDF)
+# Encabezados y pies: texto LaTeX de una línea; vacío desactiva la zona.
+# Exterior/interior se reflejan según la paridad; no se modifican los márgenes del cuerpo.
+MD_HEADER_FOOTER_COPY="${MD_HEADER_FOOTER_COPY:-0}"                              # 0 = formas; 1 = texto copiable (encabezados y pies)
+[[ "$MD_HEADER_FOOTER_COPY" =~ ^[01]$ ]] || { echo "MD_HEADER_FOOTER_COPY debe ser 0 o 1" >&2; exit 1; }
+MD_HEADER_ODD_OUTER="${MD_HEADER_ODD_OUTER-}"
+MD_HEADER_ODD_CENTER="${MD_HEADER_ODD_CENTER-}"
+MD_HEADER_ODD_INNER="${MD_HEADER_ODD_INNER-}"
+MD_HEADER_EVEN_OUTER="${MD_HEADER_EVEN_OUTER-}"
+MD_HEADER_EVEN_CENTER="${MD_HEADER_EVEN_CENTER-}"
+MD_HEADER_EVEN_INNER="${MD_HEADER_EVEN_INNER-}"
+MD_FOOTER_ODD_OUTER="${MD_FOOTER_ODD_OUTER-\\pagemark}"
+MD_FOOTER_ODD_CENTER="${MD_FOOTER_ODD_CENTER-}"
+MD_FOOTER_ODD_INNER="${MD_FOOTER_ODD_INNER-}"
+MD_FOOTER_EVEN_OUTER="${MD_FOOTER_EVEN_OUTER-\\pagemark}"
+MD_FOOTER_EVEN_CENTER="${MD_FOOTER_EVEN_CENTER-}"
+MD_FOOTER_EVEN_INNER="${MD_FOOTER_EVEN_INNER-}"
+# Separadores: grosor 0pt = sin línea; la separación es respecto a la caja
+# tipográfica de la cabecera/pie. Colores RGB de 0 a 255, como MD_Hn_GRAY.
+MD_HEADER_COLOR="${MD_HEADER_COLOR:-0,0,0}"
+MD_HEADER_RULE="${MD_HEADER_RULE:-0pt}"
+MD_HEADER_RULE_COLOR="${MD_HEADER_RULE_COLOR:-120,120,120}"
+MD_HEADER_RULE_GAP="${MD_HEADER_RULE_GAP:-2pt}"
+MD_FOOTER_COLOR="${MD_FOOTER_COLOR:-0,0,0}"
+MD_FOOTER_RULE="${MD_FOOTER_RULE:-0pt}"
+MD_FOOTER_RULE_COLOR="${MD_FOOTER_RULE_COLOR:-120,120,120}"
+MD_FOOTER_RULE_GAP="${MD_FOOTER_RULE_GAP:-2pt}"
+# No alterar la generación habitual de los títulos si no se usan marcas.
+MD_RUNNING_MARKS=0
+for kind in HEADER FOOTER; do
+  for parity in ODD EVEN; do
+    for zone in INNER CENTER OUTER; do
+      field="MD_${kind}_${parity}_${zone}"
+      case "${!field}" in
+        *'\leftmark'*|*'\rightmark'*) MD_RUNNING_MARKS=1 ;;
+      esac
+    done
+  done
+done
+export MD_RUNNING_MARKS
 MD_CODE_ANCHOR="${MD_CODE_ANCHOR-│}"                              # ancla en el margen de cada línea de código; vacío o 0 = sin ancla. Con MD_CODE_COPY=1 es texto y lleva el ActualText de la línea (se copia); con MD_CODE_COPY=0 se dibuja como forma, no seleccionable
 MD_CODE_ANCHOR_COLOR="${MD_CODE_ANCHOR_COLOR:-0.6}"                # gris "g" o "r g b" (0-1) del ancla y de los números de línea
 MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"                    # 1 = números de línea: siempre se dibujan como forma, nunca se copian
@@ -262,7 +320,7 @@ for md_gray_var in MD_H1_GRAY MD_H2_GRAY MD_H3_GRAY MD_H4_GRAY MD_H5_GRAY MD_H6_
 done
 export MD_GRID_TABSIZE
 
-# Cortes de página inteligentes en rejillas (.grid): 1 = penalizaciones por fila.
+# Cortes de página inteligentes en bloques de código: 1 = penalizaciones por fila.
 # El corte preferido es una línea en blanco (penalización 0).
 MD_CODE_SMART_BREAKS="${MD_CODE_SMART_BREAKS:-1}"
 MD_BREAK_BASE="${MD_BREAK_BASE:-300}"    # entre filas de un mismo párrafo
@@ -298,6 +356,25 @@ SMART_HR_KEEP_LINES="${SMART_HR_KEEP_LINES:-10}"
 SMART_TABLE_KEEP_LINES="${SMART_TABLE_KEEP_LINES:-8}"
 SMART_TABLE_MAX_ATOMIC_ROWS="${SMART_TABLE_MAX_ATOMIC_ROWS:-5}"
 export SMART_TABLE_KEEP_LINES SMART_TABLE_MAX_ATOMIC_ROWS
+# Tablas editoriales: dimensiones en pt y colores PDF gris/RGB 0–1.
+MD_TABLE_EDITORIAL="${MD_TABLE_EDITORIAL:-1}"
+MD_TABLE_MIN_FRACTION="${MD_TABLE_MIN_FRACTION:-0.48}"
+MD_TABLE_MAX_FRACTION="${MD_TABLE_MAX_FRACTION:-0.94}"
+MD_TABLE_MIN_COLUMN="${MD_TABLE_MIN_COLUMN:-35pt}"
+MD_TABLE_PADDING_X="${MD_TABLE_PADDING_X:-8pt}"
+MD_TABLE_RADIUS="${MD_TABLE_RADIUS:-4pt}"
+MD_TABLE_BORDER_WIDTH="${MD_TABLE_BORDER_WIDTH:-0.45pt}"
+MD_TABLE_BORDER_COLOR="${MD_TABLE_BORDER_COLOR:-0.27}"
+MD_TABLE_RULE_WIDTH="${MD_TABLE_RULE_WIDTH:-0.35pt}"
+MD_TABLE_RULE_COLOR="${MD_TABLE_RULE_COLOR:-0.27}"
+MD_TABLE_HEADER_FILL="${MD_TABLE_HEADER_FILL:-none}"
+MD_TABLE_ODD_FILL="${MD_TABLE_ODD_FILL:-none}"
+MD_TABLE_EVEN_FILL="${MD_TABLE_EVEN_FILL:-0.965}"
+MD_TABLE_BODY_SIZE="${MD_TABLE_BODY_SIZE:-9.5pt}"
+MD_TABLE_HEADER_SIZE="${MD_TABLE_HEADER_SIZE:-10.5pt}"
+MD_TABLE_LINE_HEIGHT="${MD_TABLE_LINE_HEIGHT:-12.8pt}"
+MD_TABLE_ROW_STRETCH="${MD_TABLE_ROW_STRETCH:-1.35}"
+export MD_TABLE_EDITORIAL
 # Smart quotes: parrafo introductorio corto seguido de cita.
 SMART_HEADING_KEEP_LINES="${SMART_HEADING_KEEP_LINES:-4}"
 export SMART_HEADING_KEEP_LINES
@@ -324,9 +401,8 @@ MD_H5_FONT_CHAIN="${MD_H5_FONT_CHAIN:-h5,main,emojifont,fallback}"
 MD_H6_FONT_CHAIN="${MD_H6_FONT_CHAIN:-h6,header,emojifont,fallback}"
 MD_BODY_FONT_CHAIN="${MD_BODY_FONT_CHAIN:-main,header,emojifont,fallback}"
 MD_CODE_FONT_CHAIN="${MD_CODE_FONT_CHAIN:-mono,emojifont,fallback}"
-MD_GRID_FONT_CHAIN="${MD_GRID_FONT_CHAIN:-mono,emojifont,fallback}"
 
-export MD_FONT_FALLBACK_POLICY MD_HEADER_FONT_CHAIN MD_H1_FONT_CHAIN MD_H2_FONT_CHAIN MD_H3_FONT_CHAIN MD_H4_FONT_CHAIN MD_H5_FONT_CHAIN MD_H6_FONT_CHAIN MD_BODY_FONT_CHAIN MD_CODE_FONT_CHAIN MD_GRID_FONT_CHAIN
+export MD_FONT_FALLBACK_POLICY MD_HEADER_FONT_CHAIN MD_H1_FONT_CHAIN MD_H2_FONT_CHAIN MD_H3_FONT_CHAIN MD_H4_FONT_CHAIN MD_H5_FONT_CHAIN MD_H6_FONT_CHAIN MD_BODY_FONT_CHAIN MD_CODE_FONT_CHAIN
 
 # Viñetas: códigos Unicode hexadecimales, sin U+ ni 0x.
 MD_BULLET_1="${MD_BULLET_1:-2022}" # • Bullet
@@ -361,73 +437,6 @@ cleanup() {
   fi
 }
 
-run_step() {
-  local label="$1"
-  shift
-
-  local start elapsed status pid i spinner_char
-  
-  #local spinner='-\|/'
-  #local spinner_len=4
-  local spinner='◐◒◑◓'
-  local spinner_len=4
-  #local spinner=' ▁▂▃▄▅▆▇█▇▆▅▄▃▂▁'
-  #local spinner_len=16
-
-  {
-    echo
-    echo "===== $label ====="
-    echo "Inicio: $(date '+%Y-%m-%d %H:%M:%S')"
-  } >> "$LOG_FILE"
-
-  start=$SECONDS
-
-  if [ "$VERBOSE" -eq 1 ]; then
-    echo "▷ $label"
-    set +e
-    "$@" 2>&1 | tee -a "$LOG_FILE"
-    status=${PIPESTATUS[0]}
-    set -e
-  else
-    "$@" >> "$LOG_FILE" 2>&1 &
-    pid=$!
-    i=0
-
-    if [ "$SPINNER" -eq 1 ] && [ -t 1 ]; then
-      while kill -0 "$pid" 2>/dev/null; do
-        spinner_char="${spinner:$((i % $spinner_len)):1}"
-        elapsed=$((SECONDS - start))
-        printf "\r %s %s... %ss" "$spinner_char" "$label" "$elapsed"
-        i=$((i + 1))
-        sleep 0.2
-      done
-    else
-      printf "… %s...\n" "$label"
-    fi
-
-    set +e
-    wait "$pid"
-    status=$?
-    set -e
-
-    if [ "$SPINNER" -eq 1 ] && [ -t 1 ]; then
-      printf "\r"
-    fi
-  fi
-
-  elapsed=$((SECONDS - start))
-  STEP_TOTAL_SECONDS=$((STEP_TOTAL_SECONDS + elapsed))
-
-  if [ "$status" -ne 0 ]; then
-    echo "❌ $label falló en ${elapsed}s. Código: $status" >&2
-    echo "Log: $LOG_FILE" >&2
-    echo
-    tail -n 160 "$LOG_FILE" >&2 || true
-    return "$status"
-  fi
-
-  echo "✅ $label en ${elapsed}s"
-}
 
 tex_escape_metadata() {
   perl -CSD -Mutf8 -pe '
@@ -464,6 +473,9 @@ INPUT="${1:-}"
 need_cmd perl
 need_cmd pandoc
 need_cmd lualatex
+if [[ "$MD_VERAPDF" == 1 && "$PDF_A_MODE" == 1 ]]; then
+  need_cmd "$VERAPDF"
+fi
 
 # Comprobación estricta de recursos: sin ficheros, no se genera nada.
 # MD_FONT_FILES=lenient permite el respaldo a fuentes del sistema (no determinista).
@@ -480,6 +492,7 @@ preflight_resources() {
   done
   [[ -f "${MD_USER_FONTS_PATH}${MD_EMOJI_FONT_FILE}" ]]    || missing+=("${MD_USER_FONTS_PATH}${MD_EMOJI_FONT_FILE}")
   [[ -f "${MD_USER_FONTS_PATH}${MD_FALLBACK_FONT_FILE}" ]] || missing+=("${MD_USER_FONTS_PATH}${MD_FALLBACK_FONT_FILE}")
+  [[ -f "${MD_USER_FONTS_PATH}${MD_MATH_FONT_FILE}" ]]     || missing+=("${MD_USER_FONTS_PATH}${MD_MATH_FONT_FILE}")
   if [[ "${MD_COLOR_EMOJI}" == "1" && ! -d "$OPENMOJI_IMG_DIR" ]]; then
     missing+=("$OPENMOJI_IMG_DIR (carpeta; o usa MD_COLOR_EMOJI=0)")
   fi
@@ -508,15 +521,15 @@ mkdir -p "$TMPDIR"
 trap cleanup EXIT
 
 # Código Lua (filtro de pandoc y librería fx) en ficheros aparte, junto al script.
-SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 LUA_DIR="${MD2PDF_LUA_DIR:-$(dirname "$SCRIPT_PATH")/lua}"
-[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" && -f "$LUA_DIR/codecopy.lua" && -f "$LUA_DIR/gridwrap.lua" && -f "$LUA_DIR/linkcopy.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, fxlib.lua, ttfglyph.lua, codecopy.lua, gridwrap.lua, linkcopy.lua)"
+[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/ansi-art.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" && -f "$LUA_DIR/codecopy.lua" && -f "$LUA_DIR/gridwrap.lua" && -f "$LUA_DIR/linkcopy.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, ansi-art.lua, fxlib.lua, ttfglyph.lua, codecopy.lua, gridwrap.lua, linkcopy.lua)"
 
 MD="$TMPDIR/${BASE}.md"
 PREAMBLE="$TMPDIR/preamble-md2pdf.tex"
 HEADER="$TMPDIR/header-md2pdf.tex"
 TEX="$TMPDIR/${BASE}.tex"
 LUA_FILTER="$LUA_DIR/filter.lua"
+[[ -f "$LUA_DIR/tablefx.lua" ]] || fail "No encuentro tablefx.lua en $LUA_DIR"
 EMOJI_LIST="$TMPDIR/${BASE}.emoji-list"
   export MD_BULLET_TEX_FILE="$TMPDIR/md-list-bullets.tex"
 PDFA_XMPDATA="$TMPDIR/${BASE}.xmpdata"
@@ -551,15 +564,7 @@ create_pdfa_xmpdata() {
   creator="LaTeX via pandoc"
   producer="LuaTeX-1.24.0"
 
-  cat > "$PDFA_XMPDATA" <<EOF_XMP
-\\Title{$title}
-\\Subject{$subtitle}
-\\Author{$author}
-\\Language{$lang}
-\\Keywords{$keywords}
-\\Creator{$creator}
-\\Producer{$producer}
-EOF_XMP
+  render_template "$LATEX_DIR/xmpdata.tex.in" > "$PDFA_XMPDATA"
 }
 
 
@@ -606,14 +611,8 @@ copy_emoji_assets() {
 }
 
 generate_preamble() {
-  cat > "$PREAMBLE" <<EOF_PREAMBLE
-% preambulo.tex — generado por md2pdf.sh ------------------------------------
-\DocumentMetadata{
-  lang=es,
-  pdfstandard=A${PDF_A_STANDARD#a},
-  pdfversion=$PDFA_VERSION
-}
-EOF_PREAMBLE
+  local MD_PDFA_SUFFIX="${PDF_A_STANDARD#a}"
+  render_template "$LATEX_DIR/preamble.tex.in" > "$PREAMBLE"
 }
 
 generate_header() {
@@ -650,761 +649,14 @@ generate_header() {
   [[ -f "${MD_USER_FONTS_PATH%/}/$MD_EMOJI_FONT_FILE" ]] || { MD_EMOJI_BRANCH='#2'; echo "MD-FONT-DIAG MISSING EMOJI: $MD_EMOJI_FONT_FILE" >> "$LOG_FILE"; }
   MD_FALLBACK_BRANCH='#1'
   [[ -f "${MD_USER_FONTS_PATH%/}/$MD_FALLBACK_FONT_FILE" ]] || { MD_FALLBACK_BRANCH='#2'; echo "MD-FONT-DIAG MISSING FALLBACK: $MD_FALLBACK_FONT_FILE" >> "$LOG_FILE"; }
-  cat > "$HEADER" <<EOF_HEADER
-% header.tex — generado por md2pdf.sh ------------------------------------
-
-\usepackage{fontspec}
-\usepackage{xcolor}
-\usepackage{graphicx}
-\usepackage{tikz}
-\usepackage{accsupp}
-\usepackage{needspace}
-$([ "$MD_ATTACH_SOURCE" = 1 ] && printf '%s\n%s\n' '\usepackage{embedfile}' "\\AtBeginDocument{\\embedfile[desc={Markdown original}]{$(basename "$MD")}}")
-\usepackage{booktabs} % Reglas para tabular y longtable
-\usepackage{array} % Columnas p{} con >{}: pandoc solo lo carga con longtable, no con tabular
-\usepackage{calc} % Expresiones de anchura de columnas generadas por Pandoc
-\usepackage{enumitem}
-% Seis niveles de itemize, incluidos los bloques de etiquetado PDF.
-% Solo existe en kernels recientes (TeX Live 2024+); en TL2023 se omite.
-\makeatletter
-\@ifundefined{c@maxblocklevels}{}{%
-  \setcounter{maxblocklevels}{8}%
-  \DeclareInstance{block}{listblock-7}{display}{}%
-  \DeclareInstance{block}{listblock-8}{display}{}%
-}
-\makeatother
-% El espaciado exterior de listas lo inserta el filtro Lua, como en tablas.
-% enumitem solo controla la estructura y el espacio interior.
-\setlist[itemize,enumerate,description]{topsep=0pt,partopsep=0pt,itemsep=0pt,parsep=0pt}
-\setlistdepth{6}
-\renewlist{itemize}{itemize}{6}
-% Las listas etiquetadas toman estas macros, no las etiquetas de setlist.
-% El sistema latex-lab solo registra itemize-1 a itemize-4.
-\makeatletter
-\@ifundefined{c@maxblocklevels}{}{%
-  \DeclareInstance{list}{itemize-5}{std}{item-label=\labelitemv}%
-  \DeclareInstance{list}{itemize-6}{std}{item-label=\labelitemvi}%
-}
-\makeatother
-% Seguimiento independiente de profundidad, sin modificar los entornos ni \item.
-\newcount\MDListDepth
-\AddToHook{env/itemize/begin}{\global\advance\MDListDepth by 1\relax}
-\AddToHook{env/itemize/end}{\global\advance\MDListDepth by -1\relax}
-  % Las etiquetas se calculan con las mismas tablas de cobertura del filtro Lua.
-  % Los niveles 5 y 6 son instancias propias; no reutilizar labelitemiv.
-  \AddToHook{begindocument/end}{%
-    \InputIfFileExists{md-list-bullets.tex}{}{}
-    \renewcommand{\labelitemi}{\MDListBulletOne}%
-    \renewcommand{\labelitemii}{\MDListBulletTwo}%
-    \renewcommand{\labelitemiii}{\MDListBulletThree}%
-    % Contador propio: enumitem/latex-lab puede saturar @itemdepth en 4.
-    \renewcommand{\labelitemiv}{%
-      \ifnum\MDListDepth=5 \MDListBulletFive
-      \else\ifnum\MDListDepth>5 \MDListBulletSix
-      \else \MDListBulletFour \fi\fi
-    }%
-    \providecommand{\labelitemv}{}%
-    \providecommand{\labelitemvi}{}%
-    \renewcommand{\labelitemv}{\MDListBulletFive}%
-    \renewcommand{\labelitemvi}{\MDListBulletSix}%
-  }
-
-% Preferir huecos antes que guiones: menos cortes, más estiramiento
-\makeatletter
-\@ifpackageloaded{babel}{
-  % Si babel ya está cargado, pedir que spanish sea el idioma principal
-  \babelprovide[main]{spanish}
-}{%
-  % Si no está cargado, cargarlo con las opciones deseadas
-  \usepackage[spanish,es-noshorthands]{babel}
-}
-\makeatother
-
-%usepackage[spanish,es-noshorthands]{babel}
-%usepackage{microtype} % mejora el espaciado; opcional pero recomendable
-
-% Evitar guiones cortos
-\lefthyphenmin=3
-\righthyphenmin=3
-
-% Permitir más estiramiento antes que romper con guiones
-\tolerance=1500          % default ~200; mayor = acepta peores cajas
-\emergencystretch=2em    % permite añadir hasta 3em extra en una línea
-
-% Penalizaciones: valores altos reducen fuertemente la silabación
-\hyphenpenalty=2000      % 10000 = no hyphenation; 5000 = muy reacio
-\exhyphenpenalty=5000    % para guiones explícitos en palabras compuestas
-
-\newcommand{\MDUserFontsPath}{$MD_USER_FONTS_PATH}
-\newcommand{\MDIfMAINFilesTF}[2]{$MD_MAIN_BRANCH}
-\newcommand{\MDIfHOneFilesTF}[2]{$MD_H1_BRANCH}
-\newcommand{\MDIfHTwoFilesTF}[2]{$MD_H2_BRANCH}
-\newcommand{\MDIfHThreeFilesTF}[2]{$MD_H3_BRANCH}
-\newcommand{\MDIfHFourFilesTF}[2]{$MD_H4_BRANCH}
-\newcommand{\MDIfHFiveFilesTF}[2]{$MD_H5_BRANCH}
-\newcommand{\MDIfHSixFilesTF}[2]{$MD_H6_BRANCH}
-\newcommand{\MDIfMonoFilesTF}[2]{$MD_MONO_BRANCH}
-\newcommand{\MDIfEmojiFileTF}[2]{$MD_EMOJI_BRANCH}
-\newcommand{\MDIfFallbackFileTF}[2]{$MD_FALLBACK_BRANCH}
-
-% Main font ----------------------------------------------------------------
-\newcommand{\MDApplyMainFont}{%
-  \MDIfMAINFilesTF{%
-    \setmainfont[
-      Path={\MDUserFontsPath},
-      UprightFont={$MD_MAIN_FONT_REGULAR_FILE},
-      BoldFont={$MD_MAIN_FONT_BOLD_FILE},
-      ItalicFont={$MD_MAIN_FONT_ITALIC_FILE},
-      BoldItalicFont={$MD_MAIN_FONT_BOLDITALIC_FILE},
-      Renderer=HarfBuzz,
-      Scale=MatchLowercase
-    ]{$MD_MAIN_FONT_NAME}%
-    \setsansfont[
-      Path={\MDUserFontsPath},
-      UprightFont={$MD_MAIN_FONT_REGULAR_FILE},
-      BoldFont={$MD_MAIN_FONT_BOLD_FILE},
-      ItalicFont={$MD_MAIN_FONT_ITALIC_FILE},
-      BoldItalicFont={$MD_MAIN_FONT_BOLDITALIC_FILE},
-      Renderer=HarfBuzz,
-      Scale=MatchLowercase
-    ]{$MD_MAIN_FONT_NAME}%
-  }{%
-    \IfFontExistsTF{$MD_MAIN_FONT_NAME}{%
-	  \setmainfont{$MD_MAIN_FONT_NAME}%
-	  \setsansfont{$MD_MAIN_FONT_NAME}%
-	}{\relax}%
-  }%
-}
-
-% Header role fonts v5.1 ------------------------------------------------------
-% Cada nivel H1..H6 declara una familia completa Upright/Bold/Italic/BoldItalic.
-% En Abyssinica, por defecto, los cuatro estilos apuntan al mismo archivo.
-% En Fira, los pares modelan el salto Markdown regular -> bold por contexto.
-\MDIfHOneFilesTF{%
-  \newfontfamily\MDHOneFont[
-    Path = {\MDUserFontsPath},
-    UprightFont = {$MD_H1_FONT_REGULAR_FILE},
-    BoldFont = {$MD_H1_FONT_BOLD_FILE},
-    ItalicFont = {$MD_H1_FONT_ITALIC_FILE},
-    BoldItalicFont = {$MD_H1_FONT_BOLDITALIC_FILE},
-    Renderer = HarfBuzz,
-    Ligatures=TeX,
-    RawFeature = {+cv01=1},% Activa cv01 (Latin-style punctuation)
-    Scale = MatchLowercase,
-    LetterSpace=$MD_H1_FONT_TRACKING
-  ]{$MD_H1_FONT_NAME}%
-}{%
-  \IfFontExistsTF{$MD_H1_FONT_NAME}{%
-    \newfontfamily\MDHOneFont[Ligatures=TeX,LetterSpace=$MD_H1_FONT_TRACKING]{$MD_H1_FONT_NAME}%
-  }{%
-    \newcommand{\MDHOneFont}{\rmfamily}%
-  }%
-}
-\MDIfHTwoFilesTF{%
-  \newfontfamily\MDHTwoFont[
-    Path={\MDUserFontsPath},
-    UprightFont={$MD_H2_FONT_REGULAR_FILE},
-    BoldFont={$MD_H2_FONT_BOLD_FILE},
-    ItalicFont={$MD_H2_FONT_ITALIC_FILE},
-    BoldItalicFont={$MD_H2_FONT_BOLDITALIC_FILE},
-    Renderer=HarfBuzz,
-    Ligatures=TeX,
-    Scale=MatchLowercase,
-    LetterSpace=$MD_H2_FONT_TRACKING
-  ]{$MD_H2_FONT_NAME}%
-}{%
-  \IfFontExistsTF{$MD_H2_FONT_NAME}{%
-    \newfontfamily\MDHTwoFont[Ligatures=TeX,LetterSpace=$MD_H2_FONT_TRACKING]{$MD_H2_FONT_NAME}%
-  }{%
-    \newcommand{\MDHTwoFont}{\sffamily}%
-  }%
-}
-\MDIfHThreeFilesTF{%
-  \newfontfamily\MDHThreeFont[
-    Path={\MDUserFontsPath},
-    RawFeature={+cv01=1},% Activa cv01 (Latin-style punctuation)
-    UprightFont={$MD_H3_FONT_REGULAR_FILE},
-    BoldFont={$MD_H3_FONT_BOLD_FILE},
-    ItalicFont={$MD_H3_FONT_ITALIC_FILE},
-    BoldItalicFont={$MD_H3_FONT_BOLDITALIC_FILE},
-    Renderer=HarfBuzz,
-    Ligatures=TeX,
-    Scale=MatchLowercase,
-    LetterSpace=$MD_H3_FONT_TRACKING
-  ]{$MD_H3_FONT_NAME}%
-}{%
-  \IfFontExistsTF{$MD_H3_FONT_NAME}{%
-    \newfontfamily\MDHThreeFont[Renderer=HarfBuzz,Ligatures=TeX,Scale=MatchLowercase,LetterSpace=$MD_H3_FONT_TRACKING]{$MD_H3_FONT_NAME}%
-  }{%
-    \newcommand{\MDHThreeFont}{\rmfamily}%
-  }%
-}
-
-\MDIfHFourFilesTF{%
-  \newfontfamily\MDHFourFont[
-    Path={\MDUserFontsPath},
-    UprightFont={$MD_H4_FONT_REGULAR_FILE},
-    BoldFont={$MD_H4_FONT_BOLD_FILE},
-    ItalicFont={$MD_H4_FONT_ITALIC_FILE},
-    BoldItalicFont={$MD_H4_FONT_BOLDITALIC_FILE},
-    Renderer=HarfBuzz,
-    Ligatures=TeX,
-    Scale=MatchLowercase,
-    LetterSpace=$MD_H4_FONT_TRACKING
-  ]{$MD_H4_FONT_NAME}%
-}{%
-  \IfFontExistsTF{$MD_H4_FONT_NAME}{%
-    \newfontfamily\MDHFourFont[Renderer=HarfBuzz,Ligatures=TeX,Scale=MatchLowercase,LetterSpace=$MD_H4_FONT_TRACKING]{$MD_H4_FONT_NAME}%
-  }{%
-    \newcommand{\MDHFourFont}{\sffamily}%
-  }%
-}
-\MDIfHFiveFilesTF{%
-  \newfontfamily\MDHFiveFont[
-    Path={\MDUserFontsPath},
-    RawFeature={+cv01=1},% Activa cv01 (Latin-style punctuation)
-    UprightFont={$MD_H5_FONT_REGULAR_FILE},
-    BoldFont={$MD_H5_FONT_BOLD_FILE},
-    ItalicFont={$MD_H5_FONT_ITALIC_FILE},
-    BoldItalicFont={$MD_H5_FONT_BOLDITALIC_FILE},
-    Renderer=HarfBuzz,
-    Ligatures=TeX,
-    Scale=MatchLowercase,
-    LetterSpace=$MD_H5_FONT_TRACKING
-  ]{$MD_H5_FONT_NAME}%
-}{%
-  \IfFontExistsTF{$MD_H5_FONT_NAME}{%
-    \newfontfamily\MDHFiveFont[Renderer=HarfBuzz,Ligatures=TeX,Scale=MatchLowercase,LetterSpace=$MD_H5_FONT_TRACKING]{$MD_H5_FONT_NAME}%
-  }{%
-    \newcommand{\MDHFiveFont}{\rmfamily}%
-  }%
-}
-
-\MDIfHSixFilesTF{%
-  \newfontfamily\MDHSixFont[
-    Path={\MDUserFontsPath},
-    UprightFont={$MD_H6_FONT_REGULAR_FILE},
-    BoldFont={$MD_H6_FONT_BOLD_FILE},
-    ItalicFont={$MD_H6_FONT_ITALIC_FILE},
-    BoldItalicFont={$MD_H6_FONT_BOLDITALIC_FILE},
-    Renderer=HarfBuzz,
-    Ligatures=TeX,
-    Scale=MatchLowercase,
-    LetterSpace=$MD_H6_FONT_TRACKING
-  ]{$MD_H6_FONT_NAME}%
-}{%
-  \IfFontExistsTF{$MD_H6_FONT_NAME}{%
-    \newfontfamily\MDHSixFont[Renderer=HarfBuzz,Scale=MatchLowercase,LetterSpace=$MD_H6_FONT_TRACKING]{$MD_H6_FONT_NAME}%
-  }{%
-    \newcommand{\MDHSixFont}{\sffamily}%
-  }%
-}
-% Compatibilidad: el rol header para fallback apunta a H1.
-\let\MDHeaderSerif\MDHOneFont
-\newcommand{\MDUseHeaderFont}[1]{{\MDHeaderSerif #1}}
-
-% Source Mono Font ---------------------------------------------------------
-\newcommand{\MDApplyMonoFont}{%
-  \MDIfMonoFilesTF{%
-    \setmonofont[
-      Path={\MDUserFontsPath},
-      UprightFont={$MD_MONO_FONT_REGULAR_FILE},
-      BoldFont={$MD_MONO_FONT_BOLD_FILE},
-      ItalicFont={$MD_MONO_FONT_ITALIC_FILE},
-      BoldItalicFont={$MD_MONO_FONT_BOLDITALIC_FILE},
-      Renderer=HarfBuzz,
-      Scale=$MD_MONO_FONT_SCALE
-    ]{$MD_MONO_FONT_NAME}%
-  }{%
-    \IfFontExistsTF{$MD_MONO_FONT_NAME}{%
-      \setmonofont[Renderer=HarfBuzz,Scale=$MD_MONO_FONT_SCALE]{$MD_MONO_FONT_NAME}%
-    }{\relax}%
-  }%
-}
-
-% Emoji ------------------------------------------------------------------
-\MDIfEmojiFileTF{%
-  \newfontfamily\EmojiTextFont[
-    Path={\MDUserFontsPath},
-    UprightFont={$MD_EMOJI_FONT_FILE},
-    BoldFont={$MD_EMOJI_FONT_FILE},
-    ItalicFont={$MD_EMOJI_FONT_FILE},
-    BoldItalicFont={$MD_EMOJI_FONT_FILE},
-    Renderer=HarfBuzz,
-    Scale=MatchLowercase
-  ]{$MD_EMOJI_FONT_NAME}%
-}{%
-  \IfFontExistsTF{$MD_EMOJI_FONT_NAME}{%
-    \newfontfamily\EmojiTextFont{$MD_EMOJI_FONT_NAME}%
-  }{%
-    \newcommand{\EmojiTextFont}{\rmfamily}%
-  }%
-}
-
-% Fallback Font ------------------------------------------------------------
-\MDIfFallbackFileTF{%
-  \newfontfamily\MDFallbackFont[
-    Path={\MDUserFontsPath},
-    UprightFont={$MD_FALLBACK_FONT_FILE},
-    BoldFont={$MD_FALLBACK_FONT_FILE},
-    ItalicFont={$MD_FALLBACK_FONT_FILE},
-    BoldItalicFont={$MD_FALLBACK_FONT_FILE},
-    Renderer=HarfBuzz,
-    Scale=MatchLowercase
-  ]{$MD_FALLBACK_FONT_NAME}%
-}{%
-  \IfFontExistsTF{$MD_FALLBACK_FONT_NAME}{%
-    \newfontfamily\MDFallbackFont{$MD_FALLBACK_FONT_NAME}%
-  }{%
-    \newcommand{\MDFallbackFont}{\rmfamily}%
-  }%
-}
-
-\newcommand{\MDHeading}[2]{\fontsize{#1}{#2}\selectfont}
-% WordSpace no se declara en fontspec; se aplica con \spaceskip,
-% tal como validaron los catálogos de ajuste. Debe ejecutarse tras activar la fuente.
-\newcommand{\MDSetWordSpace}[1]{%
-  \spaceskip=#1\fontdimen2\font
-    plus #1\fontdimen3\font
-    minus #1\fontdimen4\font\relax
-  \xspaceskip=\spaceskip
-}
-\definecolor{MDHeadingColor1}{RGB}{${MD_H1_GRAY}}
-\definecolor{MDHeadingColor2}{RGB}{${MD_H2_GRAY}}
-\definecolor{MDHeadingColor3}{RGB}{${MD_H3_GRAY}}
-\definecolor{MDHeadingColor4}{RGB}{${MD_H4_GRAY}}
-\definecolor{MDHeadingColor5}{RGB}{${MD_H5_GRAY}}
-\definecolor{MDHeadingColor6}{RGB}{${MD_H6_GRAY}}
-\newcommand{\MDUseHOneFont}[1]{%
-  {\MDHOneFont\MDSetWordSpace{$MD_H1_WORD_SPACE}#1}%
-}
-\newcommand{\MDUseHTwoFont}[1]{%
-  {\MDHTwoFont\MDSetWordSpace{$MD_H2_WORD_SPACE}#1}%
-}
-\newcommand{\MDUseHThreeFont}[1]{%
-  {\MDHThreeFont\MDSetWordSpace{$MD_H3_WORD_SPACE}#1}%
-}
-\newcommand{\MDUseHFourFont}[1]{%
-  {\MDHFourFont\MDSetWordSpace{$MD_H4_WORD_SPACE}#1}%
-}
-\newcommand{\MDUseHFiveFont}[1]{%
-  {\MDHFiveFont\MDSetWordSpace{$MD_H5_WORD_SPACE}#1}%
-}
-\newcommand{\MDUseHSixFont}[1]{%
-  {\MDHSixFont\MDSetWordSpace{$MD_H6_WORD_SPACE}#1}%
-}
-
-\newcommand{\MDUseMainFont}[1]{{\rmfamily #1}}
-\newcommand{\MDUseQuoteFont}[1]{{\rmfamily\itshape #1}}
-\newcommand{\MDUseMonoFont}[1]{{\ttfamily #1}}
-\newcommand{\MDUseFallbackFont}[1]{{\MDFallbackFont #1}}
-
-% Font fallback helpers -----------------------------------------------------
-\DeclareRobustCommand{\MDActualText}[2]{%
-  \MDAccBegin{method=plain,ActualText={#1}}%
-  #2%
-  \MDAccEnd
-}
-\DeclareRobustCommand{\MDWrapFontRun}[1]{\begingroup #1\endgroup\hskip0pt\relax}
-\DeclareRobustCommand{\MDMissingGlyph}[2]{%
-  % #1 = texto ASCII diagnóstico para ActualText.
-  % #2 = representación visual del glifo/cluster, ya con la fuente elegida
-  %      o con el tofu de la fuente primaria como último recurso.
-  \MDActualText{#1}{%
-    \begingroup
-    \setlength{\fboxsep}{1pt}%
-    \colorbox{magenta!70}{\textcolor{black}{#2}}%
-    \endgroup
-  }%
-}
-\usepackage{hyperref}
-% Enlaces en monocromo, sin color ni borde de anotacion PDF (pdfborder={0 0 0}).
-% El subrayado no lo dibuja hyperref: lo dibuja el filtro Lua underline_links
-% (pre_output_filter) con un trazo propio bajo cada segmento de enlace.
-% No modifica los glifos ni interfiere con las cascadas Unicode / ActualText.
-\hypersetup{colorlinks=false, pdfborder={0 0 0}}
-\pdfstringdefDisableCommands{%
-  \def\MDMissingGlyph#1#2{#1}%
-  \def\MDActualText#1#2{#1}%
-  \def\MDSetWordSpace#1{}%
-  \def\MDUseHeaderFont#1{#1}%
-  \def\MDUseHOneFont#1{#1}%
-  \def\MDUseHTwoFont#1{#1}%
-  \def\MDUseHThreeFont#1{#1}%
-  \def\MDUseHFourFont#1{#1}%
-  \def\MDUseHFiveFont#1{#1}%
-  \def\MDUseHSixFont#1{#1}%
-  \def\MDHOneFont{}%
-  \def\MDHTwoFont{}%
-  \def\MDHThreeFont{}%
-  \def\MDHFourFont{}%
-  \def\MDHFiveFont{}%
-  \def\MDHSixFont{}%
-  \def\MDUseMainFont#1{#1}%
-  \def\MDUseQuoteFont#1{#1}%
-  \def\MDUseMonoFont#1{#1}%
-  \def\MDUseFallbackFont#1{#1}%
-  \def\EmojiTextFont#1{#1}%
-  \def\EmojiImage#1#2#3{#3}%
-  \def\SmartHorizontalRule#1{}%
-  \def\DrawSmartHorizontalRule{}%
-}
-
-\AtBeginDocument{%
-  \MDApplyMainFont
-  \MDApplyMonoFont
-}
-
-
-% MD-FONT-DIAG: fuentes realmente activas, sin imprimir texto adicional.
-\newcommand{\MDFontProbe}[2]{%
-  \begingroup
-  #2\relax
-  \typeout{MD-FONT-DIAG ACTIVE #1 normal: \fontname\font}%
-  \bfseries\selectfont
-  \typeout{MD-FONT-DIAG ACTIVE #1 bold: \fontname\font}%
-  \mdseries\itshape\selectfont
-  \typeout{MD-FONT-DIAG ACTIVE #1 italic: \fontname\font}%
-  \bfseries\selectfont
-  \typeout{MD-FONT-DIAG ACTIVE #1 bolditalic: \fontname\font}%
-  \endgroup
-}
-\AtBeginDocument{%
-  \typeout{MD-FONT-DIAG BEGIN font probes}%
-  \MDFontProbe{main-rmfamily}{\rmfamily}%
-  \MDFontProbe{H1}{\MDHOneFont}%
-  \MDFontProbe{H2}{\MDHTwoFont}%
-  \MDFontProbe{H3}{\MDHThreeFont}%
-  \MDFontProbe{H4}{\MDHFourFont}%
-  \MDFontProbe{H5}{\MDHFiveFont}%
-  \MDFontProbe{H6}{\MDHSixFont}%
-  \MDFontProbe{header-fallback}{\MDHeaderSerif}%
-  \typeout{MD-FONT-DIAG END font probes}%
-}
-
-\widowpenalty=10000
-\clubpenalty=10000
-\displaywidowpenalty=10000
-\brokenpenalty=10000
-\raggedbottom
-
-\newcommand{\MDCodeFontSize}{$MD_CODE_FONT_SIZE}
-\newcommand{\MDCodeLineHeight}{$MD_CODE_LINE_HEIGHT}
-% Con MD_CODE_COPY=1 el código no es texto: sus glifos se dibujan como contornos (fx "shape") y se copia por el ancla.
-\newcommand{\MDCodeShape}{\ifnum$MD_CODE_COPY=1 \directlua{fx.begin("shape")}\fi}
-% Pie de página: con MD_FOOTER_SHAPE=1 el número de página se dibuja como forma. \pagemark es el
-% comando de KOMA-Script que imprime el número; el grupo evita que el atributo se escape.
-\newcommand{\MDFooterShape}{\ifnum$MD_FOOTER_SHAPE=1 \directlua{fx.begin("shape")}\else\directlua{fx.reset()}\fi}
-\let\MDPageMarkOriginal\pagemark
-\renewcommand*{\pagemark}{{\MDFooterShape\MDPageMarkOriginal}}
-% Ancla de copia: en el margen de cada línea lógica un glifo discreto (y el número de línea, opcional) con el
-% texto de la línea como /ActualText. El código es forma; al copiar, el visor pone el texto en lugar del ancla.
-\newlength{\MDGutterW}\newlength{\MDCodeCell}\newlength{\MDNumW}\newlength{\MDNumSizeL}
-\newcommand{\MDCodeAnchorChar}{$MD_CODE_ANCHOR}
-\AtBeginDocument{%
-  \begingroup
-    \ttfamily\fontsize{\MDCodeFontSize}{\MDCodeLineHeight}\selectfont
-    \settowidth{\MDCodeCell}{0}%
-    \setlength{\MDNumSizeL}{$MD_CODE_LINENUMBER_SIZE}%
-    \fontsize{\MDNumSizeL}{\MDNumSizeL}\selectfont
-    \settowidth{\MDNumW}{000}%
-    \global\MDCodeCell=\MDCodeCell
-    \global\MDNumW=\MDNumW
-    \global\MDNumSizeL=\MDNumSizeL
-  \endgroup
-  \global\MDGutterW=\dimexpr 0pt\ifnum$MD_ANCHOR_SHOW=1 +2\MDCodeCell\fi\ifnum$MD_CODE_LINENUMBERS=1 +\MDNumW+\MDCodeCell\fi\relax
-}
-% Con MD_CODE_COPY=1 el ancla es texto (lleva el ActualText); con 0 es forma, como los números.
-\newcommand{\MDAnchorGlyph}{{\ifnum$MD_ANCHOR_ON=1 \directlua{fx.begin("plain")}\else\directlua{fx.begin("shape")}\fi\MDCodeAnchorChar}}
-\newcounter{MDGridLine}
-% \MDGutterBox{texto en hexadecimal UTF-16 del ActualText}{número de línea}
-\newcommand{\MDGutterBox}[2]{%
-  \hbox to \MDGutterW{%
-    \ifnum$MD_ANCHOR_ON=1 \directlua{codecopy.gutter_open("#1")}\else\directlua{codecopy.tint()}\fi
-    \ifnum$MD_CODE_LINENUMBERS=1
-      \hbox to \MDNumW{\hss{\directlua{fx.begin("shape")}\fontsize{\MDNumSizeL}{\MDNumSizeL}\selectfont #2}}\kern\MDCodeCell
-    \fi
-    \ifnum$MD_ANCHOR_SHOW=1 \MDAnchorGlyph\fi
-    \ifnum$MD_ANCHOR_ON=1 \directlua{codecopy.gutter_close()}\else\directlua{codecopy.untint()}\fi
-    \hss}%
-}
-\newlength{\MDGridCellWidth}
-\setlength{\MDGridCellWidth}{$MD_GRID_CELL_WIDTH}
-\newlength{\MDGridCellHeight}
-\setlength{\MDGridCellHeight}{$MD_GRID_CELL_HEIGHT}
-\newcommand{\MDGridCellAlign}{$MD_GRID_CELL_ALIGN}
-
-\newcommand{\MDGridFontSetup}{%
-  \ttfamily
-  \ifdefined\setstretch\setstretch{1}\fi
-  \fontsize{$MD_GRID_FONT_SIZE}{\MDGridCellHeight}\selectfont
-  \MDCodeShape
-}
-
-\newenvironment{MDTextGrid}{%
-  \par\begingroup
-  \setcounter{MDGridLine}{0}%
-  \MDGridFontSetup
-  \parindent=0pt
-  \parskip=0pt
-  \leftskip=$MD_CODE_INDENT\relax
-  \offinterlineskip
-  \ignorespaces
-}{%
-  \par\endgroup\ignorespacesafterend
-}
-
-\newcommand{\MDGridCell}[2][1]{%
-  \makebox[\dimexpr #1\MDGridCellWidth\relax][\MDGridCellAlign]{#2}%
-}
-% Fila de código: [texto de la línea en hexadecimal UTF-16, para el ancla de copia]{sangría de la línea en columnas}{celdas}.
-% Si no cabe se parte en filas visuales (gridwrap.lua): la primera lleva el margen (número y ancla) y cada
-% continuación una marca en el margen, en la columna del número de línea (o en la del ancla si no hay números),
-% y el texto sangrado.
-\newbox\MDRowBox\newbox\MDChunkBox\newcount\MDWrapMore\newdimen\MDWrapTextKern
-\newcommand{\MDContCell}{\hbox to \MDGridCellWidth{}}
-% Margen de una fila de continuación: la marca, como forma y con el tamaño y el gris de los números.
-\newcommand{\MDWrapGutter}{%
-  \hbox to \MDGutterW{%
-    \ifnum$MD_GUTTER_ON=1
-      \directlua{codecopy.tint()}%
-      {\directlua{fx.begin("shape")}\fontsize{\MDNumSizeL}{\MDNumSizeL}\selectfont
-       \ifnum$MD_CODE_LINENUMBERS=1 \hbox to \MDNumW{\hss\MDContCell}\else\MDContCell\fi}%
-      \directlua{codecopy.untint()}%
-    \fi
-    \hss}%
-}
-\newcommand{\MDGridRowStrut}{\rule[-0.2\MDGridCellHeight]{0pt}{\MDGridCellHeight}}
-\def\MDGridRowRest{%
-  \ifnum\MDWrapMore=1
-    \penalty7000
-    \directlua{gridwrap.next(\number\MDChunkBox)}%
-    \noindent\hbox{\MDGridRowStrut\MDWrapGutter\kern\MDWrapTextKern\box\MDChunkBox}\par\nointerlineskip
-    \expandafter\MDGridRowRest
-  \fi
-}
-\newcommand{\MDGridRow}[3][]{%
-  \stepcounter{MDGridLine}%
-  \setbox\MDRowBox\hbox{#3}%
-  \directlua{gridwrap.begin(\number\MDRowBox, \number\dimexpr\hsize-\leftskip-\MDGutterW\relax, \number\MDGridCellWidth, #2, $MD_CODE_WRAP_INDENT)}%
-  \directlua{gridwrap.next(\number\MDChunkBox)}%
-  \noindent\hbox{%
-    \MDGridRowStrut
-    \ifnum$MD_GUTTER_ON=1 \MDGutterBox{#1}{\arabic{MDGridLine}}\fi
-    \box\MDChunkBox
-  }\par\nointerlineskip
-  \MDGridRowRest
-}
-% Línea en blanco como pegamento: desaparece si cae al principio de página. No lleva ancla: el salto
-% de línea va en el texto de la fila anterior.
-\newcommand{\MDGridBlank}{\stepcounter{MDGridLine}\par\vskip\MDGridCellHeight\relax}
-
-% Inline code: borde por fragmento de linea; delimitadores sin espacios artificiales.
-\usepackage{luacode}
-% Efectos de texto (fxlib, mas abajo): enlaces y codigo en linea.
-\newattribute\FxStyle
-\newattribute\FxRun
-\newattribute\FxSkip
-\newbox\FxBox
-\newcount\FxBoxNum \FxBoxNum=\FxBox
-\DeclareRobustCommand{\MDLinkBegin}{\leavevmode\begingroup\directlua{fx.begin("link")}\relax}
-\DeclareRobustCommand{\MDLinkEnd}{\endgroup}
-% MD_LINK_COPY: primera y última palabra del enlace en una caja indivisible con /ActualText ([palabra / palabra](url)).
-% Solo al componer: en argumentos móviles (títulos, marcadores) no hace nada.
-\newbox\MDLWBox
-% Dentro de la palabra con /ActualText del enlace, los emoji y glifos de respaldo no abren el suyo: un BDC anidado
-% haría que el visor ignore el exterior. El exterior ya lleva el texto completo de la palabra.
-\newif\ifMDLWSpan
-\def\MDAccBegin#1{\ifMDLWSpan\else\BeginAccSupp{#1}\fi}
-\def\MDAccEnd{\ifMDLWSpan\else\EndAccSupp{}\fi}
-\def\MDLinkWordBegin#1#2#3{\expandafter\ifx\csname @typeset@protect\endcsname\protect\gdef\MDLWPre{#1}\gdef\MDLWText{#2}\gdef\MDLWPost{#3}\setbox\MDLWBox\hbox\bgroup\MDLWSpantrue\fi}
-\def\MDLinkWordEnd{\expandafter\ifx\csname @typeset@protect\endcsname\protect\egroup\directlua{linkcopy.wrap(\the\MDLWBox, "\MDLWPre", "\MDLWText", "\MDLWPost")}\box\MDLWBox\fi}
-\def\MDInlineBegin{\leavevmode\begingroup\directlua{fx.begin("code")}\relax}
-\def\MDInlineEnd{\endgroup}
-\DeclareRobustCommand{\MDInlineWord}[1]{\hbox{\kern$MD_INLINE_CODE_PAD_X\strut\ttfamily #1\kern$MD_INLINE_CODE_PAD_X}}
-\begin{luacode*}
-ttfglyph = dofile("$LUA_DIR/ttfglyph.lua")
-fx = dofile("$LUA_DIR/fxlib.lua")
-codecopy = dofile("$LUA_DIR/codecopy.lua")
-gridwrap = dofile("$LUA_DIR/gridwrap.lua")
-linkcopy = dofile("$LUA_DIR/linkcopy.lua")
-codecopy.color("$MD_CODE_ANCHOR_COLOR")
--- /CIDSet: ver MD_OMIT_CIDSET en la cabecera del script.
-if $MD_OMIT_CIDSET == 1 then pdf.setomitcidset(1) end
-fx.define("plain", { shape = false })
-
-
--- Estilos de md2pdf. pt(): dimensión TeX -> puntos (número) para fx.define.
-local function pt(d) return tex.sp(d) / 65536 end
-do
-  local halo_offset = pt("$MD_LINK_HALO_OFFSET")
-  local crown_w = pt("$MD_LINK_HALO_CROWN_WIDTH")
-  fx.define("link", {
-    underline = { offset = pt("$MD_LINK_UNDERLINE_OFFSET"), w = pt("$MD_LINK_UNDERLINE_THICKNESS"),
-                  color = "$MD_LINK_UNDERLINE_COLOR", skip = $([[ "$MD_LINK_UNDERLINE_SKIP" == 1 ]] && echo true || echo false) },
-    halo = halo_offset > 0 and { offset = halo_offset, color = "$MD_LINK_HALO_COLOR",
-      crown = crown_w > 0 and { w = crown_w, color = "$MD_LINK_HALO_CROWN_COLOR" } or nil } or nil,
-  })
-  -- Contorno del codigo en linea: antes se contraia 1 pt por los lados y por arriba y 2 pt por abajo.
-  fx.define("shape", { shape = true })
-  fx.define("code", { box = {
-    radius = pt("$MD_INLINE_CODE_RADIUS"), border_w = 0.4, border_color = "$MD_INLINE_CODE_BORDER_GRAY",
-    pad_x = -1,
-    pad_top = pt("$MD_INLINE_CODE_PAD_TOP") - 1,
-    pad_bottom = -(pt("$MD_INLINE_CODE_PAD_BOTTOM") + 2),
-  } })
-end
-\end{luacode*}
-% Citas: sangria compacta; la fuente se selecciona por contexto Lua.
-\renewenvironment{quote}{%
-  \list{}{\setlength{\leftmargin}{$MD_QUOTE_INDENT}%
-           \setlength{\rightmargin}{0pt}}%
-  \item\relax
-}{\endlist}
-
-% Smart horizontal rules / smart-lines ---------------------------------------
-\newlength{\SmartHRTopThreshold}
-\setlength{\SmartHRTopThreshold}{0.5\baselineskip}
-\definecolor{SmartHRGray}{gray}{$SMART_HR_GRAY}
-\newlength{\SmartHRWidth}
-\setlength{\SmartHRWidth}{$SMART_HR_WIDTH}
-\newlength{\SmartHRThickness}
-\setlength{\SmartHRThickness}{$SMART_HR_THICKNESS}
-\DeclareRobustCommand{\DrawSmartHorizontalRule}{%
-  \noindent
-  \makebox[\linewidth][c]{\textcolor{SmartHRGray}{\rule{\SmartHRWidth}{\SmartHRThickness}}}%
-  \par
-}
-\DeclareRobustCommand{\SmartHorizontalRule}[1][$SMART_HR_KEEP_LINES]{%
-  \par
-  \Needspace{\dimexpr #1\baselineskip + $SMART_HR_NEEDSPACE_EXTRA\relax}%
-  \ifdim\pagetotal<\SmartHRTopThreshold
-    \relax
-  \else
-    \nobreak
-    \DrawSmartHorizontalRule
-    \nobreak
-  \fi
-}
-
-\DeclareRobustCommand{\SmartBeforeCodeBlock}{%
-  \ifnum\MDVerticalMatrix=0\relax\par\addvspace{\dimexpr\parskip+$MD_CODE_SPACE_BEFORE\relax}\fi%
-}
-\DeclareRobustCommand{\SmartAfterCodeBlock}[1][${SMART_CODE_AFTER_LINES}]{%
-  \ifnum\MDVerticalMatrix=0\relax\par\addvspace{\dimexpr\parskip+$MD_CODE_SPACE_AFTER\relax}\fi%
-  \Needspace{\dimexpr #1\baselineskip\relax}%
-}
-
-
-% Matriz como unico espaciado exterior: las restricciones de pagina siguen independientes.
-% longtable solo define LTpre/LTpost cuando se carga el paquete.
-% Los documentos sin tablas no deben fallar al comenzar.
-\AtBeginDocument{%
-  \ifdefined\LTpre\setlength{\LTpre}{0pt}\fi
-  \ifdefined\LTpost\setlength{\LTpost}{0pt}\fi
-}
-\AtBeginDocument{\KOMAoptions{parskip=false}\setlength{\parskip}{0pt}\setlength{\parindent}{0pt}}
-\makeatletter
-\def\MDZeroListGlue{\topsep=0pt\partopsep=0pt\parsep=0pt\itemsep=0pt}
-\AddToHook{env/quote/begin}{\MDZeroListGlue}
-\makeatother
-\newcount\MDVerticalMatrix
-\MDVerticalMatrix=$MD_VERTICAL_MATRIX\relax
-\DeclareRobustCommand{\MDTransitionSpace}[1]{\par\addvspace{#1}}
-% Separacion exterior de listas de primer nivel (filtro Lua).
-\DeclareRobustCommand{\MDListBefore}{%
-  \ifnum\MDVerticalMatrix=0\relax\par\addvspace{\dimexpr\parskip+$MD_LIST_SPACE_BEFORE\relax}\fi%
-}
-\DeclareRobustCommand{\MDListAfter}{%
-  \ifnum\MDVerticalMatrix=0\relax\par\addvspace{\dimexpr\parskip+$MD_LIST_SPACE_AFTER\relax}\fi%
-}
-% Separacion exterior de tablas: no cambia la division interna de longtable.
-\DeclareRobustCommand{\MDTableBefore}{%
-  \ifnum\MDVerticalMatrix=0\relax\par\addvspace{\dimexpr\parskip+$MD_TABLE_SPACE_BEFORE\relax}\fi%
-}
-\DeclareRobustCommand{\MDTableAfter}{%
-  \ifnum\MDVerticalMatrix=0\relax\par\addvspace{\dimexpr\parskip+$MD_TABLE_SPACE_AFTER\relax}\fi%
-}
-% Emoji color vectorial OpenMoji/PDF + ActualText ----------------------------
-\newsavebox{\EmojiImageBox}
-\DeclareRobustCommand{\EmojiImage}[3]{%
-  \sbox{\EmojiImageBox}{\raisebox{-0.3em}{\includegraphics[height=1.4em]{#1}}}%
-  \hbox{%
-  \MDAccBegin{method=hex,ActualText=#2}%
-    \makebox[0pt][l]{\usebox{\EmojiImageBox}}%
-    \makebox[\wd\EmojiImageBox][c]{%
-      \begingroup
-        \EmojiTextFont
-        \pdfextension literal direct {3 Tr}%
-        #3%
-        \pdfextension literal direct {0 Tr}%
-      \endgroup
-    }%
-  \MDAccEnd
-  }%
-}
-
-% Heading styling (KOMA) ---------------------------------------------------
-% v4: cada nivel activa su rol tipográfico completo; WordSpace se aplica con \spaceskip. No se fuerza \bfseries:
-% Markdown ** / * / *** selecciona BoldFont / ItalicFont / BoldItalicFont
-% dentro de la familia del propio header.
-\RedeclareSectionCommand[
-  font=\normalfont\MDHOneFont\MDSetWordSpace{$MD_H1_WORD_SPACE}\color{MDHeadingColor1}\MDHeading{$MD_H1_SIZE}{$MD_H1_BASELINE},
-  beforeskip=0pt,
-  afterskip=1sp,
-  runin=false,
-  afterindent=false
-]{section}
-
-\RedeclareSectionCommand[
-  font=\normalfont\MDHTwoFont\MDSetWordSpace{$MD_H2_WORD_SPACE}\color{MDHeadingColor2}\MDHeading{$MD_H2_SIZE}{$MD_H2_BASELINE},
-  beforeskip=0pt,
-  afterskip=1sp,
-  runin=false,
-  afterindent=false
-]{subsection}
-
-\RedeclareSectionCommand[
-  font=\normalfont\MDHThreeFont\MDSetWordSpace{$MD_H3_WORD_SPACE}\color{MDHeadingColor3}\MDHeading{$MD_H3_SIZE}{$MD_H3_BASELINE},
-  beforeskip=0pt,
-  afterskip=1sp,
-  runin=false,
-  afterindent=false
-]{subsubsection}
-
-\RedeclareSectionCommand[
-  font=\normalfont\MDHFourFont\MDSetWordSpace{$MD_H4_WORD_SPACE}\color{MDHeadingColor4}\MDHeading{$MD_H4_SIZE}{$MD_H4_BASELINE},
-  beforeskip=0pt,
-  afterskip=1sp,
-  runin=false,
-  afterindent=false
-]{paragraph}
-
-\RedeclareSectionCommand[
-  font=\normalfont\MDHFiveFont\MDSetWordSpace{$MD_H5_WORD_SPACE}\color{MDHeadingColor5}\MDHeading{$MD_H5_SIZE}{$MD_H5_BASELINE},
-  indent=0pt,
-  beforeskip=0pt,
-  afterskip=1sp,
-  runin=false,
-  afterindent=false
-]{subparagraph}
-
-\ifcsname DeclareNewSectionCommand\endcsname
-  \DeclareNewSectionCommand[
-    style=section,
-    level=6,
-    indent=0pt,
-    beforeskip=0pt,
-    afterskip=1sp,
-    runin=false,
-    afterindent=false,
-    font=\normalfont\MDHSixFont\MDSetWordSpace{$MD_H6_WORD_SPACE}\color{MDHeadingColor6}\MDHeading{$MD_H6_SIZE}{$MD_H6_BASELINE},
-    tocindent=10em,
-    tocnumwidth=5em
-  ]{subsubparagraph}
-\fi
-
-EOF_HEADER
+  MD_MATH_BRANCH='#1'
+  [[ -f "${MD_USER_FONTS_PATH%/}/$MD_MATH_FONT_FILE" ]] || { MD_MATH_BRANCH='#2'; echo "MD-FONT-DIAG MISSING MATH: $MD_MATH_FONT_FILE" >> "$LOG_FILE"; }
+  local MD_ATTACH_SOURCE_TEX="" MD_LINK_UNDERLINE_SKIP_BOOL=false
+  if [[ "$MD_ATTACH_SOURCE" == 1 ]]; then
+    MD_ATTACH_SOURCE_TEX="$(printf '%s\n%s\n' '\usepackage{embedfile}' "\\AtBeginDocument{\\embedfile[desc={Markdown original}]{$(basename "$MD")}}")"
+  fi
+  [[ "$MD_LINK_UNDERLINE_SKIP" != 1 ]] || MD_LINK_UNDERLINE_SKIP_BOOL=true
+  render_template "$LATEX_DIR/header.tex.in" > "$HEADER"
 }
 
 # Título para los metadatos del PDF cuando el .md no trae título en el YAML:
@@ -1503,6 +755,54 @@ fix_pdf_metadata_strings() {
   }' "$TEX"
 }
 
+# Resumen de los errores de TeX para run_step: uno por lugar del .tex, sin la
+# cascada que provoca el primero. Devuelve 1 (y run_step muestra el log) si no
+# hay nada que resumir.
+compile_pdf_failure() {
+  local texlog="$TMPDIR/${BASE}.log" body_line=0
+  [[ -f "$texlog" ]] && grep -q '^!' "$texlog" || return 1
+  body_line="$(grep -n -m1 '\\begin{document}' "$TEX" | cut -d: -f1 || true)"
+  TEXLOG="$texlog" MD_SRC="$INPUT_ABS" BODY_LINE="${body_line:-0}" perl -e '
+    local $/; open my $f, "<", $ENV{TEXLOG} or exit 1; my $log = <$f>; close $f;
+    open my $s, "<", $ENV{MD_SRC}; my @md = do { local $/ = "\n"; $s ? <$s> : () };
+    my @err;
+    while ($log =~ /^! ([^\n]*)\n(?:(?!l\.\d|! )[^\n]*\n){0,8}l\.(\d+) ([^\n]*)\n([^\n]*)\n/mg) {
+      my ($msg, $n, $ctx, $rest) = ($1, $2, $3, $4);
+      if (@err && $err[-1]{n} == $n) { $err[-1]{extra}++; next }
+      push @err, { msg => $msg, n => $n, ctx => $ctx, rest => $rest, extra => 0 };
+    }
+    exit 1 unless @err;
+    printf "\nLuaLaTeX no pudo componer el documento: %d problema%s\n", scalar @err, @err == 1 ? "" : "s";
+    my $i = 0;
+    for my $e (@err) {
+      my ($what, $macro);
+      if ($e->{msg} =~ /^Undefined control sequence/) {
+        ($macro) = $e->{ctx} =~ /(\\[A-Za-z@]+)\s*$/;
+        $what = "Comando desconocido " . ($macro // "");
+      } elsif ($e->{msg} =~ /^Missing \$ inserted/) {
+        $what = "Fórmula sin cerrar o símbolo matemático fuera de una fórmula";
+      } elsif ($e->{msg} =~ /extra \}|Missing \} inserted|Too many \}|Paragraph ended before/) {
+        $what = "Llaves sin cerrar o de más";
+      } else {
+        $what = $e->{msg};
+      }
+      my $snippet = "$e->{ctx} $e->{rest}";
+      $snippet =~ s/\\MDUseMainFont\s*\{([^{}]*)\}/$1/g;   # envoltorio interno de md2pdf
+      $snippet =~ s/\\MDUseMainFont\s*//g;
+      $snippet =~ s/\s+/ /g; $snippet =~ s/^ | $//g;
+      $snippet = substr($snippet, 0, 97) . "..." if length $snippet > 100;
+      my $where = $e->{n} < $ENV{BODY_LINE} ? "en la plantilla de md2pdf (línea $e->{n} del .tex), no en el documento"
+                : ($snippet =~ /\\[(\[]/ ? "en una fórmula" : "cerca de") . ": $snippet";
+      printf "  %d. %s — %s%s\n", ++$i, $what, $where, $e->{extra} ? " (+$e->{extra} errores en cascada)" : "";
+      if ($macro && @md) {
+        my @lines = grep { $md[$_] =~ /\Q$macro\E(?![A-Za-z@])/ } 0 .. $#md;
+        printf "     Probablemente en la línea %s del .md\n", join(", ", map { $_ + 1 } @lines[0 .. ($#lines < 2 ? $#lines : 2)]) if @lines;
+      }
+    }
+    print "  Log de TeX: $ENV{TEXLOG}\n";
+  '
+}
+
 compile_pdf() {
   (
     cd "$TMPDIR"
@@ -1569,36 +869,33 @@ embedded_font_diagnostics() {
   } >> "$LOG_FILE" 2>&1
 }
 
-# Main
-# -----------------------------------------------------------------------------
-STEP_TOTAL_SECONDS=0
-PIPELINE_START_SECONDS=$SECONDS
+validate_pdfa() {
+  if [[ "$MD_VERAPDF" == 0 || "$PDF_A_MODE" != 1 ]]; then
+    echo "Validación omitida (MD_VERAPDF=$MD_VERAPDF, PDF_A_MODE=$PDF_A_MODE)"
+    return 0
+  fi
 
-if [ "$PDF_A_MODE" -eq 1 ]; then
-  echo "Generando PDF/A: $OUT_PDF"
-else
-  echo "Generando PDF: $OUT_PDF"
-fi
-
-if [ "$PDF_A_MODE" -eq 1 ]; then
-  run_step "Preparando metadatos PDF/A" create_pdfa_xmpdata
-fi
-run_step "Diagnostico de fuentes" font_diagnostics
-run_step "Generando preambulo LaTeX" generate_preamble
-run_step "Generando header LaTeX" generate_header
-run_step "Generando TeX con Pandoc" run_pandoc
-if [ "${MD_COLOR_EMOJI:-1}" -eq 1 ]; then
-  run_step "Copiando assets OpenMoji usados" copy_emoji_assets
-fi
-run_step "Uniendo preambulo y TeX" inject_preamble_into_tex
-run_step "Compilando PDF con LuaLaTeX" compile_pdf
-run_step "Publicando PDF final" publish_pdf
-run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
-
-#echo "⏱️ Tiempo acumulado de pasos: ${STEP_TOTAL_SECONDS}s"
-echo "🕑 Tiempo total de reloj: $((SECONDS - PIPELINE_START_SECONDS))s"
-echo "🆗 PDF generado: $OUT_PDF"
-
+  # No autodetectar el perfil a partir de los metadatos: contrastar el
+  # PDF realmente publicado con el estándar solicitado por el usuario.
+  local report="$TMPDIR/verapdf.xml" rc=0
+  echo "Validando $OUT_PDF con el perfil $PDFA_LABEL"
+  "$VERAPDF" --format xml --flavour "${PDF_A_STANDARD#a-}" "$OUT_PDF" > "$report" || rc=$?
+  cat "$report"
+  echo "Informe XML: $report"
+  if [[ "$rc" == 1 ]]; then
+    echo "El PDF no cumple $PDFA_LABEL. Se conserva para diagnóstico: $OUT_PDF" >&2
+  elif (( rc != 0 )); then
+    echo "veraPDF no pudo completar la validación (código $rc). Se conserva: $OUT_PDF" >&2
+  # Defensa adicional para lanzadores externos que no propagan el código
+  # de salida: no declarar conformidad sin el resultado positivo en XML.
+  elif [[ ! -s "$report" ]] || ! perl -0777 -ne '
+    exit !(/<validationReport\b(?=[^>]*\bjobEndStatus="normal")(?=[^>]*\bisCompliant="true")[^>]*>/s)
+  ' "$report"; then
+    echo "veraPDF no confirmó la conformidad en su informe XML. Se conserva: $OUT_PDF" >&2
+    rc=1
+  fi
+  return "$rc"
+}
 
 # ISSUE
 # Revisar por qué cuando el markdown, contiene horizontal line, tipo:
@@ -1618,3 +915,30 @@ echo "🆗 PDF generado: $OUT_PDF"
 # Otro parrafo
 #
 # Funciona perfectamente.
+
+# --- Pipeline ---
+pipeline_start
+STEP_ENABLED[create_pdfa_xmpdata]="$PDF_A_MODE"
+STEP_ENABLED[copy_emoji_assets]="$MD_COLOR_EMOJI"
+
+if [ "$PDF_A_MODE" -eq 1 ]; then
+  echo "Generando PDF/A: $OUT_PDF"
+else
+  echo "Generando PDF: $OUT_PDF"
+fi
+
+run_step "Preparando metadatos PDF/A" create_pdfa_xmpdata
+run_step "Diagnostico de fuentes" font_diagnostics
+run_step "Generando preambulo LaTeX" generate_preamble
+run_step "Generando header LaTeX" generate_header
+run_step "Generando TeX con Pandoc" run_pandoc
+run_step "Copiando assets OpenMoji usados" copy_emoji_assets
+run_step "Uniendo preambulo y TeX" inject_preamble_into_tex
+run_step "Compilando PDF con LuaLaTeX" compile_pdf
+run_step "Publicando PDF final" publish_pdf
+run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
+run_step "$VERAPDF_STEP" validate_pdfa
+
+#echo "⏱️ Tiempo acumulado de pasos: ${STEP_TOTAL_SECONDS}s"
+echo "🕑 Tiempo total de reloj: $((SECONDS - PIPELINE_START_SECONDS))s"
+echo "🆗 PDF generado: $OUT_PDF"

@@ -4,7 +4,7 @@
 # Uso: md2pdf_v3.sh fichero.md [salida.pdf]
 # MD_CHROMIUM_HIGHLIGHT=monochrome|none|nombre|ruta.theme
 #   por defecto: tema editorial junto al script, si existe.
-# MD_CODE_LINENUMBERS=0|1     numeración CSS para bloques reconocidos por Pandoc.
+# MD_CODE_LINENUMBERS=0|1     numeración CSS para todos los bloques de código.
 # MD_CODE_FONT_SIZE=10pt, MD_CODE_LINE_HEIGHT=10.25pt, MD_CODE_INDENT=15pt,
 # MD_CODE_WRAP_INDENT=8      sobreescrituras opcionales del CSS (unidades explícitas).
 # MD_CODE_TRACKING=-0.25pt    espaciado entre caracteres; 0pt lo desactiva.
@@ -19,6 +19,8 @@ export LANG="${LANG:-C.UTF-8}"
 export LC_ALL="${LC_ALL:-C.UTF-8}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/bash/pipeline.sh"
+LUA_DIR="${MD2PDF_LUA_DIR:-$SCRIPT_DIR/lua}"
 
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
@@ -51,7 +53,7 @@ if [[ -f "$CSS_DIR/md2pdf-monochrome.theme" ]]; then
 elif [[ -f "$SCRIPT_DIR/md2pdf-monochrome.theme" ]]; then
   DEFAULT_HIGHLIGHT="$SCRIPT_DIR/md2pdf-monochrome.theme"
 fi
-MD_CHROMIUM_HIGHLIGHT="${MD_CHROMIUM_HIGHLIGHT:-$DEFAULT_HIGHLIGHT}"
+export MD_CHROMIUM_HIGHLIGHT="${MD_CHROMIUM_HIGHLIGHT:-$DEFAULT_HIGHLIGHT}"
 MD_CODE_LINENUMBERS="${MD_CODE_LINENUMBERS:-0}"
 [[ "$MD_CODE_LINENUMBERS" == 0 || "$MD_CODE_LINENUMBERS" == 1 ]] || { echo "MD_CODE_LINENUMBERS debe ser 0 o 1" >&2; exit 1; }
 
@@ -117,6 +119,7 @@ if [[ "$MD_QPDF" == 1 ]]; then
   need_cmd "$QPDF"
 fi
 [[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS: $MD_CHROMIUM_CSS_SOURCE"
+[[ -f "$LUA_DIR/chromium-code.lua" && -f "$LUA_DIR/ansi-art.lua" ]] || fail "No encuentro chromium-code.lua o ansi-art.lua en $LUA_DIR"
 
 INPUT_ABS="$(cd "$(dirname "$INPUT")" && pwd)/$(basename "$INPUT")"
 OUT_DIR="$(dirname "$INPUT_ABS")"
@@ -146,11 +149,12 @@ CHROMIUM_CSS="$TMPDIR/md2pdf-chromium.css"
 : > "$LOG_FILE"
 
 cleanup() {
-  if [[ "$DEBUG" -eq 0 ]]; then
+  local rc=$?
+  if [[ "$DEBUG" -eq 0 && "$rc" -eq 0 ]]; then
     rm -rf "$TMPDIR"
   else
     echo
-    echo "⚪ DEBUG=1"
+    echo "⚪ DEBUG=$DEBUG"
     echo "Temporales conservados en: $TMPDIR"
     echo "Log completo: $LOG_FILE"
   fi
@@ -218,54 +222,45 @@ if [[ -n "${MD_CODE_WRAP_INDENT:-}" ]]; then
   printf '\n:root { --code-wrap-indent: %sch; }\n' "$MD_CODE_WRAP_INDENT" >> "$CHROMIUM_CSS"
 fi
 
-STEP_TOTAL_SECONDS=0
-PIPELINE_START_SECONDS=$SECONDS
-run_step() {
-  local label="$1"; shift
-  local start=$SECONDS elapsed status pid i spinner_char
-  local spinner='◐◒◑◓' spinner_len=4
-  {
-    echo
-    echo "===== $label ====="
-    date '+Inicio: %Y-%m-%d %H:%M:%S'
-  } >> "$LOG_FILE"
-  start=$SECONDS
-  if [[ "$VERBOSE" -eq 1 ]]; then
-    echo "▷ $label"
-    set +e
-    "$@" 2>&1 | tee -a "$LOG_FILE"
-    status=${PIPESTATUS[0]}
-    set -e
-  else
-    "$@" >> "$LOG_FILE" 2>&1 &
-    pid=$!; i=0
-    if [[ "$SPINNER" -eq 1 && -t 1 ]]; then
-      while kill -0 "$pid" 2>/dev/null; do
-        spinner_char="${spinner:$((i % spinner_len)):1}"
-        printf '\r %s %s... %ss' "$spinner_char" "$label" "$((SECONDS-start))"
-        ((i+=1)); sleep 0.2
-      done
-    else
-      printf '… %s...\n' "$label"
-    fi
-    set +e; wait "$pid"; status=$?; set -e
-    [[ "$SPINNER" -ne 1 || ! -t 1 ]] || printf '\r'
+# La presentación editorial de tablas puede ajustarse desde el CSS o
+# mediante las mismas variables dimensionales/colores que usa v5.
+for setting in MD_TABLE_RADIUS:table-radius MD_TABLE_BORDER_WIDTH:table-border-width MD_TABLE_RULE_WIDTH:table-rule-width MD_TABLE_PADDING_X:table-pad-x MD_TABLE_BODY_SIZE:table-body-size MD_TABLE_HEADER_SIZE:table-header-size MD_TABLE_LINE_HEIGHT:table-leading; do
+  name="${setting%%:*}"; property="${setting#*:}"; value="${!name:-}"
+  if [[ -n "$value" ]]; then
+    [[ "$value" =~ ^[0-9]+([.][0-9]+)?(pt|px|mm|cm|em|rem)$ ]] || fail "Longitud CSS no válida: $name=$value"
+    printf '\n:root { --%s: %s; }\n' "$property" "$value" >> "$CHROMIUM_CSS"
   fi
-  elapsed=$((SECONDS-start)); STEP_TOTAL_SECONDS=$((STEP_TOTAL_SECONDS+elapsed))
-  if [[ "$status" -ne 0 ]]; then
-    echo "❌ $label falló en ${elapsed}s. Código: $status" >&2
-    echo "Log: $LOG_FILE" >&2
-    tail -n 100 "$LOG_FILE" >&2 || true
-    return "$status"
+done
+for setting in MD_TABLE_MIN_FRACTION:table-min-width MD_TABLE_MAX_FRACTION:table-max-width; do
+  name="${setting%%:*}"; property="${setting#*:}"; value="${!name:-}"
+  if [[ -n "$value" ]]; then
+    css_value=$(LC_ALL=C awk -v v="$value" 'BEGIN { if(v !~ /^([0-9]+([.][0-9]+)?|[.][0-9]+)$/ || v<=0 || v>1) exit 1; printf "%.6g%%", v*100 }') || fail "Fracción CSS no válida: $name=$value"
+    printf '\n:root { --%s: %s; }\n' "$property" "$css_value" >> "$CHROMIUM_CSS"
   fi
-  echo "✅ $label en ${elapsed}s"
-}
+done
+for setting in MD_TABLE_BORDER_COLOR:table-border-color MD_TABLE_RULE_COLOR:table-rule-color MD_TABLE_HEADER_FILL:table-header-fill MD_TABLE_ODD_FILL:table-odd-fill MD_TABLE_EVEN_FILL:table-even-fill; do
+  name="${setting%%:*}"; property="${setting#*:}"; value="${!name:-}"
+  if [[ -n "$value" ]]; then
+    css_value=$(LC_ALL=C awk -v v="$value" -v fill="$property" '
+      BEGIN {
+        if(v=="none" || v=="transparent") { print "transparent"; exit }
+        gsub(/^ +| +$/, "",v); n=split(v,a,/ +/); if(n!=1 && n!=3) exit 1
+        for(i=1;i<=n;i++) if(a[i] !~ /^([0-9]+([.][0-9]+)?|[.][0-9]+)$/ || a[i]<0 || a[i]>1) exit 1
+        if(n==1) a[2]=a[3]=a[1]
+        if(fill ~ /-fill$/ && a[1]==1 && a[2]==1 && a[3]==1) { print "transparent"; exit }
+        printf "rgb(%.6g%%, %.6g%%, %.6g%%)",a[1]*100,a[2]*100,a[3]*100
+      }') || fail "Color CSS no válido: $name=$value"
+    printf '\n:root { --%s: %s; }\n' "$property" "$css_value" >> "$CHROMIUM_CSS"
+  fi
+done
+
 
 markdown_to_HTML5() {
   local title_args=() highlight_args=()
   # La opción antigua permanece compatible con Pandoc 3.1 y 3.15.
   if [[ "$MD_CHROMIUM_HIGHLIGHT" == none ]]; then
-    highlight_args=(--no-highlight)
+    # El filtro antepone default: sin tokens de estilo, pero con filas HTML.
+    highlight_args=(--highlight-style=pygments)
   else
     highlight_args=(--highlight-style="$MD_CHROMIUM_HIGHLIGHT")
   fi
@@ -276,7 +271,8 @@ markdown_to_HTML5() {
   fi
   "$PANDOC" \
   --from='markdown+definition_lists+fenced_code_blocks+backtick_code_blocks+smart' \
-  --to=html5 --standalone \
+  --to=html5 --standalone --mathml \
+  --lua-filter="$LUA_DIR/chromium-code.lua" \
   --css="$CHROMIUM_CSS" \
   "${highlight_args[@]}" \
   ${title_args[@]+"${title_args[@]}"} \
@@ -367,6 +363,9 @@ embedded_font_diagnostics() {
   fi
 }
 
+# --- Pipeline ---
+pipeline_start
+
 # Configuración general al log.
 {
   echo "===== CONFIG ====="
@@ -386,6 +385,7 @@ echo "Generando PDF: $OUT_PDF"
 run_step "Diagnostico de fuentes" font_diagnostics
 run_step "Markdown → HTML5" markdown_to_HTML5
 run_step "HTML5 → PDF" HTML5_to_PDF
+stop_on_math_failures "PDF" "$GENERATED_PDF"
 run_step "PostProcesado (qpdf)" postprocess_pdf
 run_step "Publicando PDF final" publish_pdf
 run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
