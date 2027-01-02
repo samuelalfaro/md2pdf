@@ -29,10 +29,10 @@ Cada `.md` tiene sus PDF junto a él:
 
 veraPDF 1.30.4: `UTF-8-demo` (normal y con código como formas) pasa PDF/A-2u y PDF/A-1b;
 `enlaces_stress` pasa PDF/A-1b. Los demás documentos no se han validado todavía.
-La copia de código se ha probado a mano en varios visores (ver el README de la raíz).
+La copia de código se ha probado a mano en varios visores (ver [Copiar código desde el PDF](../docs/codigo-y-enlaces.md#copiar-código-desde-el-pdf)).
 
 
-`VERAPDF=/ruta/a/verapdf bash tests/verapdf.sh` verifica el último paso de v5
+`VERAPDF=/ruta/a/verapdf bash test_tools/verapdf.sh` verifica el último paso de v5
 con veraPDF real y los PDF de referencia, aislando la compilación (Pandoc y
 LuaLaTeX se sustituyen solo en la prueba). Comprueba perfiles 2u y 1b,
 no conformidad, opciones desactivadas, falta del ejecutable e informes fallidos.

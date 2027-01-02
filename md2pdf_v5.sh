@@ -22,7 +22,7 @@
 #   PANDOC_PAPERSIZE=a4
 #   PANDOC_DOCUMENTCLASS=scrartcl
 #   MD_HEADER_FOOTER_COPY=0|1         0 = encabezados y pies como formas (por defecto), 1 = texto.
-#   MD_HEADER_{ODD,EVEN}_{INNER,CENTER,OUTER} / MD_FOOTER_{ODD,EVEN}_{INNER,CENTER,OUTER}: ver README.md.
+#   MD_HEADER_{ODD,EVEN}_{INNER,CENTER,OUTER} / MD_FOOTER_{ODD,EVEN}_{INNER,CENTER,OUTER}: ver docs/encabezados-y-pies.md.
 #
 #   MD_USER_FONTS_PATH=...
 #   MD_MAIN_FONT_NAME=Fira Sans
@@ -37,7 +37,7 @@
 #   MD_MATH_FONT_NAME=Fira Math
 #   MD_MATH_FONT_FILE=FiraMath-Regular.otf
 #
-# Código (ver README.md):
+# Código (ver docs/codigo-y-enlaces.md):
 #   MD_CODE_COPY=0|1           1 = código como formas y copia por el ancla (ActualText).
 #   MD_CODE_ANCHOR=│           ancla del margen; vacío o 0 = sin ancla.
 #   MD_CODE_LINENUMBERS=0|1    números de línea (siempre forma, nunca se copian).
