@@ -1196,6 +1196,8 @@ local function render_text_with_policy(text, context)
   return table.concat(out)
 end
 
+local transform_blocks_with_policy
+
 local function transform_inlines_with_policy(inlines, context)
   if fallback_policy == "off" then return inlines end
 
@@ -1215,6 +1217,11 @@ local function transform_inlines_with_policy(inlines, context)
         or inline.t == "Quoted"
         or inline.t == "Link" then
       inline.content = transform_inlines_with_policy(inline.content, context)
+      table.insert(out, inline)
+
+    elseif inline.t == "Note" then
+      -- El texto de la nota es cuerpo, esté donde esté su marca.
+      inline.content = transform_blocks_with_policy(inline.content, "body")
       table.insert(out, inline)
 
     else
@@ -1257,7 +1264,7 @@ local function editorial_table_ok(t)
   end
   return true
 end
-local function transform_blocks_with_policy(blocks, context)
+function transform_blocks_with_policy(blocks, context)
   if fallback_policy == "off" then return blocks end
 
   local function transform_table_rows(rows, role)
@@ -1801,6 +1808,9 @@ local function plain_text(inlines)
       out[#out + 1] = code_source[inline.text]
     elseif inline.t == "Code" or inline.t == "Math" then
       out[#out + 1] = inline.text
+    elseif inline.t == "Quoted" then
+      local single = inline.quotetype == "SingleQuote"
+      out[#out + 1] = (single and "‘" or "“") .. plain_text(inline.content) .. (single and "’" or "”")
     elseif inline.content and type(inline.content) == "table" and inline.t ~= "Link" and inline.t ~= "Image" then
       out[#out + 1] = plain_text(inline.content)
     elseif inline.t == "Link" then
@@ -1930,6 +1940,10 @@ local function md_latex_inlines(inlines)
   return s
 end
 
+-- Nivel de cada título ya convertido a LaTeX, por su texto: los que llevan notas no
+-- empiezan por \section{...}, y quien reparte espacios y cortes necesita reconocerlos.
+local heading_levels = {}
+
 local header_commands = {
   [1] = "section",
   [2] = "subsection",
@@ -1942,7 +1956,7 @@ local header_commands = {
 local function bookmark_text_from_inlines(inlines)
   -- Bookmark text must reflect the original Markdown header, independently of
   -- visual font fallback policy. This is intentionally equivalent to off mode.
-  return latex_escape(pandoc.utils.stringify(inlines))
+  return latex_escape((plain_text(inlines):gsub("%s+", " ")))
 end
 
 function Header(el)
@@ -1960,9 +1974,13 @@ function Header(el)
 
   -- H1-H5 in off mode are best left to Pandoc's stock writer.
   -- H6 still needs the custom KOMA command introduced by the cleanroom script.
-  if fallback_policy == "off" and el.level ~= 6 then
+  local has_note = false
+  el:walk({Note = function() has_note = true end})
+  if fallback_policy == "off" and el.level ~= 6 and not has_note then
     if running == "" then return nil end
-    return pandoc.RawBlock("latex", pandoc.write(pandoc.Pandoc({el}), "latex") .. running)
+    local raw = pandoc.write(pandoc.Pandoc({el}), "latex") .. running
+    heading_levels[raw] = el.level
+    return pandoc.RawBlock("latex", raw)
   end
 
   local bookmark_title = bookmark_text_from_inlines(el.content)
@@ -1983,16 +2001,30 @@ function Header(el)
     label = "\\label{" .. tostring(el.identifier) .. "}"
   end
 
-  return pandoc.RawBlock(
-    "latex",
-    "\\" .. cmd .. "{\\texorpdfstring{" ..
-    visual_title ..
-    "}{" ..
-    bookmark_title ..
-    "}}" ..
-    label ..
-    running
-  )
+  local function with_bookmark(title)
+    return "{\\texorpdfstring{" .. title .. "}{" .. bookmark_title .. "}}"
+  end
+
+  -- Una nota dentro de \texorpdfstring rompe la compilación, y en el argumento único iría
+  -- también al índice y al marcador: el título sin notas va en el argumento opcional.
+  -- El texto de cada nota se define antes, porque \section no admite varios párrafos.
+  local notes, title = {}, nil
+  local clean = pandoc.Span(visual_inlines):walk({Note = function() return {} end})
+  local marked = pandoc.Span(visual_inlines):walk({Note = function(note)
+    local text = pandoc.write(pandoc.Pandoc(note.content), "latex"):gsub("%s+$", "")
+    notes[#notes + 1] = "\\MDHeadingNoteText{" .. #notes + 1 .. "}{" .. text .. "}%\n"
+    return pandoc.RawInline("latex", "\\MDHeadingNote{" .. #notes .. "}")
+  end})
+  if #notes > 0 then
+    title = "[" .. with_bookmark(md_latex_inlines(clean.content)) .. "]{" ..
+      md_latex_inlines(marked.content) .. "}"
+  else
+    title = with_bookmark(visual_title)
+  end
+
+  local raw = table.concat(notes) .. "\\" .. cmd .. title .. label .. running
+  heading_levels[raw] = el.level
+  return pandoc.RawBlock("latex", raw)
 end
 
 -- Smart tables: proteger el inicio de longtable contra encabezados huerfanos.
@@ -2009,7 +2041,7 @@ local function smart_table_guards(blocks)
       local heading = previous and (
         previous.t == "Header" or
         (previous.t == "RawBlock" and previous.format == "latex" and
-         previous.text:match("^\\[%a]+%s*%{") ~= nil)
+         (heading_levels[previous.text] ~= nil or previous.text:match("^\\[%a]+%s*%{") ~= nil))
       )
       if heading then
         table.insert(out, #out, pandoc.RawBlock("latex", guard))
@@ -2130,6 +2162,11 @@ local function smart_atomic_tables(blocks)
           tex = tex:gsub("\\endfirstfoot%s*", "")
           tex = tex:gsub("\\endlastfoot%s*", "")
           tex = tex:gsub("\\endfoot%s*", "")
+          -- Una nota dentro de tabular pierde su texto; savenotes (footnotehyper) lo
+          -- lleva al pie.
+          if tex:find("\\footnote", 1, true) then
+            tex = "\\begin{savenotes}" .. tex .. "\\end{savenotes}"
+          end
           blocks[i] = pandoc.RawBlock("latex", "\\par\\begingroup\\centering\n" .. tex .. "\n\\par\\endgroup")
         end
       end
@@ -2145,6 +2182,7 @@ local function smart_heading_level(block)
   if not block then return nil end
   if block.t == "Header" then return block.level end
   if block.t ~= "RawBlock" or block.format ~= "latex" then return nil end
+  if heading_levels[block.text] then return heading_levels[block.text] end
   local cmd = block.text:match("^\\([%a]+)%s*%{")
   local levels = {section=1, subsection=2, subsubsection=3,
                   paragraph=4, subparagraph=5, subsubparagraph=6}
@@ -2221,6 +2259,7 @@ local function vertical_kind(block)
   if block.t == "Table" then return "TABLE" end
   if block.t == "CodeBlock" then return "CODE" end
   if block.t == "RawBlock" and block.format == "latex" then
+    if heading_levels[block.text] then return "H" .. heading_levels[block.text] end
     if block.text:find("\\SmartHorizontalRule",1,true) then return "HR" end
     if block.text:find("\\begin{tabular}",1,true) or block.text:find("\\begin{longtable}",1,true) then return "TABLE" end
     if block.text:find("\\begin{MDTextGrid}",1,true) then return "CODE" end

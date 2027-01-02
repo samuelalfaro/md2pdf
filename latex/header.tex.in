@@ -125,6 +125,14 @@
   }%
 }
 
+% Notas al pie en tablas: entorno savenotes. Pandoc solo lo carga si queda algún longtable.
+\usepackage{footnotehyper}
+% Notas al pie en títulos: el filtro define el texto justo antes del título.
+\makeatletter
+\newcommand{\MDHeadingNoteText}[2]{\long\expandafter\gdef\csname MDHeadingNote@#1\endcsname{#2}}
+\makeatother
+\newcommand{\MDHeadingNote}[1]{\footnote{\csname MDHeadingNote@#1\endcsname}}
+
 % Header role fonts v5.1 ------------------------------------------------------
 % Cada nivel H1..H6 declara una familia completa Upright/Bold/Italic/BoldItalic.
 % En Abyssinica, por defecto, los cuatro estilos apuntan al mismo archivo.
