@@ -1,0 +1,22 @@
+name: Comprobaciones ligeras
+# Sin LaTeX ni Chromium: las pruebas completas se pasan una vez, al llegar a main.
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ligeras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Pandoc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pandoc
+      - run: bash test_tools/ligeras.sh
