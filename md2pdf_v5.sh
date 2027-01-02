@@ -233,6 +233,11 @@ MD_INLINE_CODE_PAD_X="${MD_INLINE_CODE_PAD_X:-2pt}"
 MD_INLINE_CODE_PAD_TOP="${MD_INLINE_CODE_PAD_TOP:-0pt}"
 MD_INLINE_CODE_PAD_BOTTOM="${MD_INLINE_CODE_PAD_BOTTOM:--0.5pt}"
 MD_INLINE_CODE_RADIUS="${MD_INLINE_CODE_RADIUS:-2pt}"
+# Campos de formulario ([[___]]): caja tenue con solo el borde inferior. La fuente va completa en el PDF.
+MD_FIELD_FONT_FILE="${MD_FIELD_FONT_FILE:-$MD_MONO_FONT_REGULAR_FILE}"
+MD_FIELD_FILL_GRAY="${MD_FIELD_FILL_GRAY:-0.95}"
+MD_FIELD_BORDER_GRAY="${MD_FIELD_BORDER_GRAY:-0.45}"
+MD_FIELD_BORDER_WIDTH="${MD_FIELD_BORDER_WIDTH:-0.5pt}"
 # Enlaces (efecto fx "link"): subrayado y halo. Solo colores sólidos y clips, sin transparencia.
 # El halo es el trazo blanco que sale de los glifos y corta el subrayado bajo los descendentes.
 MD_LINK_UNDERLINE_OFFSET="${MD_LINK_UNDERLINE_OFFSET:-1.2pt}"      # distancia de la línea a la línea base
@@ -523,7 +528,7 @@ trap cleanup EXIT
 
 # Código Lua (filtro de pandoc y librería fx) en ficheros aparte, junto al script.
 LUA_DIR="${MD2PDF_LUA_DIR:-$(dirname "$SCRIPT_PATH")/lua}"
-[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/ansi-art.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" && -f "$LUA_DIR/codecopy.lua" && -f "$LUA_DIR/gridwrap.lua" && -f "$LUA_DIR/linkcopy.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, ansi-art.lua, fxlib.lua, ttfglyph.lua, codecopy.lua, gridwrap.lua, linkcopy.lua)"
+[[ -f "$LUA_DIR/filter.lua" && -f "$LUA_DIR/ansi-art.lua" && -f "$LUA_DIR/fxlib.lua" && -f "$LUA_DIR/ttfglyph.lua" && -f "$LUA_DIR/codecopy.lua" && -f "$LUA_DIR/gridwrap.lua" && -f "$LUA_DIR/linkcopy.lua" && -f "$LUA_DIR/formfield.lua" ]] || fail "No encuentro los ficheros Lua en $LUA_DIR (filter.lua, ansi-art.lua, fxlib.lua, ttfglyph.lua, codecopy.lua, gridwrap.lua, linkcopy.lua, formfield.lua)"
 
 MD="$TMPDIR/${BASE}.md"
 PREAMBLE="$TMPDIR/preamble-md2pdf.tex"

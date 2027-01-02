@@ -127,6 +127,32 @@ Se escriben como en Pandoc: `$…$` en línea y `$$…$$` en bloque.
 
 Bancos de prueba: [tests/Formulas.md](tests/Formulas.md) y [tests/FormulasErrores.md](tests/FormulasErrores.md).
 
+### Formularios (v5)
+
+`[[____]]` en el Markdown se convierte en un campo de texto que se puede rellenar en el visor de PDF:
+
+```markdown
+Nombre: [[______________________________]]
+
+DNI: [[_________]] Turno (M o T): [[_]]
+```
+
+- **Tamaño**: el número de guiones bajos es el máximo de caracteres y marca el ancho (`n` caracteres + 1em).
+  Un campo largo baja entero a la línea siguiente y nunca pasa del ancho de la línea o de la celda.
+- **Aspecto**: una caja tenue con solo el borde inferior (`MD_FIELD_FILL_GRAY`, `MD_FIELD_BORDER_GRAY`,
+  `MD_FIELD_BORDER_WIDTH`).
+- **Fuente**: Ubuntu Mono Regular (`MD_FIELD_FONT_FILE`), incrustada completa y solo si hay campos. Admite el
+  alfabeto latino occidental, no griego ni cirílico. Cada visor decide cómo escribe: los basados en PDFium (Chrome, Edge)
+  la usan; MuPDF la cambia por Helvetica.
+- **Dónde**: párrafos, listas, citas, tablas y notas. El código, los títulos y los enlaces se dejan como están;
+  para escribir `[[_]]` literal, ponlo como código.
+- **PDF/A**: el formulario vacío se genera sin acciones ni `NeedAppearances` y con apariencia en cada campo. Al rellenarlo,
+  el visor reescribe el fichero y la conformidad de esa copia no se garantiza.
+- **Otros formatos**: v3 y EPUB muestran `[[____]]` tal cual. GitHub también, pero con dos campos en un mismo párrafo
+  interpreta los guiones como negrita.
+
+Ejemplo: [tests/Formulario.md](tests/Formulario.md).
+
 ### Tablas en Chromium (v3)
 
 El CSS aplica el estilo de libro de cuentas: anchos naturales entre 48 % y 94 %,
@@ -298,6 +324,9 @@ compatibilidad, y el color dependerá del soporte del lector.
 | `MD_CODE_WRAP_INDENT` | `8` | celdas que sangran el texto de las filas de continuación |
 | `MD_CODE_WRAP_MARK` | `↳` | marca de continuación en el margen; vacío = sin marca |
 | `MD_LINK_COPY` | `0` | `1` = al copiar un enlace `[texto](url)` se pega con su destino (ver «Copiar enlaces») |
+| `MD_FIELD_FONT_FILE` | `UbuntuMono-R.ttf` | fuente (TTF) de los campos de formulario; se incrusta completa |
+| `MD_FIELD_FILL_GRAY` / `MD_FIELD_BORDER_GRAY` | `0.95` / `0.45` | gris del fondo y del borde inferior de los campos |
+| `MD_FIELD_BORDER_WIDTH` | `0.5pt` | grosor del borde inferior de los campos |
 | `MD_ATTACH_SOURCE` | `0` | **Experimental, sin validar.** `1` = adjunta el Markdown original; no se ha comprobado qué nivel de conformidad PDF/A exige ni se ha pasado por veraPDF |
 | `MD_HEADER_FOOTER_COPY` | `0` | `0` = encabezados y pies como formas; `1` = texto copiable |
 | `MD2PDF_LUA_DIR` | `lua/` junto al script | módulos Lua |
@@ -408,7 +437,8 @@ bash tests/table-editorial.sh
 - `md2pdf_v5.sh`: el script (LuaLaTeX). `md2pdf_v3.sh` y `md2pdf-chromium.css`: la variante con HTML y Chromium.
 - `lua/`: `filter.lua` (filtro v5), `chromium-code.lua` (filas de código v3), `fxlib.lua` (efectos de enlaces y código en línea),
   `ttfglyph.lua` (contornos de glifo TrueType), `codecopy.lua` (margen y ancla), `gridwrap.lua` (líneas largas),
-  `linkcopy.lua` (copia de enlaces), `tablefx.lua` (ancho y pintura de las tablas editoriales).
+  `linkcopy.lua` (copia de enlaces), `tablefx.lua` (ancho y pintura de las tablas editoriales),
+  `formfield.lua` (campos de formulario).
 - `tests/`: documentos de prueba y sus PDF. `tools/`: utilidades de un solo uso. `docker/` y `Dockerfile`: la imagen.
 - `lab/`: bancos de pruebas de los experimentos (copia de código, efectos, contornos de glifo).
 
