@@ -41,10 +41,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/* /tmp/deb
 
 # Recursos OpenMoji (PDFs vectoriales) — se copian si existen en el repo.
-COPY docker/openmoji/rgb/ /usr/share/md2pdf/openmoji-pdf-rgb/
+COPY fonts/openmoji/rgb/ /usr/share/md2pdf/openmoji-pdf-rgb/
 
 # Licencias de fuentes.
-COPY docker/licenses/ /usr/share/doc/md2pdf-resources/licenses/
+COPY fonts/licenses/ /usr/share/doc/md2pdf-resources/licenses/
 
 # Placeholder para v4 (iText/Java) y veraPDF — se añade cuando se publique.
 # COPY --from=builder /itext/ /usr/local/share/md2pdf/itext/
