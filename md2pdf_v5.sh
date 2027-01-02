@@ -878,26 +878,50 @@ validate_pdfa() {
     return 0
   fi
 
-  # No autodetectar el perfil a partir de los metadatos: contrastar el
-  # PDF realmente publicado con el estándar solicitado por el usuario.
-  local report="$TMPDIR/verapdf.xml" rc=0
-  echo "Validando $OUT_PDF con el perfil $PDFA_LABEL"
-  "$VERAPDF" --format xml --flavour "${PDF_A_STANDARD#a-}" "$OUT_PDF" > "$report" || rc=$?
+  # No autodetectar el perfil a partir de los metadatos: contrastar el PDF
+  # con el estándar solicitado por el usuario. Se valida el PDF de los
+  # temporales: si no cumple, no se publica.
+  local pdf="$TMPDIR/${BASE}.pdf" report="$TMPDIR/verapdf.xml" rc=0
+  [ -f "$pdf" ] || fail "No se generó el PDF esperado: $pdf"
+  echo "Validando $pdf con el perfil $PDFA_LABEL"
+  "$VERAPDF" --format xml --flavour "${PDF_A_STANDARD#a-}" "$pdf" > "$report" || rc=$?
   cat "$report"
   echo "Informe XML: $report"
   if [[ "$rc" == 1 ]]; then
-    echo "El PDF no cumple $PDFA_LABEL. Se conserva para diagnóstico: $OUT_PDF" >&2
+    echo "El PDF no cumple $PDFA_LABEL."
   elif (( rc != 0 )); then
-    echo "veraPDF no pudo completar la validación (código $rc). Se conserva: $OUT_PDF" >&2
+    echo "veraPDF no pudo completar la validación (código $rc)."
   # Defensa adicional para lanzadores externos que no propagan el código
   # de salida: no declarar conformidad sin el resultado positivo en XML.
   elif [[ ! -s "$report" ]] || ! perl -0777 -ne '
     exit !(/<validationReport\b(?=[^>]*\bjobEndStatus="normal")(?=[^>]*\bisCompliant="true")[^>]*>/s)
   ' "$report"; then
-    echo "veraPDF no confirmó la conformidad en su informe XML. Se conserva: $OUT_PDF" >&2
+    echo "veraPDF no confirmó la conformidad en su informe XML."
     rc=1
   fi
   return "$rc"
+}
+
+# Resume en pantalla las reglas incumplidas del informe de veraPDF y dice dónde
+# queda el PDF, que no se publica.
+validate_pdfa_failure() {
+  local pdf="$TMPDIR/${BASE}.pdf" report="$TMPDIR/verapdf.xml"
+  [[ -s "$report" ]] || return 1
+  PDFA_LABEL="$PDFA_LABEL" perl -0777 -ne '
+    my $n = 0;
+    while (/<rule\b([^>]*\bstatus="failed"[^>]*)>\s*<description>(.*?)<\/description>/sg) {
+      my ($a, $d) = ($1, $2);
+      my ($c) = $a =~ /clause="([^"]*)"/;
+      my ($t) = $a =~ /testNumber="([^"]*)"/;
+      my ($f) = $a =~ /failedChecks="([^"]*)"/;
+      $d =~ s/&quot;/"/g; $d =~ s/&lt;/</g; $d =~ s/&gt;/>/g; $d =~ s/&amp;/&/g; $d =~ s/\s+/ /g;
+      print "⚠️ El PDF no cumple $ENV{PDFA_LABEL}:\n" unless $n++;
+      print "   $c-$t (×$f): $d\n";
+    }
+    exit($n ? 0 : 1);
+  ' "$report" || return 1
+  echo "❌ PDF no publicado; queda en los temporales: $pdf"
+  echo "   Informe completo: $report"
 }
 
 # ISSUE
@@ -938,9 +962,9 @@ run_step "Generando TeX con Pandoc" run_pandoc
 run_step "Copiando assets OpenMoji usados" copy_emoji_assets
 run_step "Uniendo preambulo y TeX" inject_preamble_into_tex
 run_step "Compilando PDF con LuaLaTeX" compile_pdf
+run_step "$VERAPDF_STEP" validate_pdfa
 run_step "Publicando PDF final" publish_pdf
 run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics
-run_step "$VERAPDF_STEP" validate_pdfa
 
 #echo "⏱️ Tiempo acumulado de pasos: ${STEP_TOTAL_SECONDS}s"
 echo "🕑 Tiempo total de reloj: $((SECONDS - PIPELINE_START_SECONDS))s"

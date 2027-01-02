@@ -188,6 +188,56 @@ for engine in md2pdf_v3.sh md2epub.sh; do
   grep -F 'fórmulas sin convertir; no se publica' "$tmp/math-error.log"
   [[ ! -e "$out" && "$(find "$root" -name pipeline.log | wc -l)" == 1 ]]
 done
+# Los controles previos a publicar deben conservar el PDF de diagnóstico,
+# incluso con DEBUG=0. Simulamos sólo la respuesta del inspector/validador:
+# los PDF se generan de verdad y los motores siguen usando sus fuentes.
+mkdir -p "$tmp/inspectores"
+real_pdffonts="$(command -v pdffonts)"
+export real_pdffonts
+cat > "$tmp/inspectores/pdffonts" <<'EOF'
+#!/usr/bin/env bash
+"$real_pdffonts" "$@" || exit $?
+echo 'NoEsFuenteDelProyecto TrueType WinAnsi yes yes yes 999 0'
+EOF
+cat > "$tmp/inspectores/verapdf" <<'EOF'
+#!/usr/bin/env bash
+[[ -s "${@: -1}" ]] || exit 2
+cat <<'XML'
+<report><validationReport jobEndStatus="normal" isCompliant="false">
+<rule clause="6.2.11.8" testNumber="1" status="failed" failedChecks="1"><description>Glyph .notdef de prueba</description></rule>
+</validationReport></report>
+XML
+# Un lanzador que devuelve éxito incorrectamente no debe permitir publicar.
+exit 0
+EOF
+chmod +x "$tmp/inspectores/"*
+for variant in single module; do
+  scripts="$tmp/isolated space"
+  [[ "$variant" != module ]] || scripts="$repo"
+  for version in v3 v5; do
+    root="$tmp/rechazo-$variant-$version"
+    out="$tmp/rechazo-$variant-$version.pdf"
+    log="$tmp/rechazo-$variant-$version.log"
+    if [[ "$version" == v3 ]]; then
+      if PATH="$tmp/inspectores:$PATH" MD_TMP_ROOT="$root" DEBUG=0 "$scripts/md2pdf_v3.sh" "$tmp/prueba.md" "$out" > "$log" 2>&1; then
+        echo 'Se publicó un PDF con fuente ajena' >&2; exit 1
+      fi
+      grep -F 'NoEsFuenteDelProyecto' "$log"
+      [[ "$(find "$root" -name fonts-unexpected.txt | wc -l)" == 1 ]]
+    else
+      if MD_VERAPDF=1 VERAPDF="$tmp/inspectores/verapdf" MD_TMP_ROOT="$root" DEBUG=0 "$scripts/md2pdf_v5.sh" "$tmp/prueba.md" "$out" > "$log" 2>&1; then
+        echo 'Se publicó un PDF no conforme pese al XML negativo' >&2; exit 1
+      fi
+      grep -F 'Glyph .notdef de prueba' "$log"
+      [[ "$(find "$root" -name verapdf.xml | wc -l)" == 1 ]]
+    fi
+    grep -F 'PDF no publicado' "$log"
+    [[ ! -e "$out" && "$(find "$root" -mindepth 1 -maxdepth 1 -type d | wc -l)" == 1 ]]
+    [[ "$(find "$root" -name pipeline.log | wc -l)" == 1 ]]
+    [[ "$(find "$root" -name '*.pdf' -type f | wc -l)" -ge 1 ]]
+    echo "OK: $variant $version rechaza fallo de validación y conserva diagnóstico"
+  done
+done
 # Comprobar la representación real, no sólo los espacios del XHTML.
 if [[ -f "$repo/tests/OldTerminal.md" ]] && command -v mutool >/dev/null 2>&1; then
   ./md2epub.sh "$repo/tests/OldTerminal.md" "$tmp/old-terminal.epub"
