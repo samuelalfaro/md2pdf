@@ -1,0 +1,59 @@
+name: Docker image
+# La imagen tarda en construirse: solo con cada release o a mano, no en los cambios diarios.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  push:
+    branches: [ci-imagen-docker]
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          docker build -t md2pdf --build-arg SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" .
+          docker images md2pdf
+      - name: Substitute fonts
+        run: |
+          # Solo para probar los motores: los resultados no se distribuyen.
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-dejavu-core fonts-lmodern poppler-utils
+          math="$(dpkg -L fonts-lmodern | grep '/latinmodern-math\.otf$')"
+          base=/usr/share/fonts/truetype/dejavu
+          mkdir -p "$RUNNER_TEMP/fonts" "$RUNNER_TEMP/work"
+          while IFS= read -r name; do
+            case "$name" in
+              OpenMoji-color-glyf_colr_0.ttf) continue ;;
+              UbuntuMono-*) source="$base/DejaVuSansMono.ttf" ;;
+              FiraMath-*) source="$math" ;;
+              *) source="$base/DejaVuSans.ttf" ;;
+            esac
+            cp "$source" "$RUNNER_TEMP/fonts/$name"
+          done < <(sed -nE 's/.*url\("fonts\/([^"]+)"\).*/\1/p' md2pdf-chromium.css | sort -u)
+          cp tests/Formulario.md "$RUNNER_TEMP/work/"
+      - name: Generate PDFs with v5 and v3
+        run: |
+          for engine in v5 v3; do
+            docker run --rm --user "$(id -u):$(id -g)" -e MD2PDF_BACKEND="$engine" \
+              -v "$RUNNER_TEMP/fonts:/usr/share/md2pdf/fonts:ro" \
+              -v "$RUNNER_TEMP/work:/work" md2pdf Formulario.md "$engine.pdf"
+            pdftotext "$RUNNER_TEMP/work/$engine.pdf" - | grep -F 'Datos personales'
+          done
+          pdfinfo -meta "$RUNNER_TEMP/work/v5.pdf" > "$RUNNER_TEMP/v5.xmp"
+          grep -q 'pdfaid:' "$RUNNER_TEMP/v5.xmp"
+      - name: Without fonts it must fail and list them
+        run: |
+          if docker run --rm --user "$(id -u):$(id -g)" -v "$RUNNER_TEMP/work:/work" \
+               md2pdf Formulario.md sin-fuentes.pdf > "$RUNNER_TEMP/sin-fuentes.log" 2>&1; then
+            echo 'Sin fuentes no debería generar el PDF' >&2; exit 1
+          fi
+          cat "$RUNNER_TEMP/sin-fuentes.log"
+          grep -F 'UbuntuMono-R.ttf' "$RUNNER_TEMP/sin-fuentes.log"
+          [[ ! -e "$RUNNER_TEMP/work/sin-fuentes.pdf" ]]
