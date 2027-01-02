@@ -90,7 +90,7 @@ install -m 0644 "$repo/latex/header.tex.in" "$repo/latex/preamble.tex.in" "$repo
 for name in md2pdf md2pdf_v5 md2pdf_v5.sh; do
   ln -s ../lib/md2pdf/launch.sh "$r/usr/bin/$name"
 done
-make_deb md2pdf-v5 "md2pdf-common (= $version), texlive-luatex, texlive-latex-base, texlive-latex-recommended, texlive-latex-extra, texlive-pictures, texlive-fonts-recommended, texlive-lang-spanish, texlive-plain-generic, texlive-science, lmodern, qpdf" 'md2pdf-resources' 'Markdown to PDF/A using LuaLaTeX'
+make_deb md2pdf-v5 "md2pdf-common (= $version), texlive-luatex, texlive-latex-base, texlive-latex-recommended, texlive-latex-extra, texlive-pictures, texlive-lang-spanish, texlive-plain-generic, texlive-science, qpdf" 'md2pdf-resources' 'Markdown to PDF/A using LuaLaTeX'
 
 package_root md2pdf; doc_code md2pdf
 make_deb md2pdf "md2pdf-v3 (= $version), md2pdf-v5 (= $version)" 'md2pdf-resources' 'Install both md2pdf PDF engines'
