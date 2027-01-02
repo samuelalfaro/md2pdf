@@ -17,6 +17,9 @@ MD_EPUB_TOC_DEPTH="${MD_EPUB_TOC_DEPTH:-3}"
 MD_EPUB_TITLE_PAGE="${MD_EPUB_TITLE_PAGE:-0}"
 MD_EPUBCHECK="${MD_EPUBCHECK:-0}"
 MD_EPUB_SUBSET="${MD_EPUB_SUBSET:-0}"
+MD_EPUB_MATH_SVG="${MD_EPUB_MATH_SVG:-1}"  # Respaldo SVG de las fórmulas MathML.
+CHROMIUM="${CHROMIUM:-chromium}"
+PDFTOCAIRO="${PDFTOCAIRO:-pdftocairo}"
 PYTHON="${PYTHON:-python3}"
 EPUBCHECK="${EPUBCHECK:-epubcheck}"
 case "$(uname -s)" in
@@ -43,7 +46,7 @@ need_cmd() { command -v "$1" >/dev/null 2>&1 || fail "No encuentro el comando: $
 [[ $# -ge 1 && $# -le 2 ]] || fail "Uso: $0 fichero.md [salida.epub]"
 [[ -f "$1" ]] || fail "No existe el fichero: $1"
 for cmd in "$PANDOC" perl unzip zip cmp; do need_cmd "$cmd"; done
-for var in DEBUG VERBOSE SPINNER MD_COLOR_EMOJI MD_EPUB_TITLE_PAGE MD_EPUBCHECK MD_EPUB_SUBSET; do
+for var in DEBUG VERBOSE SPINNER MD_COLOR_EMOJI MD_EPUB_TITLE_PAGE MD_EPUBCHECK MD_EPUB_SUBSET MD_EPUB_MATH_SVG; do
   [[ "${!var}" =~ ^[01]$ ]] || fail "$var debe ser 0 o 1"
 done
 for var in MD_EPUB_SPLIT_LEVEL MD_EPUB_TOC_DEPTH; do
@@ -64,6 +67,18 @@ if [[ "$MD_EPUB_SUBSET" == 1 ]]; then
   fi
   if [[ -n "$SUBSET_SKIP_REASON" ]]; then
     printf '⚠️ Subconjuntado omitido: %s. Se conservan las fuentes completas.\n' "$SUBSET_SKIP_REASON" >&2
+  fi
+fi
+STEP_ENABLED[math_fallback]=0
+if [[ "$MD_EPUB_MATH_SVG" == 1 ]]; then
+  MATH_SKIP_REASON=""
+  command -v "$CHROMIUM" >/dev/null 2>&1 || MATH_SKIP_REASON="No encuentro Chromium: $CHROMIUM"
+  command -v "$PDFTOCAIRO" >/dev/null 2>&1 || MATH_SKIP_REASON="No encuentro pdftocairo (poppler-utils)"
+  [[ -f "$SCRIPT_DIR/md2epub-math.js" ]] || MATH_SKIP_REASON="No encuentro md2epub-math.js"
+  if [[ -n "$MATH_SKIP_REASON" ]]; then
+    printf '⚠️ Respaldo SVG de fórmulas omitido: %s. Los lectores sin MathML no las mostrarán.\n' "$MATH_SKIP_REASON" >&2
+  else
+    STEP_ENABLED[math_fallback]=1
   fi
 fi
 [[ -f "$MD_CHROMIUM_CSS_SOURCE" ]] || fail "No encuentro el CSS común: $MD_CHROMIUM_CSS_SOURCE"
@@ -142,6 +157,40 @@ make_html() {
   "$PANDOC" --from="$FORMAT" --to=html5 --standalone --mathml --css="$CSS" \
     "${highlight[@]}" "${filters[@]}" --output="$HTML" "$INPUT_ABS"
 }
+# Lectores como MuPDF no soportan MathML: cada fórmula se imprime con Chromium
+# (que sí lo compone, con Fira Math), pdftocairo la pasa a SVG y el HTML lleva
+# <math> más <img>; el CSS del EPUB elige cuál mostrar.
+math_file_url() {
+  local path="$1"
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) printf 'file:///%s' "$(cygpath -m "$path")" ;;
+    *) printf 'file://%s' "$path" ;;
+  esac
+}
+math_fallback() {
+  local count pages_html pdf i scale=12
+  count="$( (grep -o '<math' "$HTML" || true) | wc -l)"
+  if ((count == 0)); then echo "Sin fórmulas"; return 0; fi
+  cp "$SCRIPT_DIR/md2epub-math.js" "$WORK/md2epub-math.js" || return
+  sed 's#</body>#<script src="md2epub-math.js"></script></body>#' "$HTML" > "$WORK/math-src.html" || return
+  pages_html="$WORK/math-pages.html"; pdf="$WORK/math-pages.pdf"
+  local -a chrome=("$CHROMIUM" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage
+    --disable-background-networking --disable-extensions --no-first-run)
+  "${chrome[@]}" --virtual-time-budget=10000 --dump-dom "$(math_file_url "$WORK/math-src.html")#pages" > "$pages_html" || return
+  "${chrome[@]}" --no-pdf-header-footer "--print-to-pdf=$pdf" "$(math_file_url "$pages_html")" || return
+  [[ -s "$pdf" ]] || { echo "Chromium no generó el PDF de fórmulas"; return 1; }
+  mkdir -p "$WORK/images"
+  for ((i = 0; i < count; i++)); do
+    "$PDFTOCAIRO" -svg -f $((i + 1)) -l $((i + 1)) "$pdf" "$WORK/images/f$i.svg" || return
+    # Tamaño intrínseco grande: MuPDF rasteriza el SVG a su tamaño declarado y
+    # lo escala después; el CSS (em) fija el tamaño visible.
+    S="$scale" perl -0pi -e 's/(<svg [^>]*?width=")([\d.]+)(" height=")([\d.]+)"/$1.($2*$ENV{S}).$3.($4*$ENV{S}).q(")/e' "$WORK/images/f$i.svg" || return
+  done
+  "${chrome[@]}" --virtual-time-budget=10000 --dump-dom "$(math_file_url "$WORK/math-src.html")#wrap" > "$WORK/math-wrapped.html" || return
+  grep -q 'md-fb' "$WORK/math-wrapped.html" || { echo "No se pudo preparar el HTML con respaldo"; return 1; }
+  mv -f -- "$WORK/math-wrapped.html" "$HTML" || return
+  printf '%s fórmulas con respaldo SVG\n' "$count"
+}
 make_epub() {
   local -a highlight=(--highlight-style="$MD_CHROMIUM_HIGHLIGHT") font_args=()
   local font
@@ -160,6 +209,20 @@ make_epub() {
     --split-level="$MD_EPUB_SPLIT_LEVEL" --epub-title-page="$title_page" \
     --lua-filter="$LUA_DIR/epub.lua" --css="$READ_CSS" "${highlight[@]}" \
     "${font_args[@]}" --resource-path="$resource_path" --output="$RESULT" "$HTML"
+}
+# Pandoc nombra .svgz a los SVG que incrusta, aunque su contenido no está
+# comprimido; se devuelve la extensión .svg y se corrigen las referencias.
+normalize_svg_names() {
+  local dir="$WORK/svgfix" f listing
+  listing="$(unzip -Z1 "$RESULT")" || return
+  [[ "$listing" == *.svgz* ]] || { echo "Sin SVG que renombrar"; return 0; }
+  rm -rf -- "$dir"; mkdir -p "$dir"
+  unzip -q "$RESULT" -d "$dir" || return
+  for f in "$dir"/EPUB/media/*.svgz; do mv -- "$f" "${f%.svgz}.svg" || return; done
+  find "$dir/EPUB" -type f \( -name '*.xhtml' -o -name '*.opf' -o -name '*.ncx' -o -name '*.css' \) -print0 |
+    xargs -0 perl -pi -e 's/(media\/file\d+)\.svgz/$1.svg/g; s/(file\d+)_svgz/$1_svg/g' || return
+  rm -f -- "$RESULT"
+  (cd "$dir" && zip -q -X0 "$RESULT" mimetype && zip -q -X -D -r9 "$RESULT" . -x mimetype) || return
 }
 subset_fonts() {
   "$PYTHON" "$SCRIPT_DIR/md2epub-subset.py" "$RESULT"
@@ -299,7 +362,9 @@ pipeline_start
 echo "Generando EPUB: $OUT"
 run_step "Preparando CSS y fuentes" prepare_fonts_css
 run_step "Markdown → HTML5" make_html
+run_step "Fórmulas → SVG" math_fallback
 run_step "HTML5 → EPUB 3" make_epub
+run_step "Normalizando nombres de SVG" normalize_svg_names
 run_step "Subconjuntando fuentes" subset_fonts
 run_step "Incorporando licencias tipográficas" include_font_licenses
 run_step "Inspeccionando EPUB" inspect_epub

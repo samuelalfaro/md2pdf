@@ -109,7 +109,10 @@ Se escriben como en Pandoc: `$…$` en línea y `$$…$$` en bloque.
   como Type 3. Una fórmula que el conversor de Pandoc no entiende (un paquete como `mhchem`, un comando desconocido)
   queda como TeX sin interpretar en lugar de detener la conversión.
 - **EPUB**: `md2epub.sh` emite MathML en las dos etapas (`properties="mathml"` en el OPF) y embebe Fira Math junto a las demás fuentes,
-  con su licencia (`fonts/licenses/FiraMath-OFL.txt`). Que el lector muestre MathML depende de él.
+  con su licencia (`fonts/licenses/FiraMath-OFL.txt`). Muchos lectores no soportan MathML (MuPDF, Kindle), así que cada
+  fórmula lleva también una imagen SVG de respaldo: Chromium compone el MathML, `pdftocairo` lo pasa a SVG y el CSS
+  del EPUB muestra el MathML donde hay soporte (`@supports`) y la imagen donde no. El respaldo escala con el texto,
+  pero no se parte en líneas ni se puede seleccionar.
 - **Copia**: en ambos motores, las fórmulas se copian como los símbolos que se ven; no hay una copia en TeX como
   la del código o los enlaces.
 
@@ -200,7 +203,8 @@ Utiliza `pandoc`, Bash, Perl, `zip`, `unzip` y `cmp`; `epubcheck` es opcional.
 Python 3 y fontTools son opcionales (`sudo apt install python3-fonttools` en Mint/Debian).
 Solo se consultan si `MD_EPUB_SUBSET=1`; si falta cualquiera de los dos,
 se muestra un aviso y se publica el EPUB con las fuentes completas.
-No necesita Chromium, LuaLaTeX ni QPDF. Si no se especifica el CSS común, usa el
+No necesita LuaLaTeX ni QPDF. Chromium y `pdftocairo` (`poppler-utils`) solo se usan para el respaldo SVG de las
+fórmulas; si faltan, se muestra un aviso y el EPUB sale sin ese respaldo (`MD_EPUB_MATH_SVG=0` lo desactiva). Si no se especifica el CSS común, usa el
 situado junto al script (si existe), o la copia instalada.
 
 | Variable | Predeterminado | Función |
@@ -216,6 +220,7 @@ situado junto al script (si existe), o la copia instalada.
 | `MD_EPUB_TITLE_PAGE` | `0` | 1 crea una página de título |
 | `MD_EPUBCHECK` | `0` | 1 comprueba el EPUB antes de publicarlo |
 | `MD_EPUB_SUBSET` | `0` | 1 reduce las fuentes si Python y fontTools están disponibles |
+| `MD_EPUB_MATH_SVG` | `1` | 1 añade a cada fórmula un respaldo SVG (requiere Chromium y `pdftocairo`) |
 | `PYTHON` | `python3` | Intérprete para el subconjuntado |
 | `SPINNER` / `VERBOSE` | `1` / `0` | Progreso animado en terminal o log en vivo, como los motores PDF |
 

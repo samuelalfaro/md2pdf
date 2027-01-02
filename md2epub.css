@@ -95,3 +95,13 @@ img, svg { max-width: 100%; height: auto; }
   table, th, td, pre, code, div.sourceCode { background: transparent; }
   code span { color: inherit !important; }
 }
+
+/* Fórmulas: cada <math> va con una imagen SVG de respaldo (md2epub-math.js).
+   Un lector sin soporte de @supports (p. ej. MuPDF) muestra la imagen; los
+   lectores modernos muestran el MathML y ocultan la imagen. */
+.md-mm { display: none; }
+img.md-fb-block { display: block; margin: 0.6em auto; }
+@supports (display: grid) {
+  .md-mm { display: inline; }
+  img.md-fb { display: none; }
+}
