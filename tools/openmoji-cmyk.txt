@@ -1,0 +1,31 @@
+# Colores de OpenMoji 17.0.0 -> tinta (C M Y K, en %). Lo usa openmoji-pdf.sh; se puede retocar a mano.
+# Calculado con LittleCMS para FOGRA39 (papel estucado), colorimétrico relativo con compensación de punto negro.
+# Negro y grises, solo con tinta negra.
+000000 0 0 0 100
+FCEA2B 6 4 89 0
+A57939 30 47 85 19
+FFFFFF 0 0 0 0
+6A462F 48 67 82 42
+92D3F5 45 3 4 0
+D0CFCE 0 0 0 26
+9B9B9A 0 0 0 51
+D22F27 0 92 88 11
+3F3F3F 0 0 0 90
+DEBB90 13 27 47 3
+C19A65 24 38 64 8
+FADCBC 5 16 29 0
+EA5A47 0 76 71 4
+F1B31C 4 31 92 3
+61B2E4 60 14 0 2
+5C9E31 64 4 96 15
+B1CC33 40 4 93 0
+F4AA41 5 38 80 0
+1E50A0 94 71 0 4
+E27022 1 63 91 7
+FFA7C0 0 45 10 0
+8967AA 55 64 1 3
+E67A94 3 63 21 4
+B399C8 31 42 1 5
+186648 86 30 76 35
+781E32 18 94 49 54
+352318 47 66 76 80

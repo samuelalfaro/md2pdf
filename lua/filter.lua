@@ -850,6 +850,17 @@ openmoji_dir = openmoji_dir:gsub("[\\/]+$", "")
 local emoji_list_path = os.getenv("EMOJI_LIST") or ""
 local used_openmoji_assets = {}
 
+-- PDF/A-1 no admite transparencia: los pocos dibujos que la tienen (los lista
+-- transparentes.txt, junto a los PDF) se ponen con la fuente negra.
+local excluded_openmoji = {}
+if os.getenv("PDF_A_MODE") == "1" and (os.getenv("PDF_A_STANDARD") or ""):match("^a%-1") then
+  local list = io.open(openmoji_dir .. "/transparentes.txt", "r")
+  if list then
+    for name in list:lines() do excluded_openmoji[name] = true end
+    list:close()
+  end
+end
+
 local function strip_variation_selectors_hex(hex)
   local out = {}
 
@@ -909,6 +920,7 @@ local function openmoji_asset_hex_for_cluster(cluster)
     if candidate ~= "" and not tried[candidate] then
       tried[candidate] = true
       if file_exists(openmoji_dir .. "/" .. candidate .. ".pdf") then
+        if excluded_openmoji[candidate] then return nil end
         return candidate
       end
     end

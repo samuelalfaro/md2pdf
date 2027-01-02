@@ -80,7 +80,7 @@ el repositorio ni los módulos originales; el Bash se comprueba con `bash -n`.
 si falla una conversión, conserva su directorio y log.
 
 Los programas externos (Pandoc, Chromium, LuaLaTeX, QPDF, etc.), las TTF y
-los PDF de OpenMoji siguen siendo infraestructura externa. Python y fontTools
+los PDF de OpenMoji se descargan de la release. Python y fontTools
 siguen siendo opcionales en EPUB. El CSS integrado se utiliza por defecto en
 la versión autónoma, y las variables de configuración y las rutas explícitas
 siguen disponibles. Docker o los instaladores pueden distribuir los mismos
@@ -96,7 +96,7 @@ infraestructura preparada, comparando texto y primera página de los PDF.
   `ttfglyph.lua` (contornos de glifo TrueType), `codecopy.lua` (margen y ancla), `gridwrap.lua` (líneas largas),
   `linkcopy.lua` (copia de enlaces), `tablefx.lua` (ancho y pintura de las tablas editoriales),
   `formfield.lua` (campos de formulario).
-- `tests/`: documentos de prueba y sus PDF. `test_tools/`: scripts de comprobación. `docker/` y `Dockerfile`: la imagen. `packaging/debian/`: los paquetes `.deb`.
+- `tests/`: documentos de prueba y sus PDF. `test_tools/`: scripts de comprobación. `tools/`: generación de los PDF de OpenMoji. `docker/` y `Dockerfile`: la imagen. `packaging/debian/`: los paquetes `.deb`.
 - `bash/` y `latex/`: módulos Bash y plantillas LaTeX; `build_scripts.sh` los une en `dist/`. `docs/`: esta documentación.
 - `lab/`: bancos de pruebas de los experimentos (copia de código, efectos, contornos de glifo).
 
