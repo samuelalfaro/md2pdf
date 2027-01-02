@@ -1,44 +1,59 @@
 # syntax=docker/dockerfile:1
-# md2pdf (backend v5: Pandoc + LuaLaTeX). Primera versión, base Debian.
-# Construir:  docker build -t md2pdf --build-arg FONTS_UNPINNED=1 .   (la primera vez, para sacar los hashes)
-# Usar:       docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" md2pdf documento.md [salida.pdf]
-FROM debian:trixie-slim
+# md2pdf — imagen Docker basada en paquetes .deb de Debian Trixie.
+# El Dockerfile construye los .deb desde el repo y los instala con APT,
+# delegando las dependencias a los metadatos de los paquetes.
+#
+# Construir:  docker build -t md2pdf .
+# Usar v5:    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" md2pdf documento.md [salida.pdf]
+# Usar v3:    docker run --rm --user "$(id -u):$(id -g)" -e MD2PDF_BACKEND=v3 -v "$PWD:/work" md2pdf documento.md [salida.pdf]
+# Fuentes:    se montan externally en /usr/share/md2pdf/fonts (ver docker/README.md)
 
-ARG PANDOC_VERSION=3.15
-ARG TARGETARCH
-ARG FONTS_UNPINNED=0
+# --- Stage builder: construye los paquetes .deb ------------------------------
+FROM debian:trixie-slim AS builder
+
+ARG SOURCE_DATE_EPOCH=1735689600
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl unzip perl poppler-utils \
-      texlive-luatex texlive-latex-base texlive-latex-recommended texlive-latex-extra \
-      texlive-pictures texlive-fonts-recommended texlive-lang-spanish texlive-plain-generic \
-      texlive-science lmodern \
+      dpkg-dev devscripts \
  && rm -rf /var/lib/apt/lists/*
 
-# Pandoc: binario oficial de la release (el de Debian es más antiguo que el 3.8 requerido).
-RUN case "$TARGETARCH" in amd64|arm64) ;; *) echo "Arquitectura no soportada: $TARGETARCH" >&2; exit 1;; esac \
- && curl -fsSL -o /tmp/pandoc.tgz \
-      "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-${TARGETARCH}.tar.gz" \
- && tar -xzf /tmp/pandoc.tgz -C /usr/local --strip-components=1 "pandoc-${PANDOC_VERSION}/bin/pandoc" \
- && rm /tmp/pandoc.tgz && pandoc --version | head -n1
+COPY . /src
+WORKDIR /src
 
-COPY docker/check-tex.sh /usr/local/bin/check-tex.sh
-RUN check-tex.sh
+# Construir los paquetes .deb (common, v3, v5, metapaquete).
+RUN SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} ./packaging/debian/build.sh --out /deb
 
-COPY docker/fonts.txt docker/get-fonts.sh /tmp/docker/
-RUN FONTS_UNPINNED="$FONTS_UNPINNED" bash /tmp/docker/get-fonts.sh /tmp/docker/fonts.txt /usr/local/share/md2pdf/fonts \
- && rm -rf /tmp/docker
+# --- Stage final: instala los .deb con APT -----------------------------------
+FROM debian:trixie-slim
 
-# Emojis de OpenMoji ya convertidos a PDF (docker/openmoji/rgb), generados fuera de la imagen.
-COPY docker/openmoji/rgb/ /usr/local/share/md2pdf/openmoji-pdf-rgb/
-COPY md2pdf_v5.sh /usr/local/bin/md2pdf
-COPY lua/ /usr/local/share/md2pdf/lua/
-RUN chmod +x /usr/local/bin/md2pdf
+ENV DEBIAN_FRONTEND=noninteractive
 
-ENV MD2PDF_LUA_DIR=/usr/local/share/md2pdf/lua \
-    MD_USER_FONTS_PATH=/usr/local/share/md2pdf/fonts \
-    OPENMOJI_IMG_DIR=/usr/local/share/md2pdf/openmoji-pdf-rgb \
+# Copiar los .deb construidos.
+COPY --from=builder /deb /tmp/deb
+
+# Instalar los paquetes. APT resuelve las dependencias automáticamente.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      /tmp/deb/md2pdf-common_*_all.deb \
+      /tmp/deb/md2pdf-v3_*_all.deb \
+      /tmp/deb/md2pdf-v5_*_all.deb \
+ && rm -rf /var/lib/apt/lists/* /tmp/deb
+
+# Recursos OpenMoji (PDFs vectoriales) — se copian si existen en el repo.
+COPY fonts/openmoji/rgb/ /usr/share/md2pdf/openmoji-pdf-rgb/
+
+# Licencias de fuentes.
+COPY fonts/licenses/ /usr/share/doc/md2pdf-resources/licenses/
+
+# Wrapper: elige backend por MD2PDF_BACKEND (v5 por defecto, v3 opcional).
+# Los binarios md2pdf_v3, md2pdf_v5 ya están en PATH via los .deb.
+RUN printf '#!/usr/bin/env bash\nset -e\ncase "${MD2PDF_BACKEND:-v5}" in\n  v3) exec md2pdf_v3 "$@" ;;\n  *) exec md2pdf_v5 "$@" ;;\nesac\n' > /usr/local/bin/md2pdf \
+ && chmod +x /usr/local/bin/md2pdf
+
+ENV MD2PDF_LUA_DIR=/usr/share/md2pdf/lua \
+    MD_USER_FONTS_PATH=/usr/share/md2pdf/fonts \
+    OPENMOJI_IMG_DIR=/usr/share/md2pdf/openmoji-pdf-rgb \
+    MD_CHROMIUM_CSS_SOURCE=/usr/share/md2pdf/md2pdf-chromium.css \
     MD_TMP_ROOT=/tmp \
     HOME=/tmp \
     LANG=C.UTF-8 LC_ALL=C.UTF-8 \
