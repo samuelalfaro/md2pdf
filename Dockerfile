@@ -12,7 +12,7 @@
 FROM debian:trixie-slim AS builder
 
 ARG SOURCE_DATE_EPOCH=1735689600
-ENV DEBIAN_FRONTEND=noninteractive SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH
+ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       dpkg-dev devscripts \
@@ -22,7 +22,7 @@ COPY . /src
 WORKDIR /src
 
 # Construir los paquetes .deb (common, v3, v5, metapaquete).
-RUN ./packaging/debian/build.sh --out /deb
+RUN SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} ./packaging/debian/build.sh --out /deb
 
 # --- Stage final: instala los .deb con APT -----------------------------------
 FROM debian:trixie-slim
