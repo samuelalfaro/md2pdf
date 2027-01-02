@@ -98,7 +98,7 @@ build_one() {
   # cambiar el constructor al incorporar un módulo nuevo.
   for f in "$repo"/lua/*.lua; do files+=("lua/${f##*/}"); done
   if [[ "$engine" == md2epub.sh ]]; then
-    files+=(md2epub.css md2epub-subset.py)
+    files+=(md2epub.css md2epub-subset.py md2epub-math.js)
     for f in "$repo"/fonts/licenses/*.txt; do files+=("fonts/licenses/${f##*/}"); done
   fi
   temp=$(mktemp "$out/.$engine-XXXXXXXX")

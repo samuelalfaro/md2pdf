@@ -10,6 +10,9 @@
 | `PageMargins.md` | Tres páginas para comprobar las zonas par/impar, las marcas H1/H2 y la copia del cuerpo. |
 | `Herramientas.md` | Emoji y escrituras mezcladas en encabezados. |
 | `Listas.md` | Listas con código en línea, énfasis y párrafos largos. |
+| `Formulas.md` | Fórmulas en línea y en bloque: alturas, cortes de línea, matrices, casos, desbordes, símbolos y contextos (listas, citas, tablas, títulos, enlaces). |
+| `FormulasErrores.md` | Fórmulas que LaTeX no entiende (paquete ausente, comando inexistente, llaves sin cerrar): el fallo debe señalar la fórmula. |
+| `Notas.md` | Notas al pie: muchas a la vez, largas, con código y fórmulas, en títulos, listas, citas, tablas y enlaces, y cruzando de página. |
 
 ## Nombre de los PDF
 
