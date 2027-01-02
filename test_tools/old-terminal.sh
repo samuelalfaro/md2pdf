@@ -3,7 +3,8 @@
 set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-source_md=tests/OldTerminal.md
+# Entrada fija de regresión; tests/OldTerminal.md es una muestra ampliable.
+source_md=test_tools/fixtures/old-terminal.md
 for mode in monochrome none; do
   MD_CHROMIUM_HIGHLIGHT="$mode" pandoc "$source_md" -f markdown -t html5 \
     --highlight-style=md2pdf-monochrome.theme --lua-filter=lua/chromium-code.lua > "$tmp/$mode.html"

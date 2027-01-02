@@ -1,7 +1,7 @@
 name: Standalone scripts smoke test
 on:
   push:
-    branches: [gepeto/scripts-modulares, gepeto/bash-autocontenido, gepeto/ascii-art-main]
+    branches: [gepeto/scripts-modulares, gepeto/bash-autocontenido, gepeto/ascii-art-main, gepeto/temporales-autocontenidos]
   workflow_dispatch:
 permissions:
   contents: read
