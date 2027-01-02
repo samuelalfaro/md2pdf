@@ -49,3 +49,16 @@ run_step() {
   fi
   echo "✅ $label en ${elapsed}s"
 }
+
+# Pandoc no falla ante una fórmula que no entiende: avisa en el log y la deja
+# como TeX literal. Se recoge del log para que el resumen final no diga "todo bien".
+report_math_failures() {
+  local found
+  found="$(sed -n 's/^\[WARNING\] Could not convert TeX math \(.*\), rendering as TeX:$/\1/p' "$LOG_FILE")"
+  [[ -n "$found" ]] || return 0
+  {
+    echo "⚠️  Pandoc no pudo convertir $(wc -l <<< "$found") fórmula(s); aparecen como TeX literal en el resultado:"
+    sed 's/^/     /' <<< "$found"
+    echo "   Detalle en el log: $LOG_FILE"
+  } >&2
+}
