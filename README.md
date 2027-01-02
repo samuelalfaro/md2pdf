@@ -25,32 +25,10 @@ ver [Instalación](docs/instalacion.md).
 
 ## Cómo funciona
 
-```mermaid
-flowchart TD
-    MD[/"documento.md"/] --> V5["<b>md2pdf_v5.sh</b>"]
-    MD --> V3["<b>md2pdf_v3.sh</b>"]
-    MD --> EP["<b>md2epub.sh</b>"]
+![Un Markdown pasa por Pandoc y se convierte en HTML o TeX; después, con las tipografías, Pandoc crea el EPUB, Chromium el PDF y LuaLaTeX el PDF/A](docs/pipelines.svg)
 
-    V5 --> P5["Pandoc + filtro Lua"]
-    P5 -->|TeX| LUA["LuaLaTeX"]
-    LUA --> VERA(["Comprobar con veraPDF<br/>(opcional)"])
-    VERA --> OUT5[/"PDF/A"/]
-
-    V3 --> P3["Pandoc"]
-    P3 -->|HTML| CHR["Chromium"]
-    CHR --> CHK(["Comprobar fuentes<br/>y fórmulas"])
-    CHK --> QPDF["qpdf"]
-    QPDF --> OUT3[/"PDF"/]
-
-    EP --> PE["Pandoc"]
-    PE -->|HTML| SVG["Fórmulas a SVG"]
-    SVG --> EPK["Pandoc"]
-    EPK --> CHE(["Comprobar fórmulas<br/>y licencias"])
-    CHE --> OUTE[/"EPUB 3"/]
-```
-
-Si un paso falla, el script explica el motivo, no publica nada y deja el resultado a medias en el
-directorio temporal. Los pasos completos están en [Arquitectura](docs/arquitectura.md).
+Las tipografías entran en el último cambio de formato (**Aa**). Si algo falla, el script explica el motivo y no
+publica nada. Todos los pasos están en [Arquitectura](docs/arquitectura.md).
 
 ## Documentación
 
