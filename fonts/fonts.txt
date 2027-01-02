@@ -7,3 +7,4 @@ https://github.com/silnrsi/font-abyssinica/releases/download/v2.300/AbyssinicaSI
 https://assets.ubuntu.com/v1/0cef8205-ubuntu-font-family-0.83.zip | TODO | UbuntuMono-B.ttf UbuntuMono-BI.ttf UbuntuMono-R.ttf UbuntuMono-RI.ttf
 https://github.com/stgiga/UnifontEX/raw/main/UnifontExMono.ttf | TODO | UnifontExMono.ttf
 https://github.com/hfg-gmuend/openmoji/raw/master/font/OpenMoji-black-glyf/OpenMoji-black-glyf.ttf | TODO | OpenMoji-black-glyf.ttf
+https://mirrors.ctan.org/fonts/firamath/FiraMath-Regular.otf | TODO | FiraMath-Regular.otf

@@ -64,7 +64,7 @@ def check(name):
             assert z.read("EPUB/fonts/"+font)==(fonts/font).read_bytes(),font
         credits = ET.fromstring(z.read("EPUB/licenses/credits.xhtml"))
         rows = credits.findall(".//{*}li")
-        assert len(rows) == 5, len(rows)
+        assert len(rows) == 6, len(rows)
         assert all("originales" in "".join(row.itertext()) for row in rows)
         license_dir = Path("fonts/licenses")
         expected_licenses = {"EPUB/licenses/"+p.name: p.read_bytes() for p in license_dir.glob("*.txt")}

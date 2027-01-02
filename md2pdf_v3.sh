@@ -275,7 +275,7 @@ markdown_to_HTML5() {
   fi
   "$PANDOC" \
   --from='markdown+definition_lists+fenced_code_blocks+backtick_code_blocks+smart' \
-  --to=html5 --standalone \
+  --to=html5 --standalone --mathml \
   --lua-filter="$LUA_DIR/chromium-code.lua" \
   --css="$CHROMIUM_CSS" \
   "${highlight_args[@]}" \
@@ -389,6 +389,7 @@ echo "Generando PDF: $OUT_PDF"
 run_step "Diagnostico de fuentes" font_diagnostics
 run_step "Markdown → HTML5" markdown_to_HTML5
 run_step "HTML5 → PDF" HTML5_to_PDF
+stop_on_math_failures "PDF" "$GENERATED_PDF"
 run_step "PostProcesado (qpdf)" postprocess_pdf
 run_step "Publicando PDF final" publish_pdf
 run_step "Inspeccionando fuentes incrustadas" embedded_font_diagnostics

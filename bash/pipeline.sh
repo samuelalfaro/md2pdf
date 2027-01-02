@@ -44,8 +44,34 @@ run_step() {
   if [[ "$status" -ne 0 ]]; then
     echo "❌ $label falló en ${elapsed}s. Código: $status" >&2
     echo "Log: $LOG_FILE" >&2
-    tail -n 100 "$LOG_FILE" >&2 || true
+    # Un paso puede explicar su fallo definiendo <función>_failure; si no existe
+    # o devuelve error, se muestran las últimas líneas del log.
+    if declare -F "${1}_failure" >/dev/null && "${1}_failure" >&2; then :
+    else tail -n 100 "$LOG_FILE" >&2 || true; fi
     return "$status"
   fi
   echo "✅ $label en ${elapsed}s"
+}
+
+# Pandoc no falla ante una fórmula que no entiende: avisa en el log y la deja
+# como TeX literal. Devuelve 1 (tras listarlas) si hay alguna, como haría LuaLaTeX.
+report_math_failures() {
+  local found
+  found="$(sed -n 's/^\[WARNING\] Could not convert TeX math \(.*\), rendering as TeX:$/\1/p' "$LOG_FILE")"
+  [[ -n "$found" ]] || return 0
+  {
+    echo "⚠️  Pandoc no pudo convertir $(wc -l <<< "$found") fórmula(s); aparecen como TeX literal en el resultado:"
+    sed 's/^/     /' <<< "$found"
+    echo "   Detalle en el log: $LOG_FILE"
+  } >&2
+  return 1
+}
+
+# Corta el pipeline antes de publicar. El fichero generado queda en el
+# directorio temporal para poder revisarlo. $1: qué es ("PDF"), $2: su ruta.
+stop_on_math_failures() {
+  report_math_failures && return 0
+  echo "🕑 Tiempo total: $((SECONDS-PIPELINE_START_SECONDS))s"
+  echo "❌ $1 generado con fórmulas sin convertir; no se publica: $2" >&2
+  exit 1
 }

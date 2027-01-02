@@ -102,7 +102,7 @@ build_one() {
       ;;
   esac
   if [[ "$engine" == md2epub.sh ]]; then
-    files+=(md2epub.css md2epub-subset.py lua/epub.lua)
+    files+=(md2epub.css md2epub-subset.py md2epub-math.js lua/epub.lua)
     for f in "$repo"/fonts/licenses/*.txt; do files+=("fonts/licenses/${f##*/}"); done
   fi
   temp=$(mktemp "$out/.$engine-XXXXXXXX")

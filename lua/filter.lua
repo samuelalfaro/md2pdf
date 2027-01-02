@@ -1783,7 +1783,9 @@ end
 local function plain_text(inlines)
   local out = {}
   for _, inline in ipairs(inlines) do
-    if inline.t == "RawInline" and code_source[inline.text] then
+    if inline.t == "Note" then
+      -- El texto de una nota al pie no forma parte del texto que se copia ni de las marcas.
+    elseif inline.t == "RawInline" and code_source[inline.text] then
       out[#out + 1] = code_source[inline.text]
     elseif inline.t == "Code" or inline.t == "Math" then
       out[#out + 1] = inline.text
@@ -1826,8 +1828,15 @@ local function copy_wrapped_content(el)
     -- pre, texto y post por separado (UTF-16BE hexadecimal, sin BOM): linkcopy.wrap los compone.
     local function hex(text) return utf16_hex(text):sub(5) end
     local out = {pandoc.RawInline("latex", "\\MDLinkWordBegin{" .. hex(pre) .. "}{" .. hex(plain_text(inlines)) .. "}{" .. hex(post) .. "}")}
-    for _, inline in ipairs(inlines) do out[#out + 1] = inline end
+    -- La palabra se compone dentro de una caja: un \footnote ahí dentro se pierde
+    -- (LaTeX no migra los insertos de una caja interior). Las notas se colocan
+    -- justo después de la caja, donde caen en la práctica (al final de la palabra).
+    local notes = {}
+    for _, inline in ipairs(inlines) do
+      if inline.t == "Note" then notes[#notes + 1] = inline else out[#out + 1] = inline end
+    end
     out[#out + 1] = pandoc.RawInline("latex", "\\MDLinkWordEnd{}")
+    for _, note in ipairs(notes) do out[#out + 1] = note end
     return out
   end
 

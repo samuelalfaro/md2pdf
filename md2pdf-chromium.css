@@ -548,3 +548,19 @@ body > :is(h2, h3, h4, h5, h6, ul, ol, dl, pre, div.sourceCode, table, blockquot
 body > :is(h1) + blockquote { margin-top: 8pt; }
 body > :is(h1, h2, h3, h4, h5, h6, ul, ol, dl, pre, div.sourceCode, table, blockquote, hr) + hr { margin-top: 9pt; }
 body > :is(p) + hr { margin-top: 10pt; }
+
+/* Fórmulas: Pandoc emite MathML (--mathml) y Chromium lo compone con Fira Math. */
+@font-face {
+  font-family: "MD Fira Math";
+  src: url("fonts/FiraMath-Regular.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+math {
+  font-family: "MD Fira Math", math;
+}
+math[display="block"] {
+  margin: 0.6em 0;
+  break-inside: avoid;
+}

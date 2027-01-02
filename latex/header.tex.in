@@ -94,6 +94,7 @@
 \newcommand{\MDIfMonoFilesTF}[2]{@@MD_MONO_BRANCH@@}
 \newcommand{\MDIfEmojiFileTF}[2]{@@MD_EMOJI_BRANCH@@}
 \newcommand{\MDIfFallbackFileTF}[2]{@@MD_FALLBACK_BRANCH@@}
+\newcommand{\MDIfMathFileTF}[2]{@@MD_MATH_BRANCH@@}
 
 % Main font ----------------------------------------------------------------
 \newcommand{\MDApplyMainFont}{%
@@ -270,6 +271,21 @@
   }%
 }
 
+% Math font (unicode-math) ------------------------------------------------
+% Mismo Scale que el texto: Fira Math comparte altura de x con Fira Sans.
+\newcommand{\MDApplyMathFont}{%
+  \MDIfMathFileTF{%
+    \setmathfont[
+      Path={\MDUserFontsPath},
+      Scale=MatchLowercase
+    ]{@@MD_MATH_FONT_FILE@@}%
+  }{%
+    \IfFontExistsTF{@@MD_MATH_FONT_NAME@@}{%
+      \setmathfont[Scale=MatchLowercase]{@@MD_MATH_FONT_NAME@@}%
+    }{\relax}%
+  }%
+}
+
 % Emoji ------------------------------------------------------------------
 \MDIfEmojiFileTF{%
   \newfontfamily\EmojiTextFont[
@@ -423,6 +439,7 @@
 \AtBeginDocument{%
   \MDApplyMainFont
   \MDApplyMonoFont
+  \MDApplyMathFont
 }
 
 

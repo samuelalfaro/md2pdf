@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Ejecutar con Pandoc, Chromium, QPDF, LuaLaTeX, Poppler y fuentes disponibles.
-# Con MD_TEST_FONTS_PATH se usan las fuentes originales; si no, DejaVu de
-# prueba bajo los nombres esperados (no distribuir los EPUB/PDF de prueba).
+# Con MD_TEST_FONTS_PATH se usan las fuentes originales; si no, DejaVu y
+# Latin Modern Math bajo los nombres esperados (no distribuir los resultados).
 set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tmp="$(mktemp -d)"
@@ -14,6 +14,12 @@ if [[ -z "${MD_TEST_FONTS_PATH:-}" ]]; then
     case "$name" in
       OpenMoji-color-glyf_colr_0.ttf) continue ;;
       UbuntuMono-*) substitute="$base/DejaVuSansMono.ttf" ;;
+      FiraMath-*.otf)
+        substitute="$(fc-match -f '%{file}' 'Latin Modern Math')"
+        [[ "${substitute##*/}" == latinmodern-math.otf ]] || {
+          echo "Falta Latin Modern Math para el test: $substitute" >&2; exit 1;
+        }
+        ;;
       *) substitute="$base/DejaVuSans.ttf" ;;
     esac
     cp "$substitute" "$fonts/$name"
@@ -21,7 +27,7 @@ if [[ -z "${MD_TEST_FONTS_PATH:-}" ]]; then
 fi
 fonts="$(cd "$fonts" && pwd)"
 export MD_USER_FONTS_PATH="$fonts" MD_COLOR_EMOJI=0 MD_EPUB_SUBSET=0
-export MD_EPUBCHECK=0 MD_VERAPDF=0 MD_QPDF=1 DEBUG=0 SPINNER=0 VERBOSE=0
+export MD_EPUBCHECK=0 MD_EPUB_MATH_SVG=1 MD_VERAPDF=0 MD_QPDF=1 DEBUG=0 SPINNER=0 VERBOSE=0
 export MD_TMP_ROOT="$tmp/temporales"
 unset MD_CHROMIUM_CSS_SOURCE MD_EPUB_CSS_SOURCE MD2PDF_LUA_DIR MD_FONT_LICENSES_PATH
 mkdir -p "$tmp/isolated space" "$tmp/other build"
@@ -64,6 +70,14 @@ if [[ -f "$repo/lua/ansi-art.lua" ]]; then
   export MD_CODE_COPY=1
 fi
 
+# Una fórmula inline y una display fuerzan el camino real MathML/PDF/SVG.
+cat >> "$tmp/prueba.md" <<'EOF'
+
+Fórmula inline: $x^2+y^2=z^2$.
+
+$$\frac{1}{2}+\sqrt{3}$$
+EOF
+
 cd "$tmp/isolated space"
 # Ejecutar desde fuera del checkout, sin hojas CSS ni Lua junto al artefacto.
 # Cada ejecución con DEBUG=1 debe tener una única carpeta raíz, que contiene
@@ -81,17 +95,20 @@ check_layout() {
     md2pdf_v3.sh)
       lua_expected=(ansi-art.lua chromium-code.lua)
       [[ -f "$resource/md2pdf-chromium.css" && -f "$work/md2pdf-chromium.css" ]]
-      [[ ! -e "$resource/latex" && ! -e "$resource/md2epub.css" && ! -e "$resource/fonts" ]]
+      [[ ! -e "$resource/latex" && ! -e "$resource/md2epub.css" && ! -e "$resource/fonts" && ! -e "$resource/md2epub-math.js" ]]
       ;;
     md2pdf_v5.sh)
       lua_expected=(ansi-art.lua codecopy.lua filter.lua fxlib.lua gridwrap.lua linkcopy.lua tablefx.lua ttfglyph.lua)
       [[ -f "$resource/latex/preamble.tex.in" && -f "$work/preamble-md2pdf.tex" ]]
-      [[ ! -e "$resource/md2pdf-chromium.css" && ! -e "$resource/md2epub.css" && ! -e "$resource/fonts" ]]
+      [[ ! -e "$resource/md2pdf-chromium.css" && ! -e "$resource/md2epub.css" && ! -e "$resource/fonts" && ! -e "$resource/md2epub-math.js" ]]
       ;;
     md2epub.sh)
       lua_expected=(ansi-art.lua chromium-code.lua epub.lua)
       [[ -f "$resource/md2epub.css" && -f "$resource/md2epub-subset.py" && -d "$resource/fonts/licenses" ]]
       [[ -f "$work/md2epub.css" && ! -e "$resource/latex" ]]
+      cmp "$resource/md2epub-math.js" "$repo/md2epub-math.js"
+      [[ -s "$work/math-pages.pdf" && -s "$work/images/f0.svg" && -s "$work/images/f1.svg" ]]
+      grep -Fq '2 fórmulas con respaldo en el HTML' "$work/pipeline.log"
       ;;
   esac
   cmp <(printf '%s\n' "${lua_expected[@]}") <(find "$resource/lua" -maxdepth 1 -type f -printf '%f\n' | sort)
@@ -145,6 +162,31 @@ for f in "$tmp/single.epub" "$tmp/module.epub"; do
     cmp <(unzip -p "$f" "EPUB/licenses/${l##*/}") "$l"
   done
   unzip -Z1 "$f" | grep '^EPUB/fonts/'
+  # Dos fórmulas y dos imágenes SVG reales, sin extensiones .svgz espurias.
+  [[ "$(unzip -p "$f" EPUB/text/ch001.xhtml | grep -o '<math ' | wc -l)" == 2 ]]
+  [[ "$(unzip -p "$f" EPUB/text/ch001.xhtml | grep -o 'class="md-fb[^"]*"' | wc -l)" == 2 ]]
+  [[ "$(unzip -Z1 "$f" | grep -Ec '^EPUB/media/.*\.svg$')" == 2 ]]
+  for svg in $(unzip -Z1 "$f" | grep -E '^EPUB/media/.*\.svg$'); do
+    unzip -p "$f" "$svg" | grep -F '<svg ' >/dev/null
+  done
+done
+MD_EPUB_MATH_SVG=0 CHROMIUM=inexistente ./md2epub.sh "$tmp/prueba.md" "$tmp/mathml-only.epub"
+[[ "$(unzip -p "$tmp/mathml-only.epub" EPUB/text/ch001.xhtml | grep -o '<math ' | wc -l)" == 2 ]]
+if unzip -Z1 "$tmp/mathml-only.epub" | grep -Eq '^EPUB/media/.*\.svgz?$'; then
+  echo 'El respaldo SVG desactivado no debe generar imágenes' >&2; exit 1
+fi
+echo 'OK: MathML y respaldo SVG autónomos, modo sólo MathML y licencias'
+printf '%s\n' '# Fórmula inválida' '' 'Antes $\noexiste{x}$ después.' > "$tmp/mal.md"
+for engine in md2pdf_v3.sh md2epub.sh; do
+  root="$tmp/math-error-$engine"
+  out="$tmp/math-error-$engine"
+  [[ "$engine" != md2pdf_v3.sh ]] || out+=.pdf
+  [[ "$engine" != md2epub.sh ]] || out+=.epub
+  if MD_EPUB_MATH_SVG=0 DEBUG=0 MD_TMP_ROOT="$root" "./$engine" "$tmp/mal.md" "$out" > "$tmp/math-error.log" 2>&1; then
+    echo "La fórmula inválida no detuvo $engine" >&2; exit 1
+  fi
+  grep -F 'fórmulas sin convertir; no se publica' "$tmp/math-error.log"
+  [[ ! -e "$out" && "$(find "$root" -name pipeline.log | wc -l)" == 1 ]]
 done
 # Comprobar la representación real, no sólo los espacios del XHTML.
 if [[ -f "$repo/tests/OldTerminal.md" ]] && command -v mutool >/dev/null 2>&1; then
