@@ -13,7 +13,7 @@ FiraSans-Medium.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb
 FiraSans-Regular.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Roman/FiraSans-Regular.ttf
 FiraSans-SemiBold.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Roman/FiraSans-SemiBold.ttf
 FiraSans-SemiBoldItalic.ttf | https://raw.githubusercontent.com/bBoxType/FiraSans/f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e/Fira_Sans_4_3/Fonts/Fira_Sans_TTF_4301/Normal/Italic/FiraSans-SemiBoldItalic.ttf
-FiraMath-Regular.otf | https://mirrors.ctan.org/fonts/firamath/FiraMath-Regular.otf
+FiraMath-Regular.otf | https://github.com/firamath/firamath/releases/download/v0.3.4/FiraMath-Regular.otf
 AbyssinicaSIL-Regular.ttf | https://github.com/silnrsi/font-abyssinica/releases/download/v2.300/AbyssinicaSIL-2.300.zip
 UbuntuMono-B.ttf | https://assets.ubuntu.com/v1/0cef8205-ubuntu-font-family-0.83.zip
 UbuntuMono-BI.ttf | https://assets.ubuntu.com/v1/0cef8205-ubuntu-font-family-0.83.zip
