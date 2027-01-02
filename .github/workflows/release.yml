@@ -1,0 +1,118 @@
+name: Preparar versión
+# A mano, desde Actions. Con las fuentes reales genera las muestras, valida los PDF/A con
+# veraPDF y lo deja todo en una release en borrador: nada se ve hasta que alguien la publica.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versión (por ejemplo, v5.2)
+        required: true
+permissions:
+  contents: read
+concurrency: version
+jobs:
+  muestras:
+    runs-on: ubuntu-latest
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      MD_USER_FONTS_PATH: /opt/md2pdf/fonts
+      OPENMOJI_IMG_DIR: /opt/md2pdf/openmoji-pdf-rgb
+    steps:
+      - name: Comprobar la versión
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+(\.[0-9]+)*$ ]] || { echo "::error::Versión no válida: $VERSION (ejemplo: v5.2)"; exit 1; }
+      - name: Programas para descargar el repositorio
+        shell: bash
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl unzip
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      # Antes que LaTeX: si falta una fuente, se sabe enseguida.
+      - name: Fuentes reales
+        shell: bash
+        run: |
+          [[ -f fonts/SHA256SUMS ]] || echo "::warning::Sin fonts/SHA256SUMS no se comprueba que las fuentes sean las esperadas"
+          bash fonts/get-fonts.sh
+      - name: Programas
+        shell: bash
+        run: |
+          apt-get install -y --no-install-recommends \
+            pandoc chromium qpdf poppler-utils fontconfig perl zip diffutils \
+            texlive-luatex texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-pictures texlive-fonts-recommended texlive-lang-spanish texlive-plain-generic \
+            texlive-science lmodern
+          bash test_tools/check-tex.sh
+      - name: Muestras
+        shell: bash
+        run: bash tools/muestras.sh salida/muestras
+      - name: Scripts autocontenidos
+        shell: bash
+        run: |
+          ./build_scripts.sh
+          mkdir salida/scripts
+          cp dist/*.sh fonts/get-fonts.sh fonts/fonts.txt salida/scripts/
+          [[ ! -f fonts/SHA256SUMS ]] || cp fonts/SHA256SUMS salida/scripts/
+      # También si algo falla: así se puede ver qué salió.
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: version
+          path: salida
+          retention-days: 7
+  borrador:
+    needs: muestras
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: version
+          path: salida
+      - name: veraPDF
+        shell: bash
+        run: |
+          docker pull -q verapdf/cli:latest
+          verapdf() { docker run --rm --network=none -v "$PWD/salida/muestras:/data:ro" verapdf/cli:latest "$@"; }
+          verapdf --version | tee verapdf.txt
+          rc=0
+          for pdf in salida/muestras/*_v5*.pdf; do
+            name="${pdf##*/}" flavour=2u
+            [[ "$name" != *_A1b* ]] || flavour=1b
+            if verapdf --format xml --flavour "$flavour" "/data/$name" > informe.xml &&
+               grep -q 'isCompliant="true"' informe.xml; then
+              echo "✓ $name cumple PDF/A-$flavour"
+            else
+              echo "::error::$name no cumple PDF/A-$flavour"
+              grep -A1 'status="failed"' informe.xml | grep '<description>' || cat informe.xml
+              rc=1
+            fi
+          done
+          exit "$rc"
+      - name: Release en borrador
+        shell: bash
+        run: |
+          (cd salida/scripts && sha256sum -- *.sh > scripts.sha256)
+          cat > notas.md <<EOF
+          **Scripts.** Cada uno es un solo fichero. Las fuentes se descargan con \`bash get-fonts.sh\`, que necesita \`fonts.txt\` al lado.
+          [Programas necesarios](https://github.com/$GH_REPO/blob/main/docs/instalacion.md).
+
+          **Muestras.** Generadas por estos mismos scripts a partir de [tests/](https://github.com/$GH_REPO/tree/$VERSION/tests):
+          \`_v5\` con LuaLaTeX, \`_v3\` con Chromium, y \`.epub\`. Las \`_v5\` cumplen PDF/A-2u, y las \`_A1b\`, PDF/A-1b,
+          según $(head -n1 verapdf.txt).
+          EOF
+          gh release create "$VERSION" --draft --target "$GITHUB_SHA" --title "$VERSION" \
+            --notes-file notas.md salida/scripts/* salida/muestras/*
+          echo "Borrador de $VERSION creado: revísalo y publícalo en https://github.com/$GH_REPO/releases" >> "$GITHUB_STEP_SUMMARY"

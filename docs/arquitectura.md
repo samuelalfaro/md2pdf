@@ -106,3 +106,11 @@ Con cada cambio en `main` que pasa las pruebas, el CI los construye y actualiza 
 ## Pruebas
 
 Los `.md` de [tests/](../tests/) cubren casos difíciles; el detalle está en [tests/README.md](../tests/README.md).
+
+## Publicar una versión
+
+En GitHub, **Actions → Preparar versión → Run workflow**, con el número de versión. Descarga las fuentes reales, genera
+las muestras de `tests/` ([tools/muestras.sh](../tools/muestras.sh)), valida con veraPDF las de v5 y deja todo, con los
+scripts autocontenidos, en una release en borrador. Si algo falla no hay borrador, y lo generado queda siete días en la ejecución.
+
+El borrador solo lo ven los colaboradores del repositorio: hay que revisarlo y publicarlo a mano.
